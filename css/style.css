@@ -259,3 +259,14 @@ blockquote{margin:12px 0;padding:14px 18px;border-left:5px solid var(--pink);bac
 .foot{text-align:center;font-size:13px;color:var(--muted);padding:20px 16px 40px}
 
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.petals{display:none}}
+
+/* relazione: dissolvenza delle scene, diario, tappe */
+.fadeov{position:absolute;inset:0;z-index:3;background:#120814;opacity:0;pointer-events:none;animation:fadeov 3.4s ease-in-out forwards}
+@keyframes fadeov{0%{opacity:0}35%,62%{opacity:.94}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.fadeov{animation:none;opacity:0}}
+.stages{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.stages li{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:12px;background:var(--bg);font-size:14px}
+.stages li.on{background:color-mix(in srgb,var(--pink) 16%,var(--bg));font-weight:800}
+.stages li small{color:var(--muted)}
+.diary{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.diary li{display:flex;justify-content:space-between;align-items:center;gap:10px}

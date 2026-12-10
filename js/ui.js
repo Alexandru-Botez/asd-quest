@@ -48,7 +48,7 @@
       } else if (e.type === 'allquests') {
         lines.push(A.pick(A.LINES.quests_done));
       } else if (e.type === 'bond') {
-        toast(`<b>Affinità: ${esc(A.BOND[e.tier].n)}</b><span>Nuova lettera e nuovo vestito nella pagina Hana</span>`, 'pink');
+        toast(`<b>Nuova tappa: ${esc(A.BOND[e.tier].n)}</b><span>Nuova lettera e nuovo vestito nella pagina Hana</span>`, 'pink');
         lines.push('love|Il nostro legame è cresciuto. Ti ho scritto una lettera: la trovi nella pagina Hana.');
       } else if (e.type === 'freeze') {
         lines.push(A.pick(A.LINES.freeze));
@@ -186,7 +186,8 @@
     const lines = [A.pick(A.LINES.session_end)];
     if (res.hitTarget) lines.push(A.pick(A.LINES.target));
     if (res.overCap) lines.push(A.pick(A.LINES.over));
-    say(lines.concat(extra));
+    const late = A.Rel.afterSession(min, s.mode);
+    say(lines.concat(extra, late), storyChoices());
     rewardModal(res);
   };
   const rewardModal = res => {
@@ -333,14 +334,24 @@
   };
 
   const vHana = () => {
-    const s = S(), tier = A.bondTier(), next = A.BOND[tier + 1];
+    const s = S(), r = s.rel, tier = A.bondTier(), next = A.BOND[tier + 1], couple = r.ended === 'couple', k = A.today();
+    const nearExam = !r.examDone && !A.examPassed() && A.diffDays(k, A.examDay()) <= 2;
+    const diary = A.Rel.diary();
     return `<section class="band-in"><h2 class="vt">Hana</h2>
       <div class="grid g-hana">
-        <article class="panel"><h3>Affinità: ${esc(A.BOND[tier].n)}</h3>
+        <article class="panel"><h3>Relazione: ${esc(A.Rel.stageName())}</h3>
           ${meter(next ? s.bond - A.BOND[tier].at : 1, next ? next.at - A.BOND[tier].at : 1, 'pinkbar')}
-          <p class="small">${next ? `${s.bond} punti · prossimo livello «${esc(next.n)}» a ${next.at}` : `${s.bond} punti · livello massimo`}. L’affinità cresce con lo studio, i check-in e i regali.</p>
+          <p class="small">${next ? `${s.bond} punti · prossima tappa «${esc(next.n)}» a ${next.at} punti${next.from && k < next.from ? `, non prima del ${A.fmtD(next.from)}` : ''}` : `${s.bond} punti`}. I punti crescono con lo studio, i check-in, le domande di Hana e gli appuntamenti.</p>
+          <ol class="stages">${A.BOND.map((b, i) => `<li class="${i === tier && !couple ? 'on' : ''}"><span>${esc(b.n)}</span><small>${i <= tier ? 'raggiunta' : `${b.at} punti${b.from ? ' · dal ' + A.fmtD(b.from) : ''}`}</small></li>`).join('')}<li class="${couple ? 'on' : ''}"><span>Insieme</span><small>${couple ? 'raggiunta' : r.ended === 'friend' ? 'amicizia profonda' : 'dopo l’esame'}</small></li></ol>
+          <div class="row">
+            <button class="btn" data-act="date" ${A.Rel.canDate() ? '' : 'disabled'}>${r.dateDay === k ? 'Appuntamento di oggi fatto' : A.Rel.canDate() ? (couple ? 'Appuntamento con Hana' : 'Esci con Hana') : 'Esci con Hana · dopo l’obiettivo di oggi'}</button>
+            ${A.Rel.canConfess() ? '<button class="btn soft" data-act="confess">Dirle cosa provi</button>' : ''}
+            ${nearExam ? '<button class="btn ghost" data-act="examdone">Ho fatto l’esame</button>' : ''}
+          </div>
           <h4>Lettere</h4>
           <div class="row">${A.LETTERS.map(l => tier >= l.tier ? `<button class="btn soft" data-act="letter" data-arg="${l.tier}">${esc(l.t)}</button>` : `<button class="btn ghost" disabled>${esc(l.t)} · ${esc(A.BOND[l.tier].n)}</button>`).join('')}</div>
+          <h4>Diario</h4>
+          ${diary.length ? `<ul class="diary">${diary.map(sc => `<li><span>${esc(sc.t)} <small>${A.fmtD(r.seen[sc.id])}</small></span><button class="btn ghost" data-act="replay" data-arg="${sc.id}">Rileggi</button></li>`).join('')}</ul>` : '<p class="small">Le scene che vivrete insieme finiranno qui, da rileggere quando vuoi.</p>'}
         </article>
         <article class="panel"><h3>Negozio · ${s.petals} petali</h3>
           <ul class="shop">${A.GIFTS.map(g => `<li><span>${esc(g.n)}<small>+${g.bond} affinità</small></span><button class="btn soft" data-act="gift" data-arg="${g.id}" ${s.petals < g.cost ? 'disabled' : ''}>${g.cost}</button></li>`).join('')}
@@ -368,7 +379,13 @@
           <label class="field">Focus (minuti)<input name="focus" type="number" min="5" max="240" value="${st.focus}"></label>
           <label class="field">Pausa (minuti)<input name="brk" type="number" min="1" max="30" value="${st.brk}"></label>
         </div>
-        <label class="field">Data dell’esame (facoltativa)<input name="exam" type="date" value="${esc(st.exam)}"></label>
+        <label class="field">Data dell’esame, cioè dell’ultima prova (facoltativa)<input name="exam" type="date" value="${esc(st.exam)}"></label>
+        ${s.rel.examDone || A.examPassed() ? '' : '<p class="row"><button type="button" class="btn ghost" data-act="examdone">Ho fatto l’esame</button></p>'}
+        <fieldset class="field"><legend>Carattere di Hana</legend>
+          <label class="radio"><input type="radio" name="intensity" value="dolce" ${st.intensity !== 'intensa' ? 'checked' : ''}> Dolce</label>
+          <label class="radio"><input type="radio" name="intensity" value="intensa" ${st.intensity === 'intensa' ? 'checked' : ''}> Intensa: broncio quando sparisci, un po’ di gelosia giocosa</label>
+          <small>In modalità intensa Hana non ti toglie mai niente e perdona subito. Nei giorni in cui al check-in dici di essere in ansia o sopraffatt${S().gender === 'f' ? 'a' : S().gender === 'm' ? 'o' : 'o/a'}, torna dolce.</small>
+        </fieldset>
         <label class="field">Premio abbinato: qualcosa che ti concedi solo mentre studi<input name="bundle" maxlength="80" placeholder="Es. la mia playlist lo-fi preferita" value="${esc(st.bundle)}"></label>
         <label class="radio"><input type="checkbox" name="sound" ${st.sound ? 'checked' : ''}> Suoni</label>
         <label class="radio"><input type="checkbox" name="quiet" ${st.quiet ? 'checked' : ''}> Niente messaggi di Hana durante le sessioni (come in Modalità Esame)</label>
@@ -517,20 +534,44 @@
       </form>`, 'onb');
   };
 
+  const startChoices = () => [{ label: `Inizia focus · ${S().settings.focus} min`, fn: () => startSession(S().settings.focus) }, { label: 'Solo 5 minuti', fn: () => startSession(5, 'five') }, { label: 'Come mi sento', fn: () => { location.hash = 'rifugio'; } }];
+  const toStage = () => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  /* scelte da offrire a fine sessione: una scena della storia o l'appuntamento del giorno */
+  const storyChoices = () => {
+    const ch = [], sc = A.Rel.sceneFor('after');
+    if (sc) ch.push({ label: '♥ Hana vuole dirti una cosa', fn: () => { close(); toStage(); A.Rel.play(sc); } });
+    if (A.Rel.canDate()) ch.push({ label: '♥ Esci con Hana', fn: () => { close(); toStage(); A.Rel.date(); } });
+    return ch.length ? { choices: ch } : undefined;
+  };
+  const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const answered = (q, val) => { const l = A.Rel.answer(q, val); say(l.concat(flush()), { choices: startChoices() }); render(); };
+  const askQuestion = (lines, q) => {
+    const skip = { label: 'Te lo dico dopo', fn: () => { A.Rel.skipQ(); say('normal|Va bene, me lo dici domani.', { choices: startChoices() }); } };
+    const ch = q.free
+      ? [{ label: 'Rispondi', fn: () => modal(`<h2>Hana ti chiede</h2><p>${esc(A.Dlg.fill(A.parseLine(q.q).t))}</p><form data-form="qa" data-q="${q.id}" class="form"><input name="a" required maxlength="140" placeholder="${T(q.free)}"><button class="btn">Rispondi</button></form>`) }, skip]
+      : q.opts.map(o => ({ label: cap(A.T(o)), fn: () => answered(q, o) })).concat(skip);
+    say(lines.concat(q.q), { choices: ch });
+  };
   const greet = () => {
     const s = S(), k = A.today(), h = A.now().getHours();
     if (!s.onboarded) { say(A.LINES.intro, { choices: [{ label: 'Presentati', fn: onboard }] }); return; }
     if (s.session) { say('focus|Bentornat[o|a]! La sessione è ancora in corso: continuiamo.'); return; }
-    const lines = [], sv = A.streakView(), p = A.phaseOf(k);
-    if (sv.broken && sv.was > 0 && s.seen.ret !== k) { s.seen.ret = k; lines.push(...A.LINES.ret); }
+    A.syncStage(); flush();
+    const op = A.Rel.opening();
+    const sc = A.Rel.sceneFor('open');
+    if (sc) { A.Rel.play(sc, { done: () => say('happy|Allora, studiamo un po\'?', { choices: startChoices() }) }); return; }
+    const lines = op.lines.slice(), sv = A.streakView(), p = A.phaseOf(k);
+    if (op.abs) { if (sv.broken) s.seen.ret = k; }
+    else if (sv.broken && sv.was > 0 && s.seen.ret !== k) { s.seen.ret = k; lines.unshift(...A.LINES.ret); }
     else {
-      lines.push(A.pick(h < 5 || h >= 23 ? A.LINES.greet_night : h < 12 ? A.LINES.greet_morning : h < 18 ? A.LINES.greet_afternoon : A.LINES.greet_evening));
+      lines.unshift(A.pick(h < 5 || h >= 23 ? A.LINES.greet_night : h < 12 ? A.LINES.greet_morning : h < 18 ? A.LINES.greet_afternoon : A.LINES.greet_evening));
       if (sv.willFreeze) lines.push('wink|Hai saltato un giorno, ma se studi oggi una protezione terrà viva la serie.');
       else if (sv.count >= 2) { A.Dlg.vars.streak = sv.count; lines.push(A.pick(A.LINES.streak)); }
     }
     if (!s.seen[p.id]) { s.seen[p.id] = k; lines.push(...A.LINES.chapter[p.id]); }
     A.save();
-    say(lines, { choices: [{ label: `Inizia focus · ${s.settings.focus} min`, fn: () => startSession(s.settings.focus) }, { label: 'Solo 5 minuti', fn: () => startSession(5, 'five') }, { label: 'Come mi sento', fn: () => { location.hash = 'rifugio'; } }] });
+    const q = A.Rel.question();
+    if (q) askQuestion(lines, q); else say(lines, { choices: startChoices() });
   };
 
   /* ---------- quiz di ripasso ---------- */
@@ -548,7 +589,7 @@
   const showQuiz = (reveal) => {
     if (quiz.i >= quiz.ids.length) {
       modal(`<h2>Ripasso finito</h2><p class="rw"><span>${quiz.ok}/${quiz.ids.length} sapute</span></p><p class="small">Le carte sbagliate tornano domani, quelle giuste tra qualche giorno. Rispondere a memoria fissa i concetti molto più che rileggere.</p><div class="row"><button class="btn" data-act="close">Chiudi</button></div>`);
-      say(quiz.ok === quiz.ids.length ? 'proud|Tutte giuste! La tua memoria è un heap ben bilanciato.' : 'happy|Ottimo ripasso. Gli errori di oggi sono le risposte giuste di domani.');
+      say([quiz.ok === quiz.ids.length ? 'proud|Tutte giuste! La tua memoria è un heap ben bilanciato.' : 'happy|Ottimo ripasso. Gli errori di oggi sono le risposte giuste di domani.'].concat(A.Rel.afterQuiz(quiz.ids.length)));
       return;
     }
     const c = A.CARDS.find(x => x.id === quiz.ids[quiz.i]);
@@ -566,6 +607,10 @@
     startbreak: () => { close(); startSession(S().settings.brk, 'break'); },
     dur: m => { S().settings.focus = +m; A.save(); render(); },
     exam: m => startSession(+m, 'exam'),
+    date: () => { toStage(); if (!A.Rel.date(() => say('happy|Grazie per oggi. Torniamo ai libri, quando vuoi.', { choices: startChoices() }))) say('normal|Prima raggiungiamo l’obiettivo di oggi, poi usciamo. Promesso.'); },
+    confess: () => { toStage(); A.Rel.confess(() => render()); },
+    examdone: () => { toStage(); A.Rel.examDone(() => render()); render(); },
+    replay: id => { const sc = A.SCENE_BY[id]; if (sc && !A.Rel.active) { toStage(); A.Rel.play(sc, { replay: true }); } },
     pause: togglePause,
     stop: () => {
       const s = S().session; if (!s) return;
@@ -711,6 +756,7 @@
       s.settings.exam = f.exam.value || '';
       s.settings.bundle = f.bundle.value.trim();
       s.settings.sound = f.sound.checked;
+      s.settings.intensity = f.intensity.value === 'intensa' ? 'intensa' : 'dolce';
       A.save(); render(); say('happy|Salvato!');
     },
     addtopic: f => {
@@ -726,6 +772,7 @@
       say(['proud|Ottimo lavoro. Il pensiero nuovo non deve essere positivo a tutti i costi: basta che sia più vero.'].concat(flush()));
       tools.reframe();
     },
+    qa: f => { const q = A.QUESTIONS.find(x => x.id === f.dataset.q), v = f.a.value.trim(); if (!q || !v) return; close(); answered(q, v); },
     task: f => { S().steps.task = f.task.value.trim(); A.save(); tools.passi(); },
     step: f => { const t = f.t.value.trim(); if (!t) return; S().steps.list.push({ t, done: false }); A.save(); tools.passi(); },
     plan: f => {
@@ -777,9 +824,8 @@
     $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') close(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal').hidden) close(); });
     $('#hana').addEventListener('click', () => {
-      const tier = A.bondTier();
-      const pool = A.LINES.poke0.concat(tier >= 2 ? A.LINES.poke2 : [], tier >= 3 ? A.LINES.poke3 : []);
-      if (!S().session) say(A.pick(pool));
+      if (A.Rel.active) return;
+      if (!S().session) { const l = A.Rel.poke(); if (l) say(l); }
       else if (S().session.mode !== 'exam') say('focus|Shh, siamo in sessione! Ne parliamo in pausa.');
     });
     /* un'altra scheda ha salvato: ricarica lo stato invece di sovrascriverlo */
@@ -808,5 +854,5 @@
     flush();
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
-  A.ui = { render, startSession, flush };
+  A.ui = { render, startSession, flush, toast };
 })();

@@ -1,0 +1,203 @@
+/* ASD Quest — motore della relazione con Hana: tappe, scene, appuntamenti, domande del giorno, eventi.
+   I contenuti (dialoghi) sono in story.js; qui ci sono solo le regole. */
+(function () {
+  const A = AQ, S = () => A.S, R = () => A.S.rel;
+  const say = (l, o) => A.Dlg.say(l, o);
+  const $ = id => document.getElementById(id);
+
+  A.examDay = () => S().settings.exam || A.PLAN_END;
+  /* l'esame è passato: pulsante «Ho fatto l'esame», oppure dal pomeriggio del giorno dell'esame */
+  A.examPassed = () => { const k = A.today(), e = A.examDay(); return !!R().examDone || k > e || (k === e && A.now().getHours() >= 14); };
+
+  const ctx = () => {
+    const s = S(), r = s.rel, d = A.day(), stage = A.bondTier();
+    return {
+      s, r, stage, today: A.today(), hour: A.now().getHours(), tone: r.c > r.t ? 'c' : 't',
+      couple: r.ended === 'couple', ended: r.ended, flags: r.flags, ans: r.answers, mood: d.mood,
+      /* la modalità intensa si spegne nei giorni di ansia o sopraffazione */
+      intense: s.settings.intensity === 'intensa' && d.mood !== 'ansia' && d.mood !== 'troppo',
+      exam: A.examDay(), passed: A.examPassed(), last: A.Rel.last || {}
+    };
+  };
+  A.relCtx = ctx;
+  const resolve = (x, c) => {
+    const out = [];
+    (Array.isArray(x) ? x : x == null ? [] : [x]).forEach(l => {
+      const v = typeof l === 'function' ? l(c) : l;
+      if (Array.isArray(v)) out.push(...v.filter(Boolean)); else if (v) out.push(v);
+    });
+    return out;
+  };
+  const vars = () => { A.Dlg.vars.nick = R().nick || S().name || 'tu'; };
+  const fade = () => {
+    const st = $('stage');
+    if (!st || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const o = document.createElement('div'); o.className = 'fadeov'; st.appendChild(o);
+    setTimeout(() => o.remove(), 3500);
+  };
+  const apply = x => {
+    if (x.tone === 'c') R().c++;
+    if (x.tone === 't') R().t++;
+    if (x.set) Object.entries(x.set).forEach(([k, v]) => { if (k === 'nick') R().nick = v; else R().flags[k] = v; });
+  };
+
+  A.Rel = {
+    active: null, last: null, pokeT: [],
+    stageName() { return R().ended === 'couple' ? 'Insieme' : R().ended === 'friend' ? 'Amicizia profonda' : A.BOND[A.bondTier()].n; },
+
+    /* ----- scene: battute in sequenza, con scelte che spostano il tono e salvano dei segni ----- */
+    play(sc, opts = {}) {
+      if (this.active) return;
+      const replay = !!opts.replay;
+      this.active = sc.id; vars();
+      if (sc.bg) A.drawScene($('scene'), sc.bg);
+      if (sc.outfit) A.Hana.wear(sc.outfit);
+      if (A.ui) A.ui.toast(`<b>♥ ${sc.t}</b><span>${replay ? 'Dal diario' : sc.date ? 'Appuntamento' : 'Scena della storia'}</span>`, 'pink');
+      const beats = typeof sc.beats === 'function' ? sc.beats(ctx()) : sc.beats;
+      let i = 0;
+      const next = () => {
+        if (i >= beats.length) { finish(); return; }
+        const b = beats[i++], c = ctx();
+        if (b.fx === 'fade') fade();
+        const lines = resolve(b.lines, c);
+        const ch = (b.ch || []).filter(x => !x.if || x.if(c));
+        if (ch.length) {
+          say(lines, { choices: ch.map(x => ({ label: x.l, fn: () => {
+            if (!replay) { apply(x); A.save(); vars(); }
+            if (x.fx === 'fade') fade();
+            const l2 = resolve(x.lines, ctx());
+            if (l2.length) say(l2, { after: next }); else next();
+          } })) });
+        } else if (lines.length) say(lines, { after: next });
+        else next();
+      };
+      const finish = () => {
+        this.active = null;
+        A.Hana.wear(null); A.drawScene($('scene'));
+        if (!replay) {
+          R().seen[sc.id] = A.today();
+          if (sc.end) sc.end(ctx());
+          if (sc.bond) A.reward({ bond: sc.bond, why: sc.t });
+          A.save();
+        }
+        const chain = !replay && sc.chain ? sc.chain(ctx()) : null;
+        if (A.ui) { A.ui.flush(); A.ui.render(); }
+        if (chain && A.SCENE_BY[chain] && !R().seen[chain]) { this.play(A.SCENE_BY[chain], opts); return; }
+        if (opts.done) opts.done();
+      };
+      next();
+    },
+    /* la prima scena della storia pronta per questo momento: 'open' (apertura) o 'after' (fine sessione) */
+    sceneFor(at) {
+      if (!S().onboarded || S().session || this.active) return null;
+      const c = ctx();
+      return A.STORY.find(sc => sc.at.includes(at) && !R().seen[sc.id] && sc.ok(c)) || null;
+    },
+    diary() { const r = R(); return A.STORY.filter(sc => r.seen[sc.id]).sort((x, y) => r.seen[x.id] < r.seen[y.id] ? -1 : r.seen[x.id] > r.seen[y.id] ? 1 : 0); },
+
+    /* ----- appuntamenti: uno al giorno, dopo aver raggiunto l'obiettivo ----- */
+    canDate() {
+      const k = A.today();
+      return S().onboarded && !S().session && !this.active && R().dateDay !== k && A.day(k).min >= A.target(k).min;
+    },
+    date(done) {
+      if (!this.canDate()) return false;
+      const c = ctx();
+      const kind = c.couple ? 'coppia' : A.target(c.today).kind === 'prova' ? 'ripasso' : 'amici';
+      let pool = A.DATES.filter(x => x.kind === kind && (!x.ok || x.ok(c)));
+      if (pool.length > 1) pool = pool.filter(x => x.id !== R().lastDate);
+      const dt = A.pick(pool);
+      R().dateDay = c.today; R().lastDate = dt.id; A.save();
+      this.play({ id: 'date_' + dt.id, t: dt.t, bg: dt.bg, outfit: dt.outfit, beats: dt.beats, bond: 6, date: true }, { done });
+      return true;
+    },
+
+    /* ----- dichiararsi prima dell'esame: Hana rimanda, ma se lo ricorda ----- */
+    canConfess() { const c = ctx(); return c.stage >= 4 && !c.passed && !R().flags.early && !R().ended && !this.active; },
+    confess(done) { if (this.canConfess()) this.play(A.SCENE_BY.X1, { done }); },
+    examDone(done) {
+      R().examDone = A.today(); A.save();
+      const sc = this.sceneFor('open');
+      if (sc) this.play(sc, { done }); else if (done) done();
+    },
+
+    /* ----- domanda del giorno: le domande si fanno più personali con le tappe ----- */
+    question() {
+      const c = ctx(), r = R();
+      if (r.qDay === c.today || !S().onboarded) return null;
+      const lvl = c.couple || c.stage >= 4 ? 2 : c.stage >= 2 ? 1 : 0;
+      const pool = A.QUESTIONS.filter(q => q.lvl <= lvl && r.answers[q.id] == null);
+      if (!pool.length) return null;
+      const top = Math.max(...pool.map(q => q.lvl));
+      return pool.find(q => q.lvl === top);
+    },
+    answer(q, val) {
+      R().answers[q.id] = String(val).slice(0, 140); R().qDay = A.today();
+      A.reward({ bond: 3, why: 'Una confidenza a Hana' });
+      vars();
+      return resolve(q.reply, Object.assign(ctx(), { a: R().answers[q.id] })).concat(resolve(q.share, ctx()));
+    },
+    skipQ() { R().qDay = A.today(); A.save(); },
+
+    /* ----- eventi casuali con condizioni, attesa e «già visto» ----- */
+    event(at) {
+      const c = ctx(), r = R();
+      const ok = A.EVENTS.filter(e => e.at === at && c.stage >= (e.min || 0) && (e.max == null || c.stage <= e.max)
+        && (!e.couple || c.couple) && (!e.h || (c.hour >= e.h[0] && c.hour < e.h[1])) && (!e.need || r.answers[e.need] != null)
+        && (!e.ok || e.ok(c)) && !(e.once && r.ev[e.id]) && !(e.cd && r.ev[e.id] && A.diffDays(r.ev[e.id], c.today) < e.cd));
+      if (!ok.length) return null;
+      const tot = ok.reduce((s, e) => s + (e.w || 1), 0);
+      let x = Math.random() * tot, pick = ok[0];
+      for (const e of ok) { x -= e.w || 1; if (x < 0) { pick = e; break; } }
+      r.ev[pick.id] = c.today; A.save(); vars();
+      return resolve(pick.lines, c);
+    },
+    poke() {
+      const now = Date.now();
+      this.pokeT = this.pokeT.filter(t => now - t < 4000); this.pokeT.push(now);
+      const c = ctx(), n = this.pokeT.length;
+      vars();
+      if (R().pout === c.today && c.intense) { R().pout = null; A.save(); return ['pout|Non pensare di cavartela così...', "shy|...ok, forse un po' sì."]; }
+      if (n === 3) return ['shy|Ehi... così mi fai il solletico.'];
+      if (n === 5) return c.stage >= 2 ? ['pout|Guarda che ti mordo.'] : ['surprised|Ok, ok, ci sono! Sono qui!'];
+      if (n > 5) return null;
+      return this.event('poke') || ['happy|Ehi!'];
+    },
+
+    /* ----- apertura: assenza (mancanza, mai colpa) e ricordi dei giorni scorsi ----- */
+    opening() {
+      const c = ctx(), r = R(), out = { lines: [], absent: 0 };
+      if (r.lastOpen === c.today) return out;
+      const gap = r.lastOpen ? A.diffDays(r.lastOpen, c.today) - 1 : 0;
+      r.lastOpen = c.today; out.absent = gap;
+      vars();
+      if (gap >= 1 && c.intense && c.stage >= 1) {
+        out.lines.push(...resolve(gap === 1 ? A.ABSENCE.i1 : gap <= 3 ? A.ABSENCE.i2 : A.ABSENCE.i4, c));
+        if (gap <= 3) r.pout = c.today;
+        out.abs = true;
+      } else if (gap >= 2 && gap <= 3) { out.lines.push(...resolve(A.ABSENCE.soft, c)); out.abs = true; }
+      if (!out.lines.length && c.stage >= 1) {
+        const y = A.S.days[A.addDays(c.today, -1)];
+        const w = A.S.wins.find(x => x.d === A.addDays(c.today, -1) && x.auto && x.t.includes(' su '));
+        if (y && (y.mood === 'ansia' || y.mood === 'troppo')) out.lines.push(y.mood === 'ansia' ? 'calm|Ieri eri in ansia. Oggi come va? Ci sono, in ogni caso.' : 'calm|Ieri ti sentivi sopraffatt[o|a]. Oggi lo spezziamo in pezzi piccoli, se serve.');
+        else if (w && Math.random() < 0.6) out.lines.push(`normal|Ieri hai lavorato su ${w.t.split(' su ').pop()}. Ci torniamo sopra o cambiamo argomento?`);
+      }
+      if (!out.abs && Math.random() < 0.35) { const e = this.event('open'); if (e) out.lines.push(...e); }
+      A.save();
+      return out;
+    },
+    /* fine sessione: gelosia giocosa notturna (solo intensa) */
+    afterSession(min, mode) {
+      this.last = { min, mode };
+      const c = ctx();
+      if (c.intense && c.stage >= 2 && c.hour >= 1 && c.hour < 4 && mode !== 'break') return ['pout|Le ' + c.hour + ' di notte... chi ti tiene svegli[o|a]? Spero solo i grafi.', 'shy|Adesso a dormire. È un ordine. Affettuoso, ma un ordine.'];
+      return [];
+    },
+    afterQuiz(n) {
+      const c = ctx(), r = R();
+      if (!c.intense || c.stage < 2 || n < 10 || r.ev.anki === c.today) return [];
+      r.ev.anki = c.today; A.save();
+      return [c.couple ? `pout|${n} carte di fila con Anki. Devo preoccuparmi? ...Scherzo. Più o meno.` : 'pout|Passi più tempo con Anki che con me, sai? ...Va bene, Anki è utile. Ma io sono più carina.'];
+    }
+  };
+})();

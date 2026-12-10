@@ -81,7 +81,9 @@ window.AQ = window.AQ || {};
     focus: ['open', 'focus', 'flat', 0, '', true],
     wink: ['wink', 'normal', 'open', 1, ''],
     sleepy: ['closed', 'worried', 'o', 0, 'zzz'],
-    love: ['happy', 'up', 'cat', 3, 'heart']
+    love: ['happy', 'up', 'cat', 3, 'heart'],
+    pout: ['open', 'focus', 'wavy', 2, ''],
+    shy: ['open', 'worried', 'smile', 3, '']
   };
 
   /* ---------- capelli ---------- */
@@ -233,9 +235,11 @@ window.AQ = window.AQ || {};
 
   const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   A.Hana = {
-    el: null, expr: 'normal', talkT: null,
+    el: null, expr: 'normal', talkT: null, tmp: null,
     mount(el) { this.el = el; this.draw(); this.blinkLoop(); },
-    draw() { if (!this.el) return; this.el.innerHTML = A.hanaSVG(A.S.outfit); this.set(this.expr, true); },
+    draw() { if (!this.el) return; this.el.innerHTML = A.hanaSVG(this.tmp || A.S.outfit); this.set(this.expr, true); },
+    /* vestito temporaneo per le scene della storia (null = torna al vestito scelto) */
+    wear(o) { this.tmp = o || null; this.draw(); },
     set(name, force) {
       if (!EXPR[name]) name = 'normal';
       if (!this.el || (!force && name === this.expr)) { this.expr = name; return; }
@@ -441,8 +445,8 @@ window.AQ = window.AQ || {};
       ${fallen}`;
     }
   };
-  A.drawScene = el => {
-    const id = A.S.bg in A.SCENE_SVG ? A.S.bg : 'aula';
+  A.drawScene = (el, over) => {
+    const want = over || A.S.bg, id = want in A.SCENE_SVG ? want : 'aula';
     el.innerHTML = `<svg viewBox="0 0 800 500" preserveAspectRatio="xMinYMid slice" aria-hidden="true">${A.SCENE_SVG[id]()}</svg>`;
     el.dataset.scene = id;
   };
@@ -463,7 +467,7 @@ window.AQ = window.AQ || {};
     },
     say(lines, opts = {}) {
       this.q = (Array.isArray(lines) ? lines : [lines]).map(x => A.parseLine(x));
-      this.choices = opts.choices || null; this.onEnd = opts.onEnd || null;
+      this.choices = opts.choices || null; this.onEnd = opts.onEnd || null; this.after = opts.after || null;
       this.ch.innerHTML = '';
       this.show();
     },
@@ -475,7 +479,7 @@ window.AQ = window.AQ || {};
       if (l.e) A.Hana.set(l.e);
       A.Hana.bounce();
       this.full = this.fill(l.t);
-      this.box.classList.toggle('more', this.q.length > 0);
+      this.box.classList.toggle('more', this.q.length > 0 || !!this.after);
       clearInterval(this.timer);
       if (reduceMotion()) { this.text.textContent = this.full; this.done(); return; }
       let i = 0; this.typing = true; this.text.textContent = '';
@@ -505,6 +509,7 @@ window.AQ = window.AQ || {};
     next() {
       if (this.typing) { this.done(); return; }
       if (this.q.length) this.show();
+      else if (this.after && !this.choices) { const f = this.after; this.after = null; this.box.classList.remove('more'); f(); }
     }
   };
 })();

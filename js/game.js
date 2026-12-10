@@ -23,7 +23,9 @@ window.AQ = window.AQ || {};
     owned: { bg: ['aula'] }, bg: 'aula', outfit: 'divisa',
     wins: [], plans: [], woops: [], thoughts: [], steps: { task: '', list: [] },
     tools: {}, seen: {}, letters: {}, claimed: {},
-    settings: { sound: true, focus: 25, brk: 5, bundle: '', exam: '', quiet: false },
+    settings: { sound: true, focus: 25, brk: 5, bundle: '', exam: '', quiet: false, intensity: 'dolce' },
+    /* relazione con Hana: tono (c = complice, t = tenero), scene viste, scelte, risposte, eventi */
+    rel: { c: 0, t: 0, stage: 0, seen: {}, flags: {}, answers: {}, ev: {}, nick: '', lastOpen: null, qDay: null, dateDay: null, lastDate: null, examDone: null, ended: null, pout: null },
     session: null, stats: { min: 0, sessions: 0, quiz: 0, worry: 0 }
   });
   A.load = () => {
@@ -39,6 +41,7 @@ window.AQ = window.AQ || {};
     const cardIds = new Set(A.CARDS.map(c => c.id)), groupIds = new Set(A.GROUPS.map(g => g.id));
     for (const id in s.cards) if (!cardIds.has(id)) delete s.cards[id];
     s.custom.forEach(t => { if (!groupIds.has(t.g)) t.g = 'fond'; });
+    ['seen', 'flags', 'answers', 'ev'].forEach(k => { if (!s.rel[k] || typeof s.rel[k] !== 'object') s.rel[k] = {}; });
     return s;
   };
   A.save = () => { try { localStorage.setItem(A.KEY, JSON.stringify(A.S)); } catch (e) { /* archiviazione non disponibile */ } };
@@ -74,19 +77,21 @@ window.AQ = window.AQ || {};
     return { lv, cur: rest, need: A.need(lv) };
   };
   A.title = lv => { let t = A.TITLES[0][1]; for (const [l, n] of A.TITLES) if (lv >= l) t = n; return t; };
-  A.bondTier = (b = A.S.bond) => { let i = 0; A.BOND.forEach((t, j) => { if (b >= t.at) i = j; }); return i; };
+  /* la tappa richiede sia i punti sia la data minima, così la storia non si brucia in pochi giorni */
+  A.bondTier = (b = A.S.bond) => { let i = 0; A.BOND.forEach((t, j) => { if (b >= t.at && (!t.from || A.today() >= t.from)) i = j; }); return i; };
+  A.syncStage = () => { const t = A.bondTier(); if (t > A.S.rel.stage) { A.S.rel.stage = t; ev('bond', { tier: t }); A.save(); } };
 
   /* Coda di eventi che l'interfaccia mostra (toast, dialoghi). */
   A.events = [];
   const ev = (type, data) => A.events.push(Object.assign({ type }, data || {}));
 
   A.reward = ({ xp = 0, p = 0, bond = 0, why = '' }) => {
-    const before = A.levelInfo().lv, tierBefore = A.bondTier();
+    const before = A.levelInfo().lv;
     A.S.xp += xp; A.S.petals += p; A.S.bond += bond;
     const after = A.levelInfo().lv;
     ev('toast', { xp, p, bond, why });
     if (after > before) ev('level', { level: after, title: A.title(after) });
-    if (A.bondTier() > tierBefore) ev('bond', { tier: A.bondTier() });
+    A.syncStage();
     A.save();
   };
 

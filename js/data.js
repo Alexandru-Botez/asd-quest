@@ -119,11 +119,11 @@ AQ.TITLES = [
 
 /* Affinità con Hana: livelli, vestiti, lettere. */
 AQ.BOND = [
-  { at: 0, n: 'Conoscente' }, { at: 80, n: 'Compagna di studio' }, { at: 220, n: 'Amica' },
-  { at: 450, n: 'Amica del cuore' }, { at: 750, n: 'Kokoro' }
+  { at: 0, n: 'Conoscente' }, { at: 80, n: 'Compagna di studio', from: '2026-12-13' }, { at: 220, n: 'Amica', from: '2026-12-18' },
+  { at: 400, n: 'Confidente', from: '2026-12-24' }, { at: 600, n: 'Qualcosa di più', from: '2026-12-31' }
 ];
 AQ.OUTFITS = [
-  { id: 'divisa', n: 'Divisa', tier: 0 },
+  { id: 'divisa', n: 'Divisa del circolo', tier: 0 },
   { id: 'felpa', n: 'Felpa O(1)', tier: 1 },
   { id: 'cardigan', n: 'Cardigan', tier: 2 },
   { id: 'kimono', n: 'Kimono di Capodanno', tier: 3, event: ['2026-12-31', '2027-01-06'] },
@@ -142,10 +142,10 @@ AQ.GIFTS = [
   { id: 'quaderno', n: 'Quaderno nuovo', cost: 60, bond: 35, line: 'proud|Un quaderno nuovo! Ci scriverò i tuoi progressi, pagina dopo pagina.' }
 ];
 AQ.LETTERS = [
-  { tier: 1, t: 'Prima lettera', b: ['Car[o|a] {name},', 'ti confesso una cosa: quando ci siamo conosciuti pensavo che avresti mollato dopo due giorni. Lo pensano tutti, all\'inizio, anche di sé stessi.', 'Invece sei ancora qui. Non serve essere perfetti: serve tornare. E tu torni.', 'A domani,', 'Hana'] },
-  { tier: 2, t: 'Seconda lettera', b: ['Car[o|a] {name},', 'ho notato che i giorni difficili non ti fermano più come prima. Magari studi meno, ma studi.', 'Sai che la costanza batte l\'intensità? Un\'ora al giorno per un mese vale più di una notte in bianco.', 'Sono contenta di essere la tua compagna di studio.', 'Hana'] },
-  { tier: 3, t: 'Terza lettera', b: ['Car[o|a] {name},', 'oggi ho riletto il barattolo delle tue vittorie. Ci sono cose che a dicembre ti sembravano impossibili.', 'Quando l\'ansia ti dice che non sei pront[o|a], ricordati di quel barattolo: le prove contano più delle sensazioni.', 'Ti voglio bene, davvero.', 'Hana'] },
-  { tier: 4, t: 'Ultima lettera', b: ['Car[o|a] {name},', 'qualunque voto arrivi, io ho visto il lavoro che c\'è dietro. Nessun numero può cancellarlo.', 'Il giorno dell\'esame respira, leggi tutte le domande, parti da quella che sai meglio. Il resto verrà.', 'Sono fiera di te. Lo sarò sempre.', 'La tua Hana'] }
+  { tier: 1, t: 'Prima lettera', b: ['Car[o|a] {name},', 'ti confesso una cosa: quando ci siamo conosciuti pensavo che avresti mollato dopo due giorni. Lo pensano tutti, all\'inizio, anche di sé stessi.', 'Invece sei ancora qui. Non serve essere perfetti: serve tornare. E tu torni.', 'Mi piace il momento in cui apri il quaderno e mi saluti. È diventato il mio momento preferito della giornata, ma questo non dirlo a nessuno.', 'A domani,', 'Hana'] },
+  { tier: 2, t: 'Seconda lettera', b: ['Car[o|a] {name},', 'ho notato che i giorni difficili non ti fermano più come prima. Magari studi meno, ma studi.', 'Sai che la costanza batte l\'intensità? Un\'ora al giorno per un mese vale più di una notte in bianco.', 'Sono contenta di essere la tua compagna di studio. Anche se, a essere sincera, ultimamente non penso a te solo come a un compagn[o|a] di studio.', 'Hana'] },
+  { tier: 3, t: 'Terza lettera', b: ['Car[o|a] {name},', 'ho riscritto questa lettera tre volte. Ci sono cose che a voce non riesco a dire.', 'Quando ti blocchi su un esercizio e ti mordi il labbro, io perdo il filo di quello che stavo spiegando. Ecco, l\'ho scritto.', 'Quando l\'ansia ti dice che non sei pront[o|a], ricordati del barattolo delle vittorie: le prove contano più delle sensazioni.', 'Ti voglio bene. Forse un po\' più di bene di quanto dovrei.', 'Hana'] },
+  { tier: 4, t: 'Ultima lettera', b: ['Car[o|a] {name},', 'c\'è una cosa che voglio dirti, ma ho fatto una promessa a me stessa: prima l\'esame. Non voglio essere io il motivo per cui ti distrai proprio adesso.', 'Il giorno dell\'esame respira, leggi tutte le domande, parti da quella che sai meglio. Il resto verrà.', 'Qualunque voto arrivi, io ho visto il lavoro che c\'è dietro. Nessun numero può cancellarlo.', 'Ti aspetto all\'uscita.', 'La tua Hana'] }
 ];
 
 /* Obiettivi sbloccabili. */
@@ -209,16 +209,6 @@ AQ.LINES = {
   rare: ['surprised|Una carta {rarity}! Leggila bene: è anche una domanda d\'esame.'],
   quests_done: ['proud|Tutte le missioni di oggi fatte! Apri lo scrigno, te lo sei meritat[o|a].'],
   rest: ['calm|Giorno di riposo segnato. Riposare fa parte del piano: la serie resta salva.'],
-  poke0: [
-    'surprised|Ehi! Mi hai fatto sobbalzare.',
-    'normal|Lo sapevi? Dijkstra ha ideato il suo algoritmo in una ventina di minuti, seduto al tavolino di un caffè.',
-    'wink|Una pila è come i piatti da lavare: l\'ultimo arrivato è il primo a sparire.',
-    'normal|Quick sort nel caso medio è velocissimo, ma con il pivot sbagliato diventa quadratico. Un po\' come me senza caffè.',
-    'happy|La ricerca binaria dimezza il problema a ogni passo. Anche le paure si possono dimezzare così.',
-    'focus|Domanda flash: quanto costa costruire un heap? ...Esatto, O(n)!'
-  ],
-  poke2: ['love|Studiare con te è la parte migliore della mia giornata.', 'happy|Ormai riconosco il tuo modo di scrivere le ricorrenze. Mi fa sorridere.'],
-  poke3: ['love|Qualsiasi voto prenderai, io sarò fiera della strada che hai fatto.', 'proud|Ti ricordi l\'11 dicembre? Guarda dove sei arrivat[o|a].'],
   gift_thanks: ['happy|Grazie!'],
   mood: {
     ansia: { l: 'Ansia', say: ['calm|L\'ansia prima di un esame è il corpo che si prepara a dare il massimo: è energia, non un segnale di pericolo.', 'normal|Proviamo un minuto di respiro insieme? Dopo, prova a dirti «sono caric[o|a]» invece di «devo calmarmi».'], tool: 'respiro', btn: 'Respiriamo' },
