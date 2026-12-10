@@ -123,7 +123,7 @@
   /* ---------- timer di focus ---------- */
   let tickT = null;
   const remaining = () => { const s = S().session; const now = s.pausedAt || Date.now(); return s.dur - (now - s.start - s.paused); };
-  const fmt = ms => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+  const fmt = ms => { const t = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, p = n => String(n).padStart(2, '0'); return h ? `${h}:${p(m)}:${p(t % 60)}` : `${p(m)}:${p(t % 60)}`; };
   const startSession = (min, mode) => {
     if (S().session) return;
     mode = mode || 'focus';
@@ -134,6 +134,7 @@
     A.save(); sfx('start');
     window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     if (mode === 'five') say(A.LINES.five_start);
+    else if (mode === 'exam') { A.Hana.set('focus'); say(['focus|Modalità Esame: ' + (min / 60).toLocaleString('it-IT', { maximumFractionDigits: 1 }) + ' ore come allo scritto vero. Da adesso sto zitta fino alla fine.', 'calm|Leggi tutte le domande, poi parti da quella che sai meglio. In bocca al lupo!']); }
     else if (mode === 'break') { A.Hana.set('calm'); say(A.LINES.brk); }
     else {
       const lines = [A.pick(A.LINES.session_start)];
@@ -154,12 +155,13 @@
     if (!s) return;
     const r = remaining(), frac = Math.max(0, r / s.dur);
     $('#tTime').textContent = fmt(r);
-    $('#tLbl').textContent = s.pausedAt ? 'In pausa' : s.mode === 'break' ? 'Pausa' : s.mode === 'five' ? 'Solo 5 minuti' : (s.topic || 'Focus');
+    $('#tTime').classList.toggle('long', r > 3600000);
+    $('#tLbl').textContent = s.pausedAt ? 'In pausa' : s.mode === 'break' ? 'Pausa' : s.mode === 'five' ? 'Solo 5 minuti' : s.mode === 'exam' ? 'Modalità Esame' : (s.topic || 'Focus');
     $('#tArc').style.strokeDashoffset = (100 - frac * 100).toFixed(2);
     $('#tPause').textContent = s.pausedAt ? 'Riprendi' : 'Pausa';
     document.title = `${fmt(r)} · ASD Quest`;
     const elapsedMin = Math.floor((s.dur - r) / 60000);
-    if (s.mode === 'focus' && !s.pausedAt && elapsedMin > 0 && elapsedMin % 10 === 0 && s.mid !== elapsedMin && r > 60000) {
+    if (s.mode === 'focus' && !S().settings.quiet && !s.pausedAt && elapsedMin > 0 && elapsedMin % 10 === 0 && s.mid !== elapsedMin && r > 60000) {
       s.mid = elapsedMin; A.save(); say(A.pick(A.LINES.session_mid));
     }
     if (r <= 0) complete();
@@ -240,6 +242,7 @@
           <button class="btn soft" data-act="five">Solo 5 minuti</button>
         </div>
         <div class="chips" role="group" aria-label="Durata">${[15, 25, 45, 50].map(m => `<button class="chip ${m === s.settings.focus ? 'on' : ''}" data-act="dur" data-arg="${m}">${m} min</button>`).join('')}</div>
+        <div class="chips exam ${t.kind === 'prova' ? 'hot' : ''}" role="group" aria-label="Simulazione Moodle"><span>Simulazione Moodle, senza interruzioni${t.kind === 'prova' ? ' · oggi è giorno di prova' : ''}:</span>${[[120, '2 h'], [150, '2 h 30'], [180, '3 h']].map(([m, l]) => `<button class="chip" data-act="exam" data-arg="${m}">${l}</button>`).join('')}</div>
         <label class="field">Su cosa lavori? <select id="topicSel"><option value="">Scegli un argomento (facoltativo)</option>${topics}</select></label>`}
         ${s.settings.bundle ? `<p class="bundle">Premio abbinato: ${esc(s.settings.bundle)}</p>` : ''}
       </article>
@@ -314,12 +317,16 @@
     { id: 'vittorie', n: 'Barattolo delle vittorie', d: 'Le prove di quello che sai già fare, da rileggere quando ti senti insicur[o|a].', src: 'Autoefficacia: esperienze di padronanza' },
     { id: 'perdono', n: 'Perdonarsi', d: 'Hai rimandato? Perdonarti ti aiuta a rimandare meno la prossima volta.', src: 'Wohl, Pychyl & Bennett 2010' }
   ];
+  let moodReply = null;
+  const moodGo = k => { const m = A.LINES.mood[k]; moodReply = null; if (m.tool === 'focus') startSession(25); else if (m.tool === 'five') startSession(5, 'five'); else tools[m.tool](); };
   const vRifugio = () => {
     const d = A.day();
     return `<section class="band-in"><h2 class="vt">Il Rifugio</h2>
       <p class="lead">Quando studiare fa paura, il problema di solito non è la pigrizia: è un’emozione da gestire. Qui ci sono strumenti brevi, scelti tra quelli con più prove scientifiche.</p>
       <article class="panel mood"><h3>Come ti senti adesso?</h3>
-        <div class="moods">${Object.entries(A.LINES.mood).map(([k, m]) => `<button class="mood-b ${d.mood === k ? 'on' : ''}" data-act="mood" data-arg="${k}"><i class="dot m-${k}"></i>${esc(m.l)}</button>`).join('')}</div></article>
+        <div class="moods">${Object.entries(A.LINES.mood).map(([k, m]) => `<button class="mood-b ${d.mood === k ? 'on' : ''}" data-act="mood" data-arg="${k}"><i class="dot m-${k}"></i>${esc(m.l)}</button>`).join('')}</div>
+        ${moodReply && A.LINES.mood[moodReply] ? `<div class="mood-reply" aria-live="polite"><span class="who-s">Hana</span>${A.LINES.mood[moodReply].say.map(l => `<p>${esc(A.Dlg.fill(A.parseLine(l).t))}</p>`).join('')}
+          <div class="row"><button class="btn" data-act="moodgo" data-arg="${moodReply}">${esc(A.LINES.mood[moodReply].btn)}</button><button class="btn ghost" data-act="moodlater">Più tardi</button></div></div>` : ''}</article>
       <div class="tools">${TOOLS.map(t => `<button class="tool" data-act="tool" data-arg="${t.id}"><b>${esc(t.n)}</b><span>${T(t.d)}</span><small>${esc(t.src)}</small></button>`).join('')}</div>
       <aside class="help"><b>Se l’ansia è forte o non passa</b>, parlane con qualcuno. Molte università hanno un servizio di counseling psicologico gratuito per gli studenti. Telefono Amico Italia: <span class="nw">02 2327 2327</span>. In emergenza: <span class="nw">112</span>. Hana è una compagna di studio, non sostituisce un professionista.</aside>
     </section>`;
@@ -358,12 +365,13 @@
           ${[['m', 'Al maschile (pronto)'], ['f', 'Al femminile (pronta)'], ['n', 'Neutro (pronto/a)']].map(([v, l]) => `<label class="radio"><input type="radio" name="gender" value="${v}" ${s.gender === v ? 'checked' : ''}> ${l}</label>`).join('')}
         </fieldset>
         <div class="row2">
-          <label class="field">Focus (minuti)<input name="focus" type="number" min="5" max="120" value="${st.focus}"></label>
+          <label class="field">Focus (minuti)<input name="focus" type="number" min="5" max="240" value="${st.focus}"></label>
           <label class="field">Pausa (minuti)<input name="brk" type="number" min="1" max="30" value="${st.brk}"></label>
         </div>
         <label class="field">Data dell’esame (facoltativa)<input name="exam" type="date" value="${esc(st.exam)}"></label>
         <label class="field">Premio abbinato: qualcosa che ti concedi solo mentre studi<input name="bundle" maxlength="80" placeholder="Es. la mia playlist lo-fi preferita" value="${esc(st.bundle)}"></label>
         <label class="radio"><input type="checkbox" name="sound" ${st.sound ? 'checked' : ''}> Suoni</label>
+        <label class="radio"><input type="checkbox" name="quiet" ${st.quiet ? 'checked' : ''}> Niente messaggi di Hana durante le sessioni (come in Modalità Esame)</label>
         <button class="btn">Salva</button>
       </form>
       <article class="panel"><h3>Backup dei progressi</h3>
@@ -557,6 +565,7 @@
     five: () => { close(); startSession(5, 'five'); },
     startbreak: () => { close(); startSession(S().settings.brk, 'break'); },
     dur: m => { S().settings.focus = +m; A.save(); render(); },
+    exam: m => startSession(+m, 'exam'),
     pause: togglePause,
     stop: () => {
       const s = S().session; if (!s) return;
@@ -612,10 +621,12 @@
       A.emit('checkin');
       if (first) A.reward({ bond: 3, why: 'Check-in con Hana' });
       const ex = flush();
-      const go = m.tool === 'focus' ? () => startSession(25) : m.tool === 'five' ? () => startSession(5, 'five') : () => tools[m.tool]();
-      say(m.say.concat(ex), { choices: [{ label: m.btn, fn: go }, { label: 'Più tardi', fn: () => say('normal|Va bene. Io sono qui quando vuoi.') }] });
+      moodReply = k;
+      say(m.say.concat(ex), { choices: [{ label: m.btn, fn: () => moodGo(k) }, { label: 'Più tardi', fn: () => { moodReply = null; render(); say('normal|Va bene. Io sono qui quando vuoi.'); } }] });
       render();
     },
+    moodgo: k => moodGo(k),
+    moodlater: () => { moodReply = null; render(); say('normal|Va bene. Io sono qui quando vuoi.'); },
     tool: id => tools[id](),
     bmode: (m, b) => { bMode = m; b.parentNode.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); },
     bstart: m => { if (cleanup) cleanup(); breathe(+m); },
@@ -694,7 +705,8 @@
       const s = S();
       s.name = f.name.value.trim().slice(0, 30) || s.name;
       s.gender = f.gender.value || s.gender;
-      s.settings.focus = Math.max(5, Math.min(120, +f.focus.value || 25));
+      s.settings.focus = Math.max(5, Math.min(240, +f.focus.value || 25));
+      s.settings.quiet = f.quiet.checked;
       s.settings.brk = Math.max(1, Math.min(30, +f.brk.value || 5));
       s.settings.exam = f.exam.value || '';
       s.settings.bundle = f.bundle.value.trim();
@@ -768,8 +780,19 @@
       const tier = A.bondTier();
       const pool = A.LINES.poke0.concat(tier >= 2 ? A.LINES.poke2 : [], tier >= 3 ? A.LINES.poke3 : []);
       if (!S().session) say(A.pick(pool));
-      else say('focus|Shh, siamo in sessione! Ne parliamo in pausa.');
+      else if (S().session.mode !== 'exam') say('focus|Shh, siamo in sessione! Ne parliamo in pausa.');
     });
+    /* un'altra scheda ha salvato: ricarica lo stato invece di sovrascriverlo */
+    window.addEventListener('storage', e => {
+      if (e.key !== A.KEY) return;
+      A.S = A.load();
+      if (S().session && !tickT) runTimer(); else if (!S().session && tickT) stopTimerUI();
+      A.Hana.draw(); A.drawScene($('#scene')); render();
+    });
+    /* sfumatura ai lati delle schede quando ce ne sono altre fuori vista */
+    const tabsEl = $('#tabs');
+    const fade = () => { tabsEl.classList.toggle('fl', tabsEl.scrollLeft > 4); tabsEl.classList.toggle('fr', tabsEl.scrollLeft + tabsEl.clientWidth < tabsEl.scrollWidth - 4); };
+    tabsEl.addEventListener('scroll', fade, { passive: true }); window.addEventListener('resize', fade); fade();
     window.addEventListener('hashchange', () => {
       render();
       const tabs = $('#tabs'), top = tabs.getBoundingClientRect().top + window.scrollY - $('.hud').offsetHeight;
@@ -780,9 +803,7 @@
     $('#hana').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#hana').click(); } });
     setInterval(() => { if (!S().session) hud(); }, 60000);
     render();
-    if (S().session) {
-      if (remaining() <= 0) { runTimer(); } else runTimer();
-    }
+    if (S().session) runTimer(); // se il tempo è già scaduto, il primo tick chiude la sessione
     greet();
     flush();
   };

@@ -23,7 +23,7 @@ window.AQ = window.AQ || {};
     owned: { bg: ['aula'] }, bg: 'aula', outfit: 'divisa',
     wins: [], plans: [], woops: [], thoughts: [], steps: { task: '', list: [] },
     tools: {}, seen: {}, letters: {}, claimed: {},
-    settings: { sound: true, focus: 25, brk: 5, bundle: '', exam: '' },
+    settings: { sound: true, focus: 25, brk: 5, bundle: '', exam: '', quiet: false },
     session: null, stats: { min: 0, sessions: 0, quiz: 0, worry: 0 }
   });
   A.load = () => {

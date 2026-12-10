@@ -112,7 +112,7 @@ AQ.QUESTS = {
 
 /* Livelli e titoli. */
 AQ.TITLES = [
-  [1, 'Matricola'], [3, 'Apprendista degli Array'], [5, 'Guardia delle Pile'], [7, 'Custode degli Heap'],
+  [1, 'Matricola'], [2, 'Recluta del Big-O'], [3, 'Apprendista degli Array'], [5, 'Guardia delle Pile'], [7, 'Custode degli Heap'],
   [9, 'Sentinella degli Hash'], [11, 'Guida dei Grafi'], [13, 'Stratega Greedy'], [15, 'Artista della DP'],
   [17, 'Leggenda di Dijkstra'], [20, "Asso dell'Esame"]
 ];

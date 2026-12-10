@@ -223,7 +223,7 @@ window.AQ = window.AQ || {};
   };
   A.drawScene = el => {
     const id = A.S.bg in A.SCENE_SVG ? A.S.bg : 'aula';
-    el.innerHTML = `<svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${A.SCENE_SVG[id]()}</svg>`;
+    el.innerHTML = `<svg viewBox="0 0 800 500" preserveAspectRatio="xMinYMid slice" aria-hidden="true">${A.SCENE_SVG[id]()}</svg>`;
     el.dataset.scene = id;
   };
 
