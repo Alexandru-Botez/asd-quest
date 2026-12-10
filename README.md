@@ -16,7 +16,7 @@ Il gioco segue questo piano di studio, dall'11 dicembre al 12 gennaio:
 
 - **Oggi**: avvia una sessione di focus (15–50 minuti) o «Solo 5 minuti». Completa le 3 missioni del giorno per aprire lo scrigno.
 - **Mappa**: i capitoli del piano, con un quadrato per ogni giorno e una ricompensa a fine capitolo.
-- **Argomenti**: 21 argomenti tipici di ASD in 5 gruppi, ognuno con un boss. Una stella vuol dire appunti fatti, due esercizi fatti, tre che lo sai spiegare a voce.
+- **Argomenti**: i 19 argomenti del corso, in 5 gruppi (Fondamenti e strutture, Alberi, Ricerca, Ordinamento, Grafi), ognuno con un boss. Una stella vuol dire appunti fatti, due esercizi fatti, tre che lo sai spiegare a voce.
 - **Carte**: 34 carte da collezionare, dai concetti base alle leggendarie. Ogni carta è anche una domanda d'esame, ripassata con un sistema a scatole.
 - **Rifugio**: check-in dell'umore, respiro guidato, svuota-preoccupazioni, riformulazione del pensiero, spezzettatore dei compiti, piani SE-ALLORA e WOOP, barattolo delle vittorie.
 - **Hana**: affinità, lettere, vestiti, scenari, negozio e obiettivi.

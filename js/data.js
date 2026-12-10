@@ -20,36 +20,34 @@ AQ.PHASES = [
     fase: 'Mantenimento', hours: '1 ora', desc: 'Ripasso leggero, sonno, fiducia. Il lavoro grosso è fatto.' }
 ];
 
-/* Argomenti tipici di ASD, raggruppati in "boss". */
+/* Argomenti del corso (dalla lista del corso, nell'ordine delle lezioni), raggruppati in "boss". */
 AQ.GROUPS = [
-  { id: 'fond', n: 'Fondamenti', boss: 'Il Golem Asintotico' },
+  { id: 'fond', n: 'Fondamenti e strutture', boss: 'Il Golem Asintotico' },
+  { id: 'tree', n: 'Alberi', boss: 'La Quercia Sbilanciata' },
+  { id: 'search', n: 'Ricerca', boss: "L'Idra degli Hash" },
   { id: 'sort', n: 'Ordinamento', boss: 'La Chimera del Pivot' },
-  { id: 'ds', n: 'Strutture dati', boss: "L'Idra degli Hash" },
-  { id: 'graph', n: 'Grafi', boss: 'Il Drago di Dijkstra' },
-  { id: 'tech', n: 'Tecniche', boss: 'Il Mago della DP' }
+  { id: 'graph', n: 'Grafi', boss: 'Il Drago di Kruskal' }
 ];
 AQ.TOPICS = [
-  { id: 't_asym', g: 'fond', n: 'Notazione asintotica' },
-  { id: 't_rec', g: 'fond', n: 'Ricorrenze e teorema master' },
-  { id: 't_amort', g: 'fond', n: 'Analisi ammortizzata' },
-  { id: 't_cmp', g: 'sort', n: 'Insertion, merge, quick, heap sort' },
-  { id: 't_low', g: 'sort', n: 'Limite inferiore Ω(n log n)' },
-  { id: 't_lin', g: 'sort', n: 'Counting, radix, bucket sort' },
-  { id: 't_basic', g: 'ds', n: 'Pile, code e liste' },
-  { id: 't_heap', g: 'ds', n: 'Heap e code di priorità' },
-  { id: 't_hash', g: 'ds', n: 'Tabelle hash' },
-  { id: 't_bst', g: 'ds', n: 'Alberi binari di ricerca' },
-  { id: 't_rb', g: 'ds', n: 'Alberi rosso-neri' },
-  { id: 't_uf', g: 'ds', n: 'Union-Find' },
-  { id: 't_visit', g: 'graph', n: 'Rappresentazioni, BFS e DFS' },
-  { id: 't_topo', g: 'graph', n: 'Ordinamento topologico e SCC' },
-  { id: 't_mst', g: 'graph', n: 'Alberi di copertura minimi' },
-  { id: 't_sssp', g: 'graph', n: 'Cammini minimi da una sorgente' },
-  { id: 't_apsp', g: 'graph', n: 'Cammini minimi tra tutte le coppie' },
-  { id: 't_dc', g: 'tech', n: 'Divide et impera' },
-  { id: 't_dp', g: 'tech', n: 'Programmazione dinamica' },
-  { id: 't_greedy', g: 'tech', n: 'Algoritmi greedy' },
-  { id: 't_np', g: 'tech', n: 'NP-completezza (base)' }
+  { id: 'a01', g: 'fond', n: '1 · Introduzione' },
+  { id: 'a02', g: 'fond', n: '2 · Analisi di complessità degli algoritmi' },
+  { id: 'a03', g: 'fond', n: '3 · Strutture dati' },
+  { id: 'a04', g: 'fond', n: '4 · Strutture astratte' },
+  { id: 'a05', g: 'tree', n: '5 · Alberi' },
+  { id: 'a07', g: 'tree', n: '7 · Alberi binari di ricerca' },
+  { id: 'a08', g: 'tree', n: '8 · Alberi 2-3 e AVL' },
+  { id: 'a06', g: 'search', n: '6 · Algoritmi di ricerca' },
+  { id: 'a09', g: 'search', n: '9 · Ricerca digitale' },
+  { id: 'a10', g: 'search', n: '10 · Ricerca casuale (hash)' },
+  { id: 'a11', g: 'sort', n: '11 · Algoritmi di ordinamento' },
+  { id: 'a12', g: 'sort', n: '12 · Quicksort' },
+  { id: 'a13', g: 'sort', n: '13 · Merge sort' },
+  { id: 'a14', g: 'sort', n: '14 · Heap sort' },
+  { id: 'a15', g: 'graph', n: '15 · Grafi: definizione e terminologia' },
+  { id: 'a16', g: 'graph', n: '16 · Rappresentazioni dei grafi e visite' },
+  { id: 'a17', g: 'graph', n: '17 · Algoritmi Union-Find' },
+  { id: 'a18', g: 'graph', n: '18 · Grafi pesati' },
+  { id: 'a19', g: 'graph', n: '19 · Algoritmi per MST' }
 ];
 AQ.STAR_LABELS = ['Da fare', 'Appunti fatti', 'Esercizi fatti', 'Lo spiego a voce'];
 
@@ -79,22 +77,22 @@ AQ.CARDS = [
   { id: 'bst', r: 'r', n: 'Albero binario di ricerca', cx: 'O(h)', f: 'Tutte le operazioni costano O(h); senza bilanciamento h può arrivare a n.', q: 'Quale visita restituisce le chiavi in ordine?', a: 'La visita simmetrica (in-order).' },
   { id: 'uf', r: 'r', n: 'Union-Find', cx: 'O(α(n)) ammortizzato', f: 'Con unione per rango e compressione dei cammini ogni operazione costa quasi una costante.', q: 'A cosa serve in Kruskal?', a: 'A capire se un arco unirebbe due nodi già nella stessa componente, creando un ciclo.' },
   { id: 'topo', r: 'r', n: 'Ordinamento topologico', cx: 'O(V + E)', f: 'Solo per DAG: ordina i vertici per tempo di fine decrescente della DFS.', q: 'Esiste un ordinamento topologico se il grafo ha un ciclo?', a: 'No: esiste se e solo se il grafo è aciclico.' },
-  { id: 'greedy', r: 'r', n: 'Algoritmi greedy', cx: 'scelta localmente ottima', f: 'Funzionano quando valgono la proprietà della scelta greedy e la sottostruttura ottima.', q: 'Nella selezione di attività, per cosa si ordina?', a: 'Per tempo di fine crescente.' },
   { id: 'master', r: 'e', n: 'Teorema master', cx: 'T(n) = aT(n/b) + f(n)', f: 'Confronta f(n) con n^(log_b a): vince il più grande; se crescono uguale si aggiunge un fattore log n.', q: 'Risolvi T(n) = 2T(n/2) + n.', a: 'Θ(n log n): f(n) = n = n^(log₂ 2), secondo caso.' },
   { id: 'radix', r: 'e', n: 'Radix sort', cx: 'O(d(n + k))', f: 'Ordina cifra per cifra, dalla meno significativa, con un ordinamento stabile.', q: "Perché l'ordinamento di ogni cifra deve essere stabile?", a: "Per non perdere l'ordine già stabilito dalle cifre meno significative." },
-  { id: 'rbt', r: 'e', n: 'Albero rosso-nero', cx: 'O(log n)', f: 'Un nodo rosso ha figli neri e ogni cammino verso le foglie ha lo stesso numero di nodi neri.', q: "Qual è l'altezza massima con n nodi interni?", a: '2 log₂(n + 1).' },
   { id: 'kruskal', r: 'e', n: 'Kruskal', cx: 'O(E log E)', f: 'Ordina gli archi per peso e aggiunge il più leggero che non crea cicli.', q: 'Qual è la parte più costosa?', a: "L'ordinamento degli archi: O(E log E)." },
   { id: 'prim', r: 'e', n: 'Prim', cx: 'O(E log V) con heap', f: "Fa crescere un solo albero, aggiungendo sempre l'arco più leggero che esce dall'albero.", q: 'Che differenza c’è con Kruskal?', a: 'Prim mantiene un unico albero connesso; Kruskal unisce una foresta.' },
   { id: 'dijkstra', r: 'e', n: 'Dijkstra', cx: 'O((V + E) log V) con heap', f: 'Cammini minimi da una sorgente, solo con pesi non negativi.', q: 'Perché non funziona con pesi negativi?', a: 'Considera definitiva la distanza di un nodo appena estratto, ma un arco negativo potrebbe migliorarla dopo.' },
   { id: 'bellman', r: 'e', n: 'Bellman-Ford', cx: 'O(VE)', f: 'Rilassa tutti gli archi V − 1 volte; accetta pesi negativi e rileva i cicli negativi.', q: 'Come rileva un ciclo negativo?', a: 'Se dopo V − 1 passate un arco si può ancora rilassare.' },
-  { id: 'dp', r: 'e', n: 'Programmazione dinamica', cx: 'LCS O(mn)', f: 'Serve sottostruttura ottima con sottoproblemi sovrapposti: ognuno si risolve una sola volta.', q: 'Che differenza c’è con il divide et impera?', a: 'Nel divide et impera i sottoproblemi sono indipendenti; nella DP si sovrappongono e si memorizzano.' },
-  { id: 'knap', r: 'e', n: 'Zaino 0/1', cx: 'O(nW)', f: 'Si risolve con la DP in tempo pseudo-polinomiale; la scelta greedy funziona solo per lo zaino frazionario.', q: 'Perché O(nW) non è polinomiale?', a: "Perché l'input codifica W in log W bit: O(nW) è esponenziale nella lunghezza di W." },
-  { id: 'huffman', r: 'e', n: 'Codici di Huffman', cx: 'O(n log n)', f: 'Unisce sempre i due simboli meno frequenti e produce un codice prefisso ottimo.', q: 'Quale struttura dati usa?', a: 'Una coda di priorità (min-heap) sulle frequenze.' },
-  { id: 'amort', r: 'l', n: 'Analisi ammortizzata', cx: 'O(1) ammortizzato', f: 'Un array dinamico che raddoppia quando è pieno ha inserimenti in O(1) ammortizzato.', q: 'Perché raddoppiare e non crescere di una costante k?', a: 'Crescendo di k, n inserimenti costano Θ(n²/k); raddoppiando il totale resta Θ(n).' },
   { id: 'lower', r: 'l', n: 'Limite inferiore Ω(n log n)', cx: 'Ω(n log n)', f: 'Ogni ordinamento per confronti fa Ω(n log n) confronti nel caso peggiore.', q: 'Come si dimostra?', a: "L'albero di decisione ha almeno n! foglie, quindi altezza ≥ log₂(n!) = Ω(n log n)." },
-  { id: 'scc', r: 'l', n: 'Componenti fortemente connesse', cx: 'O(V + E)', f: 'Una DFS sul grafo, poi una DFS sul grafo trasposto in ordine decrescente dei tempi di fine.', q: 'Su quale grafo si fa la seconda DFS?', a: 'Sul grafo trasposto, con gli archi invertiti.' },
   { id: 'floyd', r: 'l', n: 'Floyd-Warshall', cx: 'Θ(V³)', f: 'Cammini minimi tra tutte le coppie con programmazione dinamica sui vertici intermedi.', q: 'Cosa rappresenta d⁽ᵏ⁾[i][j]?', a: 'Il cammino minimo da i a j che usa come intermedi solo i vertici 1..k.' },
-  { id: 'np', r: 'l', n: 'NP-completezza', cx: 'P ⊆ NP', f: 'Un problema è NP-completo se sta in NP e ogni problema in NP si riduce a lui in tempo polinomiale.', q: 'Qual è stato il primo problema dimostrato NP-completo?', a: 'SAT, con il teorema di Cook-Levin.' }
+  { id: 'treevisit', r: 'c', n: 'Visite di alberi', cx: 'O(n)', f: 'Anticipata: radice, sinistro, destro. Simmetrica: sinistro, radice, destro. Posticipata: sinistro, destro, radice.', q: 'In quale visita la radice viene per ultima?', a: 'Nella visita posticipata (post-order).' },
+  { id: 'graphterm', r: 'c', n: 'Grafi: terminologia', cx: '|E| ≤ n(n − 1)/2', f: 'In un grafo non orientato la somma dei gradi è 2|E|; un grafo connesso con n nodi ha almeno n − 1 archi.', q: 'Quanti archi ha al massimo un grafo non orientato semplice con n nodi?', a: 'n(n − 1)/2.' },
+  { id: 'adt', r: 'r', n: 'Strutture astratte', cx: 'interfaccia ≠ implementazione', f: 'Un tipo astratto (dizionario, pila, coda, coda di priorità) definisce le operazioni; la struttura concreta ne decide il costo.', q: 'Con quali strutture puoi implementare un dizionario?', a: 'Array ordinato, lista, albero di ricerca bilanciato o tabella hash, con costi diversi.' },
+  { id: 'adjrep', r: 'r', n: 'Liste e matrice di adiacenza', cx: 'Θ(V + E) contro Θ(V²)', f: 'Le liste occupano Θ(V + E) e vanno bene per grafi sparsi; la matrice occupa Θ(V²) ma dice in O(1) se un arco esiste.', q: 'Quanto costa una BFS con la matrice di adiacenza?', a: 'Θ(V²): per ogni nodo si scorre una riga intera.' },
+  { id: 'trie', r: 'e', n: 'Ricerca digitale (trie)', cx: 'O(lunghezza della chiave)', f: 'Le chiavi si confrontano una cifra o un bit alla volta: il costo dipende dalla lunghezza della chiave, non dal numero di chiavi.', q: 'Da cosa dipende il costo di una ricerca in un trie?', a: 'Dalla lunghezza della chiave cercata, non da n.' },
+  { id: 'openaddr', r: 'e', n: 'Indirizzamento aperto', cx: 'α < 1', f: 'Le collisioni si risolvono cercando un’altra cella con una scansione lineare, quadratica o con doppio hashing.', q: 'Perché la cancellazione è delicata con l’indirizzamento aperto?', a: 'Svuotare la cella interromperebbe le scansioni: la si marca come cancellata.' },
+  { id: 'avl', r: 'l', n: 'Alberi AVL', cx: 'O(log n)', f: 'In ogni nodo le altezze dei due sottoalberi differiscono al più di 1; dopo le modifiche si ribilancia con rotazioni.', q: 'Quante rotazioni servono al massimo dopo un inserimento?', a: 'Una rotazione singola o una doppia: al massimo due rotazioni elementari.' },
+  { id: 't23', r: 'l', n: 'Alberi 2-3', cx: 'O(log n)', f: 'Ogni nodo interno ha 2 o 3 figli e tutte le foglie sono alla stessa profondità.', q: 'Cosa succede quando un inserimento mette 3 chiavi in un nodo?', a: 'Il nodo si divide in due e la chiave centrale sale al padre; se si divide la radice, l’altezza cresce di 1.' }
 ];
 
 /* Missioni giornaliere. n:'target' = obiettivo in minuti della fase. */

@@ -35,6 +35,10 @@ window.AQ = window.AQ || {};
       if (s[k] === undefined) s[k] = f[k];
       else if (f[k] && typeof f[k] === 'object' && !Array.isArray(f[k]) && k !== 'session') s[k] = Object.assign({}, f[k], s[k]);
     }
+    /* salvataggi di versioni precedenti: via le carte non più nel mazzo, gruppi vecchi → Fondamenti */
+    const cardIds = new Set(A.CARDS.map(c => c.id)), groupIds = new Set(A.GROUPS.map(g => g.id));
+    for (const id in s.cards) if (!cardIds.has(id)) delete s.cards[id];
+    s.custom.forEach(t => { if (!groupIds.has(t.g)) t.g = 'fond'; });
     return s;
   };
   A.save = () => { try { localStorage.setItem(A.KEY, JSON.stringify(A.S)); } catch (e) { /* archiviazione non disponibile */ } };
