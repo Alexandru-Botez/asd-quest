@@ -23,13 +23,21 @@
   };
 
   /* ---------- notifiche a comparsa ed eventi ---------- */
-  const toast = (html, cls) => {
+  /* se una finestra è aperta (o si apre subito dopo), l'avviso va dentro la finestra, così non la copre */
+  const toast = (html, cls) => setTimeout(() => {
     const t = document.createElement('div');
     t.className = 'toast ' + (cls || ''); t.innerHTML = html;
+    const box = $('#modalBox');
+    if (!$('#modal').hidden && box) {
+      let host = box.querySelector('.mtoasts');
+      if (!host) { host = document.createElement('div'); host.className = 'mtoasts'; box.insertBefore(host, box.children[2] || null); }
+      host.appendChild(t);
+      return;
+    }
     $('#toasts').appendChild(t);
     setTimeout(() => t.classList.add('out'), 2800);
     setTimeout(() => t.remove(), 3300);
-  };
+  }, 0);
   const flush = (speak) => {
     const lines = [];
     A.events.splice(0).forEach(e => {
@@ -132,7 +140,7 @@
     S().session = { mode, dur: min * 60000, start: Date.now(), paused: 0, pausedAt: null, topic: sel ? sel.value : '', early: h >= 5 && h < 11, mid: 0 };
     if (mode !== 'break' && h >= 5 && h < 9) A.unlock('early');
     A.save(); sfx('start');
-    window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    window.scrollTo(0, 0);
     if (mode === 'five') say(A.LINES.five_start);
     else if (mode === 'exam') { A.Hana.set('focus'); say(['focus|Modalità Esame: ' + (min / 60).toLocaleString('it-IT', { maximumFractionDigits: 1 }) + ' ore come allo scritto vero. Da adesso sto zitta fino alla fine.', 'calm|Leggi tutte le domande, poi parti da quella che sai meglio. In bocca al lupo!']); }
     else if (mode === 'break') { A.Hana.set('calm'); say(A.LINES.brk); }
@@ -190,18 +198,16 @@
     say(lines.concat(extra, late), storyChoices());
     rewardModal(res);
   };
+  const tiles = list => `<div class="tiles">${list.map(([v, l, c]) => `<div class="tile ${c || ''}"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
   const rewardModal = res => {
     modal(`
       <h2>Sessione completata</h2>
-      <p class="rw"><span>+${res.xp} XP</span><span>+${res.p} petali</span><span>+${res.bond} affinità</span></p>
+      ${tiles([[res.min, 'minuti', 'teal'], ['+' + res.xp, 'XP'], ['+' + res.p, 'petali', 'pink'], ['+' + res.bond, 'affinità', 'gold']])}
       ${res.overCap ? '<p class="note">Oltre il 150% dell’obiettivo l’XP si dimezza: riposare fa parte del piano.</p>' : ''}
       ${res.surprise ? `<p class="note pink">Sorpresa: ${esc(res.surprise)}</p>` : ''}
       ${res.cards.length ? `<p class="hint">Tocca la carta per girarla.</p><div class="flips">${flipCards(res.cards)}</div>` : '<p class="hint">Le sessioni da 20 minuti in su fanno trovare una carta.</p>'}
-      <div class="row">
-        <button class="btn" data-act="startbreak">Pausa da ${S().settings.brk} min</button>
-        <button class="btn soft" data-act="start" data-arg="${S().settings.focus}">Un’altra sessione</button>
-        <button class="btn ghost" data-act="close">Basta per ora</button>
-      </div>`, 'reward');
+      <button class="btn big wide" data-act="close">Continua</button>
+      <div class="row" style="justify-content:center;gap:24px"><button class="link" data-act="startbreak">Pausa da ${S().settings.brk} min</button><button class="link" data-act="start" data-arg="${S().settings.focus}">Un’altra sessione</button></div>`, 'reward');
   };
   const abandon = () => {
     const s = S().session; if (!s) return;
@@ -222,69 +228,103 @@
 
   /* ---------- viste ---------- */
   const meter = (v, max, cls) => `<div class="meter ${cls || ''}"><i style="width:${Math.min(100, max ? v / max * 100 : 0).toFixed(1)}%"></i></div>`;
-  const stars = n => '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n);
+  const bar = (v, max, cls) => `<div class="bar">${meter(v, max, cls)}<b>${v}/${max}</b></div>`;
+  const ringSVG = (v, max) => `<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="trk" cx="60" cy="60" r="50"/><circle class="arc" cx="60" cy="60" r="50" pathLength="100" style="stroke-dashoffset:${(100 - Math.min(100, max ? v / max * 100 : 0)).toFixed(1)}"/></svg>`;
+  const vhead = (t, p) => `<header class="vhead"><h2>${t}</h2>${p ? `<p>${p}</p>` : ''}</header>`;
+  const icon = id => `<svg class="ic line" aria-hidden="true"><use href="#${id}"/></svg>`;
+  /* settimana corrente: un giorno è «fatto» se hai studiato almeno un po' (come la serie) */
+  const weekStrip = () => {
+    const k = A.today(), dow = (A.parseD(k).getDay() + 6) % 7, mon = A.addDays(k, -dow);
+    return `<div class="week" aria-label="Questa settimana">${['L', 'M', 'M', 'G', 'V', 'S', 'D'].map((l, i) => {
+      const x = A.addDays(mon, i), d = S().days[x];
+      let st = d && d.rest ? 'rest' : d && d.min > 0 ? 'done' : '';
+      if (x === k) st += ' today';
+      return `<span class="wd ${st}" title="${A.fmtD(x, { weekday: 'long', day: 'numeric', month: 'short' })}${d && d.min ? ` · ${d.min} min` : ''}"><i></i>${l}</span>`;
+    }).join('')}</div>`;
+  };
+  let setupOpen = false;
 
   const vOggi = () => {
     const s = S(), k = A.today(), p = A.phaseOf(k), t = A.target(k), d = A.day(k), qs = A.questsFor(k);
-    const sv = A.streakView(), due = A.dueCards().length;
+    const sv = A.streakView(), due = A.dueCards().length, ses = s.session;
     const topics = A.allTopics().map(x => `<option>${esc(x.n)}</option>`).join('');
-    const ses = s.session;
-    return `
-    <section class="grid g-oggi">
-      <article class="panel chapter">
-        <p class="kicker">${esc(p.ch)} · ${A.fmtD(p.from)}${p.id === 'p6' ? '' : ' – ' + A.fmtD(p.to)}</p>
-        <h2>${esc(p.title)}</h2>
-        <p class="lead"><b>${esc(p.fase)}.</b> ${esc(p.desc)}</p>
-        <div class="goal"><span class="big">${d.min}</span><span>/ ${t.min} min oggi</span><em>${esc(t.label)}</em></div>
-        ${meter(d.min, t.min, 'thick')}
-        ${ses ? `<p class="note">Sessione in corso: il timer è nella scena qui sopra.</p>` : `
-        <div class="start">
-          <button class="btn big" data-act="start" data-arg="${s.settings.focus}">Inizia focus · ${s.settings.focus} min</button>
-          <button class="btn soft" data-act="five">Solo 5 minuti</button>
+    const dates = `${esc(p.ch)} · ${A.fmtD(p.from)}${p.id === 'p6' ? '' : ' – ' + A.fmtD(p.to)}`;
+    const quests = `<article class="card"><div class="ch"><h3>Missioni di oggi</h3><span class="val">${qs.filter(q => q.done).length}/${qs.length}</span></div>
+        <ul class="list">${qs.map(q => `<li class="li ${q.done ? 'done' : ''}"><div class="li-top"><span>${esc(q.t)}</span><span class="val">+${q.xp} XP · +${q.p} petali</span></div>${bar(q.prog, q.n)}</li>`).join('')}</ul>
+        ${d.chestReady && !d.chest ? `<button class="btn gold wide" data-act="chest">Apri lo scrigno del giorno</button>` : d.chest ? '<p class="note">Scrigno aperto. Domani arrivano missioni nuove.</p>' : '<p class="note">Completa le tre missioni per aprire lo scrigno.</p>'}
+      </article>`;
+    if (ses) {
+      const lbl = ses.mode === 'exam' ? 'Modalità Esame' : ses.mode === 'break' ? 'Pausa' : ses.mode === 'five' ? 'Solo 5 minuti' : 'Sessione di focus';
+      return `<section class="stack">
+        <article class="card hot session-card"><p class="kicker">Sessione in corso</p><h2>${lbl}${ses.topic ? ` · ${esc(ses.topic)}` : ''}</h2>
+          <p class="small">${ses.mode === 'exam' ? 'Come allo scritto vero: niente messaggi fino alla fine. Il timer è accanto a Hana.' : 'Il timer è accanto a Hana. Qui sotto trovi solo quello che serve adesso.'}</p>
+          <div><p class="small">Minuti di oggi, prima di questa sessione</p>${bar(d.min, t.min, 'thick')}</div>
+          ${ses.mode === 'exam' ? '' : '<div class="row"><button class="btn soft" data-act="tool" data-arg="vittorie">Metti una vittoria nel barattolo</button><button class="btn ghost" data-act="tool" data-arg="passi">Spezzettatore</button></div>'}
+        </article>
+        ${ses.mode === 'exam' ? '' : quests}
+      </section>`;
+    }
+    const hot = t.kind === 'prova';
+    return `<section class="grid">
+      <article class="card next-step full">
+        <div class="goalring">${ringSVG(d.min, t.min)}<div><b>${d.min}</b><span>/ ${t.min} min</span></div></div>
+        <div class="txt"><p class="kicker">${dates}</p><h2>${esc(p.title)}</h2><p><b>${esc(p.fase)}.</b> ${esc(p.desc)}</p></div>
+        <div class="acts"><button class="btn big" data-act="start" data-arg="${s.settings.focus}">Inizia focus · ${s.settings.focus} min</button><button class="link" data-act="five">Solo 5 minuti</button></div>
+        ${s.settings.bundle ? `<p class="note pink full">Premio abbinato: ${esc(s.settings.bundle)}</p>` : ''}
+      </article>
+      <details class="setup full ${hot ? 'hot' : ''}" id="setup" ${setupOpen || hot ? 'open' : ''}>
+        <summary><span>Durata <b>${s.settings.focus} min</b> · Argomento <b id="topicLbl">nessuno</b>${hot ? '<br><small>Oggi è giorno di prova: c’è la simulazione Moodle</small>' : ''}</span>${icon('i-down')}</summary>
+        <div class="body">
+          <div><h4>Durata del focus</h4><div class="chips" role="group" aria-label="Durata">${[15, 25, 45, 50].map(m => `<button class="chip ${m === s.settings.focus ? 'on' : ''}" data-act="dur" data-arg="${m}">${m} min</button>`).join('')}</div></div>
+          <div><h4>Simulazione Moodle, senza interruzioni</h4><div class="chips">${[[120, '2 h'], [150, '2 h 30'], [180, '3 h']].map(([m, l]) => `<button class="chip" data-act="exam" data-arg="${m}">${l}</button>`).join('')}</div></div>
+          <label class="field">Su cosa lavori?<select id="topicSel"><option value="">Nessun argomento in particolare</option>${topics}</select></label>
         </div>
-        <div class="chips" role="group" aria-label="Durata">${[15, 25, 45, 50].map(m => `<button class="chip ${m === s.settings.focus ? 'on' : ''}" data-act="dur" data-arg="${m}">${m} min</button>`).join('')}</div>
-        <div class="chips exam ${t.kind === 'prova' ? 'hot' : ''}" role="group" aria-label="Simulazione Moodle"><span>Simulazione Moodle, senza interruzioni${t.kind === 'prova' ? ' · oggi è giorno di prova' : ''}:</span>${[[120, '2 h'], [150, '2 h 30'], [180, '3 h']].map(([m, l]) => `<button class="chip" data-act="exam" data-arg="${m}">${l}</button>`).join('')}</div>
-        <label class="field">Su cosa lavori? <select id="topicSel"><option value="">Scegli un argomento (facoltativo)</option>${topics}</select></label>`}
-        ${s.settings.bundle ? `<p class="bundle">Premio abbinato: ${esc(s.settings.bundle)}</p>` : ''}
+      </details>
+      <article class="card"><div class="ch"><h3>Serie</h3><span class="val">${sv.count} ${sv.count === 1 ? 'giorno' : 'giorni'}</span></div>
+        ${weekStrip()}
+        <div class="trio"><div><b>${sv.count}</b><span>di fila</span></div><div><b>${s.streak.best}</b><span>record</span></div><div><b>${s.streak.freezes}</b><span>protezioni</span></div></div>
+        <p class="small">Basta una sessione, anche da 5 minuti, per tenere viva la serie. Ogni 7 giorni guadagni una protezione.</p>
+        ${d.rest ? '<p class="note">Oggi è giorno di riposo.</p>' : A.canRest() ? '<button class="btn ghost" data-act="rest">Oggi mi riposo · 1 volta a settimana</button>' : ''}
       </article>
-      <article class="panel">
-        <h3>Missioni di oggi</h3>
-        <ul class="quests">${qs.map(q => `<li class="${q.done ? 'done' : ''}"><div><span>${esc(q.t)}</span><small>+${q.xp} XP · +${q.p} petali</small></div>${meter(q.prog, q.n)}<b>${q.prog}/${q.n}</b></li>`).join('')}</ul>
-        ${d.chestReady && !d.chest ? `<button class="btn gold wide" data-act="chest">Apri lo scrigno del giorno</button>` : d.chest ? '<p class="note">Scrigno aperto. Torna domani per nuove missioni.</p>' : '<p class="note">Completa tutte e tre le missioni per aprire lo scrigno.</p>'}
+      ${quests}
+      <article class="card"><div class="ch"><h3>Ripasso</h3><span class="val">${due} ${due === 1 ? 'carta' : 'carte'}</span></div>
+        <p class="small">${due ? 'Rispondere a memoria fissa i concetti molto più che rileggere.' : Object.keys(s.cards).length ? 'Nessuna carta in scadenza oggi: puoi fare un ripasso libero.' : 'Le carte arrivano con le sessioni da 20 minuti in su.'}</p>
+        <button class="btn soft" data-act="quiz">${due ? `Ripassa ${due} ${due === 1 ? 'carta' : 'carte'}` : 'Ripasso libero'}</button>
       </article>
-      <article class="panel">
-        <h3>Serie e ripasso</h3>
-        <div class="statrow"><div><b>${sv.count}</b><span>giorni di fila</span></div><div><b>${s.streak.best}</b><span>record</span></div><div><b>${s.streak.freezes}</b><span>protezioni</span></div></div>
-        <p class="small">Basta una sessione, anche da 5 minuti, per tenere viva la serie. Ogni 7 giorni guadagni una protezione che copre un giorno saltato.</p>
-        ${d.rest ? '<p class="note">Oggi è giorno di riposo.</p>' : A.canRest() ? '<button class="btn ghost wide" data-act="rest">Oggi mi riposo (1 volta a settimana)</button>' : ''}
-        <button class="btn soft wide" data-act="quiz">Ripassa le carte${due ? ` · ${due} da ripassare` : ''}</button>
-        ${s.plans.length ? `<h4>I tuoi piani SE-ALLORA</h4><ul class="plans">${s.plans.slice(0, 3).map(x => `<li>Se <b>${esc(x.if)}</b>, allora <b>${esc(x.then)}</b>.</li>`).join('')}</ul>` : `<p class="small">Nessun piano SE-ALLORA: crealo nel <a href="#rifugio">Rifugio</a>.</p>`}
+      <article class="card"><div class="ch"><h3>Piani SE-ALLORA</h3><span class="val">${s.plans.length}</span></div>
+        ${s.plans.length ? `<ul class="plans">${s.plans.slice(0, 3).map(x => `<li>Se <b>${esc(x.if)}</b>, allora <b>${esc(x.then)}</b>.</li>`).join('')}</ul>` : '<p class="small">Decidere prima «quando succede X faccio Y» aiuta a non rimandare.</p>'}
+        <button class="btn ghost" data-act="tool" data-arg="piano">${s.plans.length ? 'Nuovo piano' : 'Crea il primo piano'}</button>
       </article>
     </section>`;
   };
 
-  const vMappa = () => {
-    const t = A.today();
-    return `<section class="band-in"><h2 class="vt">Mappa dei capitoli</h2><p class="lead">Ogni quadrato è un giorno. Pieno: obiettivo raggiunto. A metà: hai studiato un po’. Rosa: riposo.</p>
-    <ol class="chapters">${A.PHASES.filter(p => p.id !== 'p6' || t > A.PLAN_END).map(p => {
-      const st = A.phaseStats(p), cur = t >= p.from && t <= p.to;
-      return `<li class="chap ${cur ? 'cur' : ''} ${st.over ? 'past' : ''}">
-        <div class="ch-head"><div><p class="kicker">${esc(p.ch)} · ${A.fmtD(p.from)} – ${A.fmtD(p.id === 'p6' ? A.addDays(p.from, 6) : p.to)}</p><h3>${esc(p.title)}</h3><p>${esc(p.fase)} · ${esc(p.hours)} al giorno</p></div>
-        <div class="ch-score"><b>${st.met}/${st.total}</b><span>giorni a obiettivo</span></div></div>
-        <div class="days">${st.days.map(x => `<span class="dc ${x.st}" title="${A.fmtD(x.k, { weekday: 'short', day: 'numeric', month: 'short' })}: ${x.min}/${x.tg} min"><em>${A.parseD(x.k).getDate()}</em></span>`).join('')}</div>
-        ${st.over && !S().claimed[p.id] && p.id !== 'p0' ? `<button class="btn gold" data-act="claim" data-arg="${p.id}">Riscatta la ricompensa del capitolo</button>` : S().claimed[p.id] ? '<p class="note">Ricompensa riscattata.</p>' : ''}
-      </li>`;
-    }).join('')}</ol></section>`;
+  let pathSub = 'piano';
+  const vPercorso = sub => {
+    pathSub = sub || pathSub;
+    const seg = `<nav class="seg" aria-label="Percorso"><a href="#mappa" aria-current="${pathSub === 'piano' ? 'page' : 'false'}">Piano</a><a href="#argomenti" aria-current="${pathSub === 'argomenti' ? 'page' : 'false'}">Argomenti</a></nav>`;
+    return `<section>${seg}${pathSub === 'argomenti' ? vArgomenti() : vPiano()}</section>`;
   };
-
+  const vPiano = () => {
+    const t = A.today(), list = A.PHASES.filter(p => p.id !== 'p6' || t > A.PLAN_END);
+    return `${vhead('Il piano', 'Un capitolo alla volta, dall’11 dicembre all’esame.')}
+    <div class="legend"><span><i class="dc done"></i>obiettivo raggiunto</span><span><i class="dc part"></i>un po’ di studio</span><span><i class="dc rest"></i>riposo</span><span><i class="dc today"></i>oggi</span></div>
+    <ol class="path">${list.map((p, i) => {
+      const st = A.phaseStats(p), cur = t >= p.from && t <= p.to;
+      const claim = st.over && !S().claimed[p.id] && p.id !== 'p0' ? `<button class="btn gold" data-act="claim" data-arg="${p.id}">Riscatta la ricompensa del capitolo</button>` : S().claimed[p.id] ? '<p class="note">Ricompensa riscattata.</p>' : '';
+      return `<li class="stop ${cur ? 'cur' : ''} ${st.over ? 'past' : ''}"><span class="node">${st.over ? '✓' : i}</span>
+        <details class="chap" ${cur ? 'open' : ''}><summary><div><p class="kicker">${esc(p.ch)} · ${A.fmtD(p.from)} – ${A.fmtD(p.id === 'p6' ? A.addDays(p.from, 6) : p.to)}</p><h3>${esc(p.title)}</h3><p>${esc(p.fase)} · ${esc(p.hours)} al giorno</p></div>
+          <div class="score"><b>${st.met}/${st.total}</b><span>giorni a obiettivo</span></div></summary>
+          <div class="body"><div class="days">${st.days.map(x => `<span class="dc ${x.st}" title="${A.fmtD(x.k, { weekday: 'short', day: 'numeric', month: 'short' })}: ${x.min}/${x.tg} min"><em>${A.parseD(x.k).getDate()}</em></span>`).join('')}</div>${claim}</div>
+        </details></li>`;
+    }).join('')}</ol>`;
+  };
   const vArgomenti = () => {
     const s = S();
-    return `<section class="band-in"><h2 class="vt">Argomenti e boss</h2>
-      <p class="lead">Una stella: appunti fatti. Due: esercizi fatti. Tre: lo sai spiegare a voce, come all’orale. Porta tutto un gruppo a tre stelle per sconfiggere il suo boss.</p>
-      <div class="groups">${A.GROUPS.map(g => {
+    return `${vhead('Argomenti e boss', 'Una stella: appunti fatti. Due: esercizi fatti. Tre: lo sai spiegare a voce, come all’orale. Porta un gruppo a tre stelle per sconfiggere il suo boss.')}
+      <div class="bosses">${A.GROUPS.map(g => {
         const hp = A.bossHP(g.id), dead = !!s.claimed['boss_' + g.id];
-        return `<article class="panel grp ${dead ? 'dead' : ''}">
-          <div class="boss"><div><p class="kicker">${esc(g.n)}</p><h3>${esc(g.boss)}</h3></div><span class="hp">${dead ? 'Sconfitto' : `${hp.left} PV`}</span></div>
+        return `<article class="card boss ${dead ? 'dead' : ''}">
+          <div class="ch"><div><p class="kicker">${esc(g.n)}</p><h3>${esc(g.boss)}</h3></div><span class="hp">${dead ? 'Sconfitto' : `${hp.left} PV`}</span></div>
           ${meter(hp.left, hp.max, 'hpbar')}
           <ul class="topics">${A.allTopics().filter(x => x.g === g.id).map(x => {
             const lv = s.topics[x.id] || 0;
@@ -292,21 +332,21 @@
           }).join('')}</ul>
         </article>`;
       }).join('')}</div>
-      <form class="panel addtopic" data-form="addtopic"><h3>Aggiungi un argomento del tuo corso</h3>
-        <div class="row"><input name="n" required maxlength="60" placeholder="Es. Alberi AVL"><select name="g">${A.GROUPS.map(g => `<option value="${g.id}">${esc(g.n)}</option>`).join('')}</select><button class="btn">Aggiungi</button></div>
-      </form></section>`;
+      <h3 class="sub">Aggiungi un argomento del tuo corso</h3>
+      <form class="row" data-form="addtopic"><input name="n" required maxlength="60" placeholder="Alberi AVL"><select name="g">${A.GROUPS.map(g => `<option value="${g.id}">${esc(g.n)}</option>`).join('')}</select><button class="btn">Aggiungi</button></form>`;
   };
 
+  let cardFilter = 'all';
   const vCarte = () => {
     const s = S(), owned = Object.keys(s.cards).length, due = A.dueCards().length;
-    const by = r => A.CARDS.filter(c => c.r === r && s.cards[c.id]).length + '/' + A.CARDS.filter(c => c.r === r).length;
-    return `<section class="band-in"><h2 class="vt">Collezione: ${owned} di ${A.CARDS.length} carte</h2>
-      <p class="lead">Ogni carta è un concetto d’esame. Le trovi con le sessioni da 20 minuti in su; ogni 10 pescate ne arriva almeno una epica. Ripassarle con il quiz è il modo più efficace per ricordarle.</p>
-      <div class="cbar"><span class="pill r-c">Comuni ${by('c')}</span><span class="pill r-r">Rare ${by('r')}</span><span class="pill r-e">Epiche ${by('e')}</span><span class="pill r-l">Leggendarie ${by('l')}</span></div>
-      <div class="row"><button class="btn" data-act="quiz">Ripasso${due ? ` · ${due} oggi` : ''}</button><button class="btn soft" data-act="extraroll" ${s.petals < 30 ? 'disabled' : ''}>Pesca extra · 30 petali</button><span class="small">Garanzia epica tra ${10 - s.pity} pescate</span></div>
-      <div class="cards">${A.CARDS.map(c => s.cards[c.id]
+    const list = A.CARDS.filter(c => cardFilter === 'all' || (cardFilter === 'have') === !!s.cards[c.id]);
+    return `<section>${vhead('Carte', `${owned} di ${A.CARDS.length} concetti d’esame trovati. Arrivano con le sessioni da 20 minuti in su; ogni 10 pescate almeno una è epica.`)}
+      <div class="rtiles">${['c', 'r', 'e', 'l'].map(r => { const tot = A.CARDS.filter(c => c.r === r).length, have = A.CARDS.filter(c => c.r === r && s.cards[c.id]).length; return `<div class="rtile r-${r}"><div class="li-top"><span>${rar(r)}</span><b>${have}/${tot}</b></div>${meter(have, tot)}</div>`; }).join('')}</div>
+      <div class="row"><button class="btn" data-act="quiz">${due ? `Ripassa ${due} ${due === 1 ? 'carta' : 'carte'}` : 'Ripasso libero'}</button><button class="btn soft" data-act="extraroll" ${s.petals < 30 ? 'disabled' : ''}>Pesca extra · 30 petali</button><span class="small">Epica garantita entro ${10 - s.pity} pescate</span></div>
+      <div class="chips" style="margin-top:16px" role="group" aria-label="Mostra">${[['all', 'Tutte'], ['have', 'Trovate'], ['miss', 'Da trovare']].map(([k, l]) => `<button class="chip ${cardFilter === k ? 'on' : ''}" data-act="cfilter" data-arg="${k}">${l}</button>`).join('')}</div>
+      <div class="cards">${list.map(c => s.cards[c.id]
         ? `<button class="cardmini r-${c.r}" data-act="card" data-arg="${c.id}"><span class="rl">${rar(c.r)}</span><b>${esc(c.n)}</b><small>${esc(c.cx)}</small>${s.cards[c.id].n > 1 ? `<i>×${s.cards[c.id].n}</i>` : ''}<em class="box">Scatola ${s.cards[c.id].box}</em></button>`
-        : `<div class="cardmini locked r-${c.r}"><span class="rl">${rar(c.r)}</span><b>?</b></div>`).join('')}</div></section>`;
+        : `<div class="cardmini locked r-${c.r}" role="img" aria-label="Carta ${rar(c.r).toLowerCase()} non ancora trovata"><svg viewBox="0 0 60 60" aria-hidden="true"><use href="#petal"/></svg><span class="rl">${rar(c.r)}</span></div>`).join('') || '<p class="small">Nessuna carta qui.</p>'}</div></section>`;
   };
 
   const TOOLS = [
@@ -322,13 +362,15 @@
   const moodGo = k => { const m = A.LINES.mood[k]; moodReply = null; if (m.tool === 'focus') startSession(25); else if (m.tool === 'five') startSession(5, 'five'); else tools[m.tool](); };
   const vRifugio = () => {
     const d = A.day();
-    return `<section class="band-in"><h2 class="vt">Il Rifugio</h2>
-      <p class="lead">Quando studiare fa paura, il problema di solito non è la pigrizia: è un’emozione da gestire. Qui ci sono strumenti brevi, scelti tra quelli con più prove scientifiche.</p>
-      <article class="panel mood"><h3>Come ti senti adesso?</h3>
+    return `<section>${vhead('Il Rifugio', 'Quando studiare fa paura, il problema di solito non è la pigrizia: è un’emozione da gestire. Qui ci sono strumenti brevi, scelti tra quelli con più prove scientifiche.')}
+      <div class="stack">
+      <article class="card"><h3>Come ti senti adesso?</h3>
         <div class="moods">${Object.entries(A.LINES.mood).map(([k, m]) => `<button class="mood-b ${d.mood === k ? 'on' : ''}" data-act="mood" data-arg="${k}"><i class="dot m-${k}"></i>${esc(m.l)}</button>`).join('')}</div>
         ${moodReply && A.LINES.mood[moodReply] ? `<div class="mood-reply" aria-live="polite"><span class="who-s">Hana</span>${A.LINES.mood[moodReply].say.map(l => `<p>${esc(A.Dlg.fill(A.parseLine(l).t))}</p>`).join('')}
           <div class="row"><button class="btn" data-act="moodgo" data-arg="${moodReply}">${esc(A.LINES.mood[moodReply].btn)}</button><button class="btn ghost" data-act="moodlater">Più tardi</button></div></div>` : ''}</article>
-      <div class="tools">${TOOLS.map(t => `<button class="tool" data-act="tool" data-arg="${t.id}"><b>${esc(t.n)}</b><span>${T(t.d)}</span><small>${esc(t.src)}</small></button>`).join('')}</div>
+      <div><h3 class="sub" style="margin-top:8px">Strumenti</h3>
+      <div class="tools">${TOOLS.map(t => `<button class="tool" data-act="tool" data-arg="${t.id}"><b>${esc(t.n)}</b><span>${T(t.d)}</span><small>${esc(t.src)}</small></button>`).join('')}</div></div>
+      </div>
       <aside class="help"><b>Se l’ansia è forte o non passa</b>, parlane con qualcuno. Molte università hanno un servizio di counseling psicologico gratuito per gli studenti. Telefono Amico Italia: <span class="nw">02 2327 2327</span>. In emergenza: <span class="nw">112</span>. Hana è una compagna di studio, non sostituisce un professionista.</aside>
     </section>`;
   };
@@ -336,62 +378,76 @@
   const vHana = () => {
     const s = S(), r = s.rel, tier = A.bondTier(), next = A.BOND[tier + 1], couple = r.ended === 'couple', k = A.today();
     const nearExam = !r.examDone && !A.examPassed() && A.diffDays(k, A.examDay()) <= 2;
-    const diary = A.Rel.diary();
-    return `<section class="band-in"><h2 class="vt">Hana</h2>
-      <div class="grid g-hana">
-        <article class="panel"><h3>Relazione: ${esc(A.Rel.stageName())}</h3>
-          ${meter(next ? s.bond - A.BOND[tier].at : 1, next ? next.at - A.BOND[tier].at : 1, 'pinkbar')}
-          <p class="small">${next ? `${s.bond} punti · prossima tappa «${esc(next.n)}» a ${next.at} punti${next.from && k < next.from ? `, non prima del ${A.fmtD(next.from)}` : ''}` : `${s.bond} punti`}. I punti crescono con lo studio, i check-in, le domande di Hana e gli appuntamenti.</p>
-          <ol class="stages">${A.BOND.map((b, i) => `<li class="${i === tier && !couple ? 'on' : ''}"><span>${esc(b.n)}</span><small>${i <= tier ? 'raggiunta' : `${b.at} punti${b.from ? ' · dal ' + A.fmtD(b.from) : ''}`}</small></li>`).join('')}<li class="${couple ? 'on' : ''}"><span>Insieme</span><small>${couple ? 'raggiunta' : r.ended === 'friend' ? 'amicizia profonda' : 'dopo l’esame'}</small></li></ol>
-          <div class="row">
-            <button class="btn" data-act="date" ${A.Rel.canDate() ? '' : 'disabled'}>${r.dateDay === k ? 'Appuntamento di oggi fatto' : A.Rel.canDate() ? (couple ? 'Appuntamento con Hana' : 'Esci con Hana') : 'Esci con Hana · dopo l’obiettivo di oggi'}</button>
-            ${A.Rel.canConfess() ? '<button class="btn soft" data-act="confess">Dirle cosa provi</button>' : ''}
-            ${nearExam ? '<button class="btn ghost" data-act="examdone">Ho fatto l’esame</button>' : ''}
-          </div>
-          <h4>Lettere</h4>
-          <div class="row">${A.LETTERS.map(l => tier >= l.tier ? `<button class="btn soft" data-act="letter" data-arg="${l.tier}">${esc(l.t)}</button>` : `<button class="btn ghost" disabled>${esc(l.t)} · ${esc(A.BOND[l.tier].n)}</button>`).join('')}</div>
-          <h4>Diario</h4>
-          ${diary.length ? `<ul class="diary">${diary.map(sc => `<li><span>${esc(sc.t)} <small>${A.fmtD(r.seen[sc.id])}</small></span><button class="btn ghost" data-act="replay" data-arg="${sc.id}">Rileggi</button></li>`).join('')}</ul>` : '<p class="small">Le scene che vivrete insieme finiranno qui, da rileggere quando vuoi.</p>'}
+    const diary = A.Rel.diary(), canDate = A.Rel.canDate();
+    return `<section>${vhead('Hana')}
+      <div class="grid">
+        <article class="card"><div class="ch"><h3>Relazione</h3><span class="pill">${esc(A.Rel.stageName())}</span></div>
+          ${meter(next ? s.bond - A.BOND[tier].at : 1, next ? next.at - A.BOND[tier].at : 1, 'pinkbar thick')}
+          <p class="small">${next ? `${s.bond} punti · «${esc(next.n)}» a ${next.at}${next.from && k < next.from ? `, non prima del ${A.fmtD(next.from)}` : ''}` : `${s.bond} punti`}. Crescono con lo studio, i check-in, le domande di Hana e gli appuntamenti.</p>
+          <ol class="stages">${A.BOND.map((b, i) => `<li class="${i === tier && !couple ? 'on' : i < tier ? 'got' : ''}"><span>${esc(b.n)}</span><small>${i <= tier ? 'raggiunta' : `${b.at} punti${b.from ? ' · dal ' + A.fmtD(b.from) : ''}`}</small></li>`).join('')}<li class="${couple ? 'on' : ''}"><span>Insieme</span><small>${couple ? 'raggiunta' : r.ended === 'friend' ? 'amicizia profonda' : 'dopo l’esame'}</small></li></ol>
+          <button class="btn ${canDate ? '' : 'ghost'}" data-act="date">${r.dateDay === k ? 'Appuntamento di oggi fatto' : couple ? 'Appuntamento con Hana' : 'Esci con Hana'}</button>
+          ${canDate || r.dateDay === k ? '' : '<p class="small">Si esce dopo aver raggiunto l’obiettivo di oggi.</p>'}
+          ${A.Rel.canConfess() || nearExam ? `<div class="row">${A.Rel.canConfess() ? '<button class="btn soft" data-act="confess">Dirle cosa provi</button>' : ''}${nearExam ? '<button class="btn ghost" data-act="examdone">Ho fatto l’esame</button>' : ''}</div>` : ''}
         </article>
-        <article class="panel"><h3>Negozio · ${s.petals} petali</h3>
-          <ul class="shop">${A.GIFTS.map(g => `<li><span>${esc(g.n)}<small>+${g.bond} affinità</small></span><button class="btn soft" data-act="gift" data-arg="${g.id}" ${s.petals < g.cost ? 'disabled' : ''}>${g.cost}</button></li>`).join('')}
-          <li><span>Protezione della serie<small>copre un giorno saltato · max 2</small></span><button class="btn soft" data-act="buyfreeze" ${s.petals < 50 || s.streak.freezes >= 2 ? 'disabled' : ''}>50</button></li></ul>
+        <article class="card"><div class="ch"><h3>Lettere</h3><span class="val">${A.LETTERS.filter(l => tier >= l.tier).length}/${A.LETTERS.length}</span></div>
+          <div class="letters">${A.LETTERS.map(l => tier >= l.tier ? `<button class="btn soft" data-act="letter" data-arg="${l.tier}"><span>${esc(l.t)}</span>${icon('i-heart')}</button>` : `<button class="btn ghost" disabled><span>${esc(l.t)}</span><small>${esc(A.BOND[l.tier].n)}</small></button>`).join('')}</div>
+        </article>
+        <article class="card"><div class="ch"><h3>Diario</h3><span class="val">${diary.length}</span></div>
+          ${diary.length ? `<ul class="rows">${diary.map(sc => `<li><span>${esc(sc.t)}<small>${A.fmtD(r.seen[sc.id])}</small></span><button class="btn sm ghost" data-act="replay" data-arg="${sc.id}">Rileggi</button></li>`).join('')}</ul>` : '<p class="small">Le scene che vivrete insieme finiranno qui, da rileggere quando vuoi.</p>'}
+        </article>
+        <article class="card"><div class="ch"><h3>Negozio</h3><span class="val">${s.petals} petali</span></div>
+          <ul class="rows">${A.GIFTS.map(g => `<li><span>${esc(g.n)}<small>+${g.bond} affinità</small></span><button class="btn sm soft" data-act="gift" data-arg="${g.id}" ${s.petals < g.cost ? 'disabled' : ''}>${g.cost} petali</button></li>`).join('')}
+          <li><span>Protezione della serie<small>copre un giorno saltato · max 2</small></span><button class="btn sm soft" data-act="buyfreeze" ${s.petals < 50 || s.streak.freezes >= 2 ? 'disabled' : ''}>50 petali</button></li></ul>
         </article>
       </div>
       <h3 class="sub">Vestiti</h3>
-      <div class="opts">${A.OUTFITS.map(o => { const open = A.outfitOpen(o); return `<button class="opt ${s.outfit === o.id ? 'on' : ''}" data-act="outfit" data-arg="${o.id}" ${open ? '' : 'disabled'}><b>${esc(o.n)}</b><small>${open ? (s.outfit === o.id ? 'Indossato' : 'Disponibile') : o.event ? `Affinità «${esc(A.BOND[o.tier].n)}» o 31 dic – 6 gen` : o.after ? `Affinità «${esc(A.BOND[o.tier].n)}» o dopo il 12 gen` : `Affinità «${esc(A.BOND[o.tier].n)}»`}</small></button>`; }).join('')}</div>
+      <div class="thumbs">${A.OUTFITS.map(o => { const open = A.outfitOpen(o); return `<button class="thumb ${s.outfit === o.id ? 'on' : ''}" data-act="outfit" data-arg="${o.id}" ${open ? '' : 'disabled'}><span class="pic" data-outfit="${o.id}"></span><b>${esc(o.n)}</b><small>${open ? (s.outfit === o.id ? 'Indossato' : 'Disponibile') : o.event ? `«${esc(A.BOND[o.tier].n)}» o 31 dic – 6 gen` : o.after ? `«${esc(A.BOND[o.tier].n)}» o dopo il 12 gen` : `Tappa «${esc(A.BOND[o.tier].n)}»`}</small></button>`; }).join('')}</div>
       <h3 class="sub">Scenari</h3>
-      <div class="opts">${A.SCENES.map(c => { const open = A.sceneOpen(c); return `<button class="opt ${s.bg === c.id ? 'on' : ''}" data-act="bg" data-arg="${c.id}" ${!open && s.petals < c.cost ? 'disabled' : ''}><b>${esc(c.n)}</b><small>${open ? (s.bg === c.id ? 'In uso' : 'Disponibile') : `${c.cost} petali${c.event ? ' · gratis 31 dic – 6 gen' : ''}`}</small></button>`; }).join('')}</div>
-      <h3 class="sub">Obiettivi · ${Object.keys(s.ach).length}/${A.ACH.length}</h3>
+      <div class="thumbs">${A.SCENES.map(c => { const open = A.sceneOpen(c); return `<button class="thumb scene-t ${s.bg === c.id ? 'on' : ''}" data-act="bg" data-arg="${c.id}" ${!open && s.petals < c.cost ? 'disabled' : ''}><span class="pic"><svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${A.SCENE_SVG[c.id] ? A.SCENE_SVG[c.id]() : ''}</svg></span><b>${esc(c.n)}</b><small>${open ? (s.bg === c.id ? 'In uso' : 'Disponibile') : `${c.cost} petali${c.event ? ' · gratis 31 dic – 6 gen' : ''}`}</small></button>`; }).join('')}</div>
+      <h3 class="sub">Traguardi · ${Object.keys(s.ach).length}/${A.ACH.length}</h3>
       <div class="achs">${A.ACH.map(a => `<div class="ach ${s.ach[a.id] ? 'on' : ''}"><b>${esc(a.n)}</b><small>${esc(a.d)}</small></div>`).join('')}</div>
     </section>`;
   };
+  /* miniature dei vestiti: Hana inquadrata dal busto in su, sorridente */
+  const drawThumbs = () => document.querySelectorAll('.pic[data-outfit]').forEach(el => {
+    el.innerHTML = A.hanaSVG(el.dataset.outfit).replace('viewBox="0 0 400 600"', 'viewBox="70 40 260 347"');
+    A.Hana.set.call({ el, expr: null }, 'happy', true);
+  });
 
   const vOpzioni = () => {
-    const s = S(), st = s.settings;
-    return `<section class="band-in"><h2 class="vt">Opzioni</h2>
-      <form class="panel form" data-form="settings">
-        <label class="field">Il tuo nome<input name="name" maxlength="30" value="${esc(s.name)}"></label>
-        <fieldset class="field"><legend>Come vuoi che Hana ti parli?</legend>
-          ${[['m', 'Al maschile (pronto)'], ['f', 'Al femminile (pronta)'], ['n', 'Neutro (pronto/a)']].map(([v, l]) => `<label class="radio"><input type="radio" name="gender" value="${v}" ${s.gender === v ? 'checked' : ''}> ${l}</label>`).join('')}
-        </fieldset>
-        <div class="row2">
-          <label class="field">Focus (minuti)<input name="focus" type="number" min="5" max="240" value="${st.focus}"></label>
-          <label class="field">Pausa (minuti)<input name="brk" type="number" min="1" max="30" value="${st.brk}"></label>
-        </div>
-        <label class="field">Data dell’esame, cioè dell’ultima prova (facoltativa)<input name="exam" type="date" value="${esc(st.exam)}"></label>
-        ${s.rel.examDone || A.examPassed() ? '' : '<p class="row"><button type="button" class="btn ghost" data-act="examdone">Ho fatto l’esame</button></p>'}
-        <fieldset class="field"><legend>Carattere di Hana</legend>
-          <label class="radio"><input type="radio" name="intensity" value="dolce" ${st.intensity !== 'intensa' ? 'checked' : ''}> Dolce</label>
-          <label class="radio"><input type="radio" name="intensity" value="intensa" ${st.intensity === 'intensa' ? 'checked' : ''}> Intensa: broncio quando sparisci, un po’ di gelosia giocosa</label>
-          <small>In modalità intensa Hana non ti toglie mai niente e perdona subito. Nei giorni in cui al check-in dici di essere in ansia o sopraffatt${S().gender === 'f' ? 'a' : S().gender === 'm' ? 'o' : 'o/a'}, torna dolce.</small>
-        </fieldset>
-        <label class="field">Premio abbinato: qualcosa che ti concedi solo mentre studi<input name="bundle" maxlength="80" placeholder="Es. la mia playlist lo-fi preferita" value="${esc(st.bundle)}"></label>
-        <label class="radio"><input type="checkbox" name="sound" ${st.sound ? 'checked' : ''}> Suoni</label>
-        <label class="radio"><input type="checkbox" name="quiet" ${st.quiet ? 'checked' : ''}> Niente messaggi di Hana durante le sessioni (come in Modalità Esame)</label>
-        <button class="btn">Salva</button>
+    const s = S(), st = s.settings, g = s.gender === 'f' ? 'a' : s.gender === 'm' ? 'o' : 'o/a';
+    const save = '<button class="btn">Salva</button>';
+    return `<section>${vhead('Opzioni')}
+      <form class="settings" data-form="settings">
+        <article class="card"><h3>Tu</h3>
+          <label class="field">Il tuo nome<input name="name" maxlength="30" value="${esc(s.name)}"></label>
+          <fieldset class="field"><legend>Come vuoi che Hana ti parli?</legend>
+            ${[['m', 'Al maschile (pronto)'], ['f', 'Al femminile (pronta)'], ['n', 'Neutro (pronto/a)']].map(([v, l]) => `<label class="radio"><input type="radio" name="gender" value="${v}" ${s.gender === v ? 'checked' : ''}> ${l}</label>`).join('')}
+          </fieldset>
+          <div>${save}</div>
+        </article>
+        <article class="card"><h3>Studio</h3>
+          <div class="row2">
+            <label class="field">Focus (minuti)<input name="focus" type="number" min="5" max="240" value="${st.focus}"></label>
+            <label class="field">Pausa (minuti)<input name="brk" type="number" min="1" max="30" value="${st.brk}"></label>
+          </div>
+          <label class="field">Data dell’esame, cioè dell’ultima prova (facoltativa)<input name="exam" type="date" value="${esc(st.exam)}"></label>
+          ${s.rel.examDone || A.examPassed() ? '' : '<div><button type="button" class="btn ghost" data-act="examdone">Ho fatto l’esame</button></div>'}
+          <label class="field">Premio abbinato: qualcosa che ti concedi solo mentre studi<input name="bundle" maxlength="80" placeholder="La mia playlist lo-fi preferita" value="${esc(st.bundle)}"></label>
+          <label class="radio"><input type="checkbox" name="quiet" ${st.quiet ? 'checked' : ''}> Niente messaggi di Hana durante le sessioni (come in Modalità Esame)</label>
+          <div>${save}</div>
+        </article>
+        <article class="card"><h3>Hana</h3>
+          <fieldset class="field"><legend>Carattere</legend>
+            <label class="radio"><input type="radio" name="intensity" value="dolce" ${st.intensity !== 'intensa' ? 'checked' : ''}> Dolce</label>
+            <label class="radio"><input type="radio" name="intensity" value="intensa" ${st.intensity === 'intensa' ? 'checked' : ''}> Intensa: broncio quando sparisci, un po’ di gelosia giocosa</label>
+          </fieldset>
+          <p class="small">In modalità intensa Hana non ti toglie mai niente e perdona subito. Nei giorni in cui al check-in dici di essere in ansia o sopraffatt${g}, torna dolce.</p>
+          <label class="radio"><input type="checkbox" name="sound" ${st.sound ? 'checked' : ''}> Suoni</label>
+          <div>${save}</div>
+        </article>
       </form>
-      <article class="panel"><h3>Backup dei progressi</h3>
+      <article class="card" style="margin-top:16px"><h3>Dati</h3>
         <p class="small">I progressi restano solo in questo browser. Copia il backup per spostarli o conservarli.</p>
         <div class="row"><button class="btn soft" data-act="export">Copia il backup</button><label class="btn ghost file">Importa da file<input type="file" accept=".json,application/json" id="importFile" hidden></label></div>
         <textarea id="ioBox" rows="4" placeholder="Oppure incolla qui un backup e premi Importa"></textarea>
@@ -399,18 +455,23 @@
       </article></section>`;
   };
 
-  const VIEWS = { oggi: vOggi, mappa: vMappa, argomenti: vArgomenti, carte: vCarte, rifugio: vRifugio, hana: vHana, opzioni: vOpzioni };
+  const VIEWS = { oggi: vOggi, percorso: () => vPercorso(), mappa: () => vPercorso('piano'), argomenti: () => vPercorso('argomenti'), carte: vCarte, rifugio: vRifugio, hana: vHana, opzioni: vOpzioni };
+  const TAB = { oggi: 'oggi', percorso: 'percorso', mappa: 'percorso', argomenti: 'percorso', carte: 'carte', rifugio: 'rifugio', hana: 'hana' };
   let cur = 'oggi';
   const render = () => {
     let h = location.hash.slice(1);
     if (!VIEWS[h]) h = 'oggi';
     const keep = $('#topicSel') ? $('#topicSel').value : '';
     cur = h;
-    document.querySelectorAll('#tabs a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + h ? 'page' : 'false'));
+    document.querySelectorAll('#tabs a').forEach(a => a.setAttribute('aria-current', a.dataset.tab === TAB[h] ? 'page' : 'false'));
+    $('.gear').setAttribute('aria-current', h === 'opzioni' ? 'page' : 'false');
     $('#view').innerHTML = VIEWS[h]();
     if (keep && $('#topicSel')) $('#topicSel').value = keep;
+    topicLabel();
+    if (h === 'hana') drawThumbs();
     hud();
   };
+  const topicLabel = () => { const sel = $('#topicSel'), l = $('#topicLbl'); if (sel && l) l.textContent = sel.value || 'nessuno'; };
 
   /* ---------- strumenti del Rifugio ---------- */
   const tools = {
@@ -535,7 +596,8 @@
   };
 
   const startChoices = () => [{ label: `Inizia focus · ${S().settings.focus} min`, fn: () => startSession(S().settings.focus) }, { label: 'Solo 5 minuti', fn: () => startSession(5, 'five') }, { label: 'Come mi sento', fn: () => { location.hash = 'rifugio'; } }];
-  const toStage = () => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  const expand = () => { const st = $('#stage'); if (st && st.classList.contains('compact')) { st.classList.remove('compact'); $('#shrink').setAttribute('aria-expanded', 'true'); $('#shrink').setAttribute('aria-label', 'Riduci la scena'); } };
+  const toStage = expand;
   /* scelte da offrire a fine sessione: una scena della storia o l'appuntamento del giorno */
   const storyChoices = () => {
     const ch = [], sc = A.Rel.sceneFor('after');
@@ -588,7 +650,7 @@
   };
   const showQuiz = (reveal) => {
     if (quiz.i >= quiz.ids.length) {
-      modal(`<h2>Ripasso finito</h2><p class="rw"><span>${quiz.ok}/${quiz.ids.length} sapute</span></p><p class="small">Le carte sbagliate tornano domani, quelle giuste tra qualche giorno. Rispondere a memoria fissa i concetti molto più che rileggere.</p><div class="row"><button class="btn" data-act="close">Chiudi</button></div>`);
+      modal(`<h2>Ripasso finito</h2>${tiles([[quiz.ok + '/' + quiz.ids.length, 'sapute', 'teal']])}<p class="small">Le carte sbagliate tornano domani, quelle giuste tra qualche giorno. Rispondere a memoria fissa i concetti molto più che rileggere.</p><div class="row"><button class="btn" data-act="close">Chiudi</button></div>`);
       say([quiz.ok === quiz.ids.length ? 'proud|Tutte giuste! La tua memoria è un heap ben bilanciato.' : 'happy|Ottimo ripasso. Gli errori di oggi sono le risposte giuste di domani.'].concat(A.Rel.afterQuiz(quiz.ids.length)));
       return;
     }
@@ -605,7 +667,8 @@
     start: m => { close(); startSession(+m || S().settings.focus); },
     five: () => { close(); startSession(5, 'five'); },
     startbreak: () => { close(); startSession(S().settings.brk, 'break'); },
-    dur: m => { S().settings.focus = +m; A.save(); render(); },
+    dur: m => { S().settings.focus = +m; A.save(); setupOpen = true; render(); },
+    cfilter: k => { cardFilter = k; render(); },
     exam: m => startSession(+m, 'exam'),
     date: () => { toStage(); if (!A.Rel.date(() => say('happy|Grazie per oggi. Torniamo ai libri, quando vuoi.', { choices: startChoices() }))) say('normal|Prima raggiungiamo l’obiettivo di oggi, poi usciamo. Promesso.'); },
     confess: () => { toStage(); A.Rel.confess(() => render()); },
@@ -621,7 +684,7 @@
       const r = A.openChest(); if (!r) return;
       sfx('card'); burst();
       flush();
-      modal(`<h2>Scrigno del giorno</h2><p class="rw"><span>+20 XP</span><span>+${r.p} petali</span><span>+5 affinità</span></p>${r.card ? `<div class="flips">${flipCards([r.card])}</div>` : '<p class="small">Niente carta questa volta. Domani chissà...</p>'}<div class="row"><button class="btn" data-act="close">Grazie Hana</button></div>`, 'reward');
+      modal(`<h2>Scrigno del giorno</h2>${tiles([['+20', 'XP', 'teal'], ['+' + r.p, 'petali', 'pink'], ['+5', 'affinità', 'gold']])}${r.card ? `<div class="flips">${flipCards([r.card])}</div>` : '<p class="small">Niente carta questa volta. Domani chissà...</p>'}<button class="btn big wide" data-act="close">Grazie Hana</button>`, 'reward');
       render();
     },
     flip: (r, b) => {
@@ -835,17 +898,19 @@
       if (S().session && !tickT) runTimer(); else if (!S().session && tickT) stopTimerUI();
       A.Hana.draw(); A.drawScene($('#scene')); render();
     });
-    /* sfumatura ai lati delle schede quando ce ne sono altre fuori vista */
-    const tabsEl = $('#tabs');
-    const fade = () => { tabsEl.classList.toggle('fl', tabsEl.scrollLeft > 4); tabsEl.classList.toggle('fr', tabsEl.scrollLeft + tabsEl.clientWidth < tabsEl.scrollWidth - 4); };
-    tabsEl.addEventListener('scroll', fade, { passive: true }); window.addEventListener('resize', fade); fade();
-    window.addEventListener('hashchange', () => {
-      render();
-      const tabs = $('#tabs'), top = tabs.getBoundingClientRect().top + window.scrollY - $('.hud').offsetHeight;
-      if (window.scrollY > top) window.scrollTo(0, top);
+    window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+    /* su mobile la striscia di Hana si può ridurre; si riapre da sola quando Hana parla */
+    $('#shrink').addEventListener('click', e => {
+      e.stopPropagation();
+      const st = $('#stage'), mini = st.classList.toggle('compact');
+      e.currentTarget.setAttribute('aria-expanded', String(!mini));
+      e.currentTarget.setAttribute('aria-label', mini ? 'Mostra la scena' : 'Riduci la scena');
     });
-    const setH = () => document.documentElement.style.setProperty('--hudH', $('.hud').offsetHeight + 'px');
-    setH(); window.addEventListener('resize', setH);
+    $('#stage').addEventListener('click', e => { if (!e.target.closest('#shrink')) expand(); }, true);
+    const say0 = A.Dlg.say.bind(A.Dlg);
+    A.Dlg.say = (l, o) => { expand(); return say0(l, o); };
+    document.addEventListener('toggle', e => { if (e.target.id === 'setup') setupOpen = e.target.open; }, true);
+    document.addEventListener('change', e => { if (e.target.id === 'topicSel') topicLabel(); });
     $('#hana').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#hana').click(); } });
     setInterval(() => { if (!S().session) hud(); }, 60000);
     render();
