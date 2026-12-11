@@ -83,6 +83,7 @@ Definito in `AQ.fresh()` dentro `js/game.js`:
   topics: { topicId: 0 },   // 0..3 stelle per argomento
   custom: [],               // argomenti personalizzati { id, g, n }
   ach: { achId: 'YYYY-MM-DD' },
+  achClaimed: { achId: 'YYYY-MM-DD' }, // traguardi già riscattati (migrazione auto dai vecchi salvataggi)
   owned: { bg: ['aula'] },
   bg: 'aula',               // 'aula'|'biblio'|'camera'|'tempio'|'sakura'
   outfit: 'divisa',         // 'divisa'|'felpa'|'cardigan'|'winter'|'date'|'kimono'|'toga'
@@ -125,7 +126,7 @@ Definito in `AQ.fresh()` dentro `js/game.js`:
     pout: null
   },
   session: null,            // timer attivo salvato contro reload
-  stats: { min: 0, sessions: 0, quiz: 0, worry: 0, moodle: 0, night: 0, gifts: 0, firstBoss: '' }
+  stats: { min: 0, sessions: 0, quiz: 0, worry: 0, moodle: 0, night: 0, gifts: 0, firstBoss: '', maratona: 0 }
 }
 ```
 
