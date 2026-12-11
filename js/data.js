@@ -126,6 +126,8 @@ AQ.OUTFITS = [
   { id: 'divisa', n: 'Divisa del circolo', tier: 0 },
   { id: 'felpa', n: 'Felpa O(1)', tier: 1 },
   { id: 'cardigan', n: 'Cardigan', tier: 2 },
+  { id: 'winter', n: 'Cappotto e sciarpa', tier: 2 },
+  { id: 'date', n: 'Maglioncino rosa antico', tier: 3 },
   { id: 'kimono', n: 'Kimono di Capodanno', tier: 3, event: ['2026-12-31', '2027-01-06'] },
   { id: 'toga', n: 'Toga di laurea', tier: 4, after: '2027-01-12' }
 ];

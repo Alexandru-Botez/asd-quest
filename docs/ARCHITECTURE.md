@@ -12,7 +12,7 @@ Questo documento spiega come è organizzato il codice, in che ordine vengono car
 - **Separazione contenuti / motore / UI:**
   - `data.js`, `story.js`, `letters.js` contengono soprattutto contenuti e dichiarazioni;
   - `game.js` e `rel.js` contengono regole di stato e progressione;
-  - `hana.js` gestisce grafica SVG e dialogo typewriter;
+  - `hana.js` gestisce le immagini di Hana e degli scenari (`assets/`) e il dialogo typewriter;
   - `ui.js` gestisce rendering delle viste, timer, modali e delega degli eventi.
 
 ---
@@ -28,8 +28,9 @@ In `index.html` gli script devono essere caricati **esattamente** in questo ordi
 2. js/game.js     → Date locali (offset per test), stato AQ.S, persistenza (load/save),
                     resolver testi AQ.T(), XP/livelli, serie, missioni, carte/Leitner,
                     boss, coda AQ.events.
-3. js/hana.js     → Illustrazione SVG di Hana (espressioni, vestiti, animazioni),
-                    scenari SVG (SCENE_SVG), parser battute parseLine() e motore
+3. js/hana.js     → Hana a immagini: vestito intero + ritaglio del viso per espressione,
+                    palpebre e bocca animate, popup se un'immagine manca; scenari
+                    (SCENE_SVG restituisce un <image> per miniature e cartoline), parser battute parseLine() e motore
                     dialogo typewriter AQ.Dlg.
 4. js/story.js    → Contenuti narrativi: scene della storia (STORY, SCENE_BY),
                     appuntamenti interattivi (DATES), domande del giorno (QUESTIONS),
@@ -85,7 +86,7 @@ Definito in `AQ.fresh()` dentro `js/game.js`:
   achClaimed: { achId: 'YYYY-MM-DD' }, // traguardi già riscattati (migrazione auto dai vecchi salvataggi)
   owned: { bg: ['aula'] },
   bg: 'aula',               // 'aula'|'biblio'|'camera'|'tempio'|'sakura'
-  outfit: 'divisa',         // 'divisa'|'felpa'|'cardigan'|'kimono'|'toga'
+  outfit: 'divisa',         // 'divisa'|'felpa'|'cardigan'|'winter'|'date'|'kimono'|'toga'
 
   /* Rifugio */
   wins: [{ d, t, auto }],   // barattolo delle vittorie (max 200)
@@ -145,14 +146,15 @@ Definito in `AQ.fresh()` dentro `js/game.js`:
 In `AQ.Dlg.fill()` vengono poi sostituiti eventuali segnaposto temporanei in `AQ.Dlg.vars` (`{min}`, `{streak}`, `{level}`, `{title}`, `{rarity}`).
 
 ### 4.2 Formato delle battute di Hana (`"espressione|testo"`)
-Le 12 espressioni valide definite in `js/hana.js` (`EXPR`) sono:
-`normal`, `happy`, `proud`, `calm`, `surprised`, `worried`, `focus`, `wink`, `sleepy`, `love`, `pout`, `shy`.
+Le 13 espressioni valide definite in `js/hana.js` (`EXPR`) sono:
+`normal`, `happy`, `proud`, `calm`, `surprised`, `worried`, `focus`, `wink`, `sleepy`, `love`, `pout`, `shy`, `teary`.
+Ogni espressione corrisponde a `assets/hana/face-<espressione>.webp`.
 
 Se manca il prefisso (es. didascalie tra parentesi), l'espressione corrente di Hana resta invariata.
 
 ### 4.3 Scenari e vestiti validi
-- **Scenari (`AQ.SCENES` / `AQ.SCENE_SVG`):** `aula`, `biblio`, `camera`, `tempio`, `sakura`.
-- **Vestiti (`AQ.OUTFITS` / `OUT`):** `divisa`, `felpa`, `cardigan`, `kimono`, `toga`.
+- **Scenari (`AQ.SCENES` / `AQ.SCENE_SVG`):** `aula`, `biblio`, `camera`, `tempio`, `sakura` nel negozio; `bar`, `fuochi`, `inverno` disponibili solo per scene e appuntamenti.
+- **Vestiti (`AQ.OUTFITS`):** `divisa`, `felpa`, `cardigan`, `winter`, `date`, `kimono`, `toga` (immagini `assets/hana/body-<vestito>.webp`).
 
 ### 4.4 Scene della storia e appuntamenti (`js/story.js`)
 ```js

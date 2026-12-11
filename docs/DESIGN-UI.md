@@ -5,7 +5,7 @@ Stato: proposta, in attesa di approvazione. Direzione scelta: **A**.
 ## Cosa resta uguale
 
 - Tema, colori (rosa ciliegio, prugna, verde acqua), font M PLUS Rounded 1c, modalità chiara e scura.
-- La grafica di Hana e degli scenari è in SVG procedurale (`js/hana.js`), pensata per poter essere sostituita in futuro con sprite raster senza toccare la logica.
+- Hana e gli scenari sono illustrazioni raster in `assets/` (WebP), generate con un'IA per immagini a partire da `docs/PROMPTS.md`: ogni vestito è un'immagine intera, ogni espressione un ritaglio del viso sovrapposto. Se un'immagine manca compare un popup d'errore, senza grafica di riserva.
 - Tutta la logica del gioco: piano, sessioni, carte, missioni, relazione. Cambiano solo struttura della pagina, stili e markup delle viste.
 
 ## Cosa non va oggi (e perché)

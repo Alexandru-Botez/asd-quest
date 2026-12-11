@@ -110,7 +110,7 @@ assert(A.ACH.filter(a => a.secret).length === 3, 'Attesi 3 traguardi segreti');
 
 const validScenes = new Set(Object.keys(A.SCENE_SVG));
 const validOutfits = new Set(A.OUTFITS.map(o => o.id));
-const validExprs = new Set(['normal', 'happy', 'proud', 'calm', 'surprised', 'worried', 'focus', 'wink', 'sleepy', 'love', 'pout', 'shy']);
+const validExprs = new Set(['normal', 'happy', 'proud', 'calm', 'surprised', 'worried', 'focus', 'wink', 'sleepy', 'love', 'pout', 'shy', 'teary']);
 
 const checkExpr = (line, where) => {
   if (typeof line !== 'string') return;
