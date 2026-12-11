@@ -35,7 +35,7 @@ I progressi restano nel `localStorage` del browser (`asdquest.v1`). Dalla pagina
   - **Tessera dello studente:** livello con **stemma** che cambia metallo (bronzo, argento dal 7, oro dal 15, iridescente al 20) e collezione degli 11 **titoli**: ognuno richiede il livello **e** gli argomenti del corso a un certo numero di stelle (per esempio «Domatore di AVL» = livello 7 + argomento 8 a ★★). Ogni livello nuovo dà petali e una scheda «Livello N!»; ogni titolo nuovo una scheda con timbro sulla tessera. Si apre anche dal livello nella barra in alto;
   - **Traguardi:** 29 obiettivi in 4 fasce (*Bronzo / Argento / Oro / Hana*, inclusi 3 segreti), contatore delle **stelline conquistate (`★`)**, barre di avanzamento live, box *Vicini al traguardo* e **riscatto premio animato**.
 - **Rifugio:** check-in dell'umore, respiro guidato (sospiro ciclico / respiro quadrato), svuota-preoccupazioni con timer da 10 minuti, riformulazione cognitiva, spezzettatore di compiti, piani SE-ALLORA + WOOP, barattolo delle vittorie e scheda perdonarsi.
-- **Opzioni:** nome, genere (`m`/`f`/`n`), durate timer, data esame, premio abbinato, carattere di Hana (*Dolce*/*Intensa*), suoni e backup.
+- **Opzioni:** nome, genere (`m`/`f`/`n`), durate timer, data esame, premio abbinato, carattere di Hana (*Dolce*/*Intensa*), suoni, tema, animazioni (*Complete*/*Leggere*/*Ferme*) e backup.
 
 ---
 

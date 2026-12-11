@@ -98,7 +98,7 @@ Gli indirizzi vecchi (#mappa, #argomenti, #opzioni) continuano a funzionare e ap
 - **Barre di avanzamento**: 8 px normali, 14 px quelle principali, sempre con il numero accanto.
 - **Finestre**: al centro su desktop, foglio che sale dal basso su mobile.
 - **Avvisi**: in alto al centro, sopra la barra di stato, si chiudono da soli.
-- **Accessibilità**: aree toccabili ≥ 44 px, focus sempre visibile, contrasto AA, animazioni spente con «riduci movimento».
+- **Accessibilità**: aree toccabili ≥ 44 px, focus sempre visibile, contrasto AA, animazioni spente con «riduci movimento» o con Impostazioni › Aspetto › Animazioni «Ferme»; «Leggere» lascia solo respiro, palpebre e parlato di Hana.
 
 ## Le schermate
 

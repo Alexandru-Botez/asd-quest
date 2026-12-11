@@ -36,13 +36,13 @@
   };
   const fade = () => {
     const st = $('stage');
-    if (!st || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!st || A.motion() === 'off') return;
     const o = document.createElement('div'); o.className = 'fadeov'; st.appendChild(o);
     setTimeout(() => o.remove(), 3500);
   };
   const warm = () => {
     const st = $('stage');
-    if (!st || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!st || A.motion() === 'off') return;
     const o = document.createElement('div'); o.className = 'warmov'; st.appendChild(o);
     setTimeout(() => o.remove(), 4200);
   };

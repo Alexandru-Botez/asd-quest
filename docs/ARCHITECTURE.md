@@ -116,7 +116,8 @@ Definito in `AQ.fresh()` dentro `js/game.js`:
     bundle: '', exam: '', quiet: false,
     intensity: 'dolce',     // 'dolce' | 'intensa'
     spicy: false,           // true = Tono piccante (18+), combinabile con dolce/intensa
-    theme: 'system'         // 'system' | 'light' | 'dark' (applicato come data-theme su <html>)
+    theme: 'system',        // 'system' | 'light' | 'dark' (applicato come data-theme su <html>)
+    motion: 'full'          // 'full' | 'lite' | 'off' (data-motion su <html>; AQ.motion() = 'off' se il sistema chiede «riduci movimento»)
   },
   rel: {
     c: 0, t: 0,             // contatori nascosti: complice vs tenero

@@ -5,7 +5,7 @@ Stato: **implementato**. Scelta dell'utente: direzione **B · Titoli dagli argom
 Differenze rispetto alla proposta:
 
 - i petali del livello e del titolo arrivano subito, insieme all'avviso dei premi (volano nella pillola della barra), non alla chiusura della scheda;
-- il gioco non ha un'opzione propria per ridurre il movimento: vale solo `prefers-reduced-motion`.
+- all'epoca il gioco non aveva un'opzione propria per ridurre il movimento; ora c'è (Impostazioni › Aspetto › Animazioni): con «Leggere» e «Ferme» stemma, raggi e timbro restano fermi.
 
 ## Idea
 
