@@ -522,11 +522,8 @@
       <div class="achs">${A.ACH.map(a => `<div class="ach ${s.ach[a.id] ? 'on' : ''}"><b>${esc(a.n)}</b><small>${esc(a.d)}</small></div>`).join('')}</div>
     </section>`;
   };
-  /* miniature dei vestiti: Hana inquadrata dal busto in su, sorridente */
-  const drawThumbs = () => document.querySelectorAll('.pic[data-outfit]').forEach(el => {
-    el.innerHTML = A.hanaSVG(el.dataset.outfit).replace('viewBox="0 0 400 600"', 'viewBox="70 40 260 347"');
-    A.Hana.set.call({ el, expr: null }, 'happy', true);
-  });
+  /* miniature dei vestiti: Hana inquadrata dal busto in su */
+  const drawThumbs = () => document.querySelectorAll('.pic[data-outfit]').forEach(el => { el.innerHTML = A.Hana.thumb(el.dataset.outfit); });
 
   const vOpzioni = () => {
     const s = S(), st = s.settings, g = s.gender === 'f' ? 'a' : s.gender === 'm' ? 'o' : 'o/a';

@@ -59,7 +59,7 @@ asd-quest/
 ├── js/
 │   ├── data.js             # Piano, argomenti, 34 carte, missioni, obiettivi, linee base
 │   ├── game.js             # Stato, localStorage, AQ.T(), XP, serie, carte/Leitner, boss
-│   ├── hana.js             # Illustrazione SVG di Hana, scenari SVG, dialogo typewriter
+│   ├── hana.js             # Hana e scenari a immagini (assets/), dialogo typewriter
 │   ├── story.js            # Scene della storia, appuntamenti interattivi, domande, eventi
 │   ├── rel.js              # Motore della relazione (tappe, tono, assenze, saluti, poke)
 │   ├── letters.js          # Sistema «La Posta di Hana» (22 lettere/cartoline/post-it + risposte)

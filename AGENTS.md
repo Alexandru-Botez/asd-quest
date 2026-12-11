@@ -23,11 +23,16 @@ Questo file raccoglie tutto ciò che un agente AI deve sapere prima di leggere, 
 ├── js/                     # ORDINE DI CARICAMENTO FISSO IN index.html:
 │   ├── data.js             # 1. Piano di studio, argomenti/boss, 34 carte, missioni, obiettivi, linee base
 │   ├── game.js             # 2. Stato AQ.S, localStorage, AQ.T(), XP, serie, missioni, Leitner, boss
-│   ├── hana.js             # 3. SVG Hana (12 espressioni, 5 vestiti), 5 scenari SVG, AQ.Dlg typewriter
+│   ├── hana.js             # 3. Hana con immagini (13 espressioni, 7 vestiti), 8 scenari, popup errore immagini, AQ.Dlg typewriter
 │   ├── story.js            # 4. 14 scene storia, 15 appuntamenti interattivi, 18 domande, 40+ eventi
 │   ├── rel.js              # 5. Motore relazione AQ.Rel (tappe, tono c/t, assenze, saluti, poke)
 │   ├── letters.js          # 6. «La Posta di Hana»: 16 lettere/cartoline/post-it + 6 sorprese + risposte
 │   └── ui.js               # 7. Rendering viste, timer focus/esame, Rifugio, modali, delega ACT/FORMS
+├── assets/
+│   ├── hana/               # body-<vestito>.webp + face-<espressione>.webp (ritagli sfumati), eyes-closed, mouth-talk
+│   └── scene/              # <scenario>.webp
+├── tools/
+│   └── build_assets.py     # Rigenera assets/ dalle PNG generate (serve Pillow, solo per chi prepara le immagini)
 ├── tests/
 │   └── verify.js           # Suite automatica zero-dipendenze (Node.js >= 18)
 ├── docs/
@@ -62,9 +67,10 @@ Per dettagli tecnici completi (schema `localStorage`, DSL di scene e lettere, ev
    - `[m|f|n]` → quando la forma neutra richiede un testo dedicato, es. `[un compagno|una compagna|un/a compagno/a]`.
    - Usa `{nick}` (fallback automatico a `{name}`) nei dialoghi e nelle lettere dopo l'onboarding; usa `{herNick}` per il soprannome di Hana.
 7. **Espressioni, scenari e vestiti validi:**
-   - Espressioni (`"expr|testo"`): `normal`, `happy`, `proud`, `calm`, `surprised`, `worried`, `focus`, `wink`, `sleepy`, `love`, `pout`, `shy`.
-   - Scenari (`bg`/`scene`): `aula`, `biblio`, `camera`, `tempio`, `sakura`.
-   - Vestiti (`outfit`): `divisa`, `felpa`, `cardigan`, `kimono`, `toga`.
+   - Espressioni (`"expr|testo"`): `normal`, `happy`, `proud`, `calm`, `surprised`, `worried`, `focus`, `wink`, `sleepy`, `love`, `pout`, `shy`, `teary`.
+   - Scenari (`bg`/`scene`): `aula`, `biblio`, `camera`, `tempio`, `sakura` (nel negozio); `bar`, `fuochi` (tempio con i fuochi), `inverno` (parco d'inverno) solo per scene e appuntamenti.
+   - Vestiti (`outfit`): `divisa`, `felpa`, `cardigan`, `winter`, `date`, `kimono`, `toga`.
+   - **Immagini di Hana:** tutte condividono l'inquadratura 1024×1536 della base; per sostituirne una rigenera `assets/` con `python tools/build_assets.py <cartella PNG>`. Non c'è grafica di riserva: se un'immagine non si carica compare un popup d'errore.
 8. **Tono e limiti etici di Hana (vedi `docs/DESIGN-RELAZIONE.md`):**
    - Hana è una studentessa universitaria adulta di **20 anni** (terzo anno di Informatica).
    - Nelle tappe alte (*Confidente* → *Qualcosa di più* → *Insieme*) sono previsti flirt esplicito, doppi sensi, desiderio, baci appassionati e momenti intimi/sensuali che chiudono con dissolvenza (`fx: 'fade'`), senza descrizioni pornografiche esplicite.
@@ -80,7 +86,7 @@ Per dettagli tecnici completi (schema `localStorage`, DSL di scene e lettere, ev
 | Modificare regole XP, serie, Leitner, negozio o salvataggio | `js/game.js` |
 | Aggiungere/modificare scene storia, appuntamenti, domande o eventi | `js/story.js` (e `js/rel.js` se servono nuove regole) |
 | Aggiungere/modificare lettere, cartoline, bigliettini o risposte | `js/letters.js` |
-| Modificare grafica SVG di Hana, espressioni o scenari | `js/hana.js` |
+| Modificare immagini di Hana, espressioni o scenari | `assets/` (via `tools/build_assets.py`) e `js/hana.js` |
 | Modificare viste, modali, badge, timer o strumenti del Rifugio | `js/ui.js`, `css/style.css`, `index.html` |
 
 ---
