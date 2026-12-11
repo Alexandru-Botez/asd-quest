@@ -649,6 +649,48 @@ Object.entries(expectedAmb).forEach(([scId, cls]) => {
   assert(!/\.hana\.talking \.h-react\{animation/.test(css), 'CSS: niente oscillazione fissa a metronomo mentre Hana parla');
 }
 
+/* ---------- 16. WebGL di Hana (Tier 2): pesi dei capelli, vestiti, fotogrammi, contesto perso ---------- */
+{
+  const m = A.Hana.mesh, R = m.rig;
+  /* fotogrammi: sempre un divisore intero del refresh, ~72 al massimo */
+  assert(m.frameEvery(1000 / 144) === 2 && m.frameEvery(1000 / 120) === 2 && m.frameEvery(1000 / 60) === 1 && m.frameEvery(1000 / 240) === 3,
+    'WebGL: 144 Hz → 1 fotogramma su 2, 120 Hz → 1 su 2, 60 Hz → tutti, 240 Hz → 1 su 3');
+  /* colore dei capelli */
+  assert(R.isHair(240, 150, 175, 255) === 1 && R.isHair(205, 95, 130, 255) === 1, 'Capelli: rosa chiaro e rosa in ombra riconosciuti');
+  assert(R.isHair(250, 220, 205, 255) === 0 && R.isHair(30, 30, 35, 255) === 0 && R.isHair(240, 150, 175, 0) === 0 && R.isHair(120, 40, 70, 255) === 0,
+    'Capelli: pelle, nero del tocco, trasparente e bordeaux del gilet esclusi');
+  /* consenso: capelli solo dove sono rosa in almeno 3/4 dei vestiti */
+  const cons = R.consensus([[1, 1, 0, 1], [1, 1, 0, 0], [1, 1, 1, 0], [1, 0, 0, 0]].map(a => Uint8Array.from(a)));
+  assert(Array.from(cons).join() === '1,1,0,0', `Capelli: consenso tra i vestiti (${Array.from(cons).join()})`);
+  /* pesi per vertice: blocco pieno = 1, vuoto = 0, rosa ma non nel consenso (tocco/sciarpa) = 0 */
+  const ones = new Uint8Array(16).fill(1), none = new Uint8Array(16);
+  const w1 = R.weights(ones, ones, 1, 1, 2), w0 = R.weights(ones, none, 1, 1, 2);
+  assert(w1.length === 4 && w1.every(x => x === 1) && w0.every(x => x === 0), 'Capelli: pesi 1 dove sono capelli, 0 dove il vestito copre i capelli');
+  const fb = R.fallback(64, 96), at = (u, v) => fb[Math.round(v * 96) * 65 + Math.round(u * 64)];
+  assert(fb.length === 65 * 97 && at(0.74, 0.45) > 0.5 && at(0.5, 0.5) === 0, 'Capelli: ripiego con le vecchie zone se le immagini non si leggono');
+  /* regole per vestito: tutti gli 8, felpa senza gonna, appuntamento e serata senza fiocco */
+  const OR = m.outfitRig, ids = ['divisa', 'felpa', 'cardigan', 'winter', 'date', 'kimono', 'toga', 'night'];
+  assert(ids.every(o => OR[o] && OR[o].skirt >= 0 && OR[o].skirt <= 1 && OR[o].rib >= 0 && OR[o].rib <= 1), 'Vestiti: gonna e fiocco definiti per tutti gli 8');
+  assert(OR.felpa.skirt === 0 && OR.date.rib === 0 && OR.night.rib === 0 && OR.toga.skirt < 0.5, 'Vestiti: leggings, pelle al collo e toga restano composti');
+  /* contesto WebGL perso: torna l'immagine statica e il ciclo non riparte finché la grafica non è ripristinata */
+  const saved = { gl: m.gl, tick: m.tick, raf: m.raf, host: m.host };
+  const raf = sandbox.requestAnimationFrame; let asked = 0;
+  sandbox.requestAnimationFrame = () => { asked++; return 7; };
+  const mmL = sandbox.matchMedia; sandbox.matchMedia = () => ({ matches: false });
+  const hostCls = new Set(['gl-on']);
+  m.host = { classList: { add: c => hostCls.add(c), remove: c => hostCls.delete(c) } };
+  m.gl = {}; m.tick = () => {}; m.raf = 0; m.active = true; m.tex.set('x', { t: 1, s: 1 });
+  m.onLost();
+  m.resume();
+  assert(m.lost && !m.active && !hostCls.has('gl-on') && m.tex.size === 0 && asked === 0 && m.raf === 0,
+    'Contesto WebGL perso: Hana statica visibile, texture scartate, nessun disegno finché non torna');
+  m.lost = false; m.gl = saved.gl; m.tick = saved.tick; m.raf = saved.raf; m.host = saved.host;
+  sandbox.requestAnimationFrame = raf; sandbox.matchMedia = mmL;
+  const hanaSrc = fs.readFileSync(path.join(ROOT, 'js/hana.js'), 'utf8');
+  assert(hanaSrc.includes("'webglcontextrestored'") && hanaSrc.includes('UNPACK_PREMULTIPLY_ALPHA_WEBGL') && hanaSrc.includes('antialias: false'),
+    'WebGL: ripristino del contesto, texture premoltiplicate, niente multisample inutile');
+}
+
 console.log(`ASD Quest verify: ${pass} passed, ${fail} failed`);
 if (failures.length) {
   console.error('FAILURES:\n - ' + failures.join('\n - '));

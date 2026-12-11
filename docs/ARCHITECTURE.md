@@ -31,7 +31,8 @@ In `index.html` gli script devono essere caricati **esattamente** in questo ordi
                     resolver testi AQ.T(), XP/livelli, titoli (checkTitles), serie, missioni, carte/Leitner,
                     boss, coda AQ.events.
 3. js/hana.js     → Hana a immagini: vestito intero + ritaglio del viso per espressione,
-                    palpebre e bocca animate, popup se un'immagine manca; scenari
+                    palpebre e bocca animate, popup se un'immagine manca; Hana viva in WebGL
+                    (LiveMesh, vedi §4.3); scenari
                     (SCENE_SVG restituisce un <image> per miniature e cartoline), parser battute parseLine() e motore
                     dialogo typewriter AQ.Dlg.
 4. js/story.js    → Contenuti narrativi: scene della storia (STORY, SCENE_BY),
@@ -162,6 +163,24 @@ Se manca il prefisso (es. didascalie tra parentesi), l'espressione corrente di H
 ### 4.3 Scenari e vestiti validi
 - **Scenari (`AQ.SCENES` / `AQ.SCENE_SVG`):** `aula`, `biblio`, `camera`, `tempio`, `sakura` nel negozio; `bar`, `fuochi`, `inverno` disponibili solo per scene e appuntamenti.
 - **Vestiti (`AQ.OUTFITS`):** `divisa`, `felpa`, `cardigan`, `winter`, `date`, `kimono`, `toga` (immagini `assets/hana/body-<vestito>.webp`).
+
+**Hana viva in WebGL (`LiveMesh` in `js/hana.js`).** Il vestito è disegnato su una griglia 64×96 deformata nel vertex shader
+(respiro, testa e busto che seguono il puntatore, ciuffo, capelli, fiocco, gonna); il viso dell'espressione è composto nello
+shader sopra la testa in movimento. Regole:
+
+- **Capelli al vento senza zone fisse:** all'avvio, quando tutti i vestiti sono caricati, si legge ogni `body-*.webp`
+  rimpicciolito e si cercano i pixel rosa-capelli (`RIG.isHair`). Un pixel conta come capelli se è rosa in almeno 3/4 dei vestiti
+  **e** nel vestito indossato: maglione rosa, sciarpa e fiori del kimono restano fermi, e il tocco della toga non ondeggia.
+  Se le immagini non si possono leggere si usano le vecchie zone fisse (`RIG.fallback`).
+- **Gonna e fiocco per vestito:** `OUTFIT_RIG` (0 = fermo, 1 = pieno); con la felpa niente gonna (sotto ci sono i leggings).
+  Un nuovo vestito va aggiunto anche qui e in `OUTFIT_JIGGLE`, con i capelli nella stessa posizione degli altri.
+- **Vento a raffiche:** `SCENE_WIND` per scenario, modulato da onde lente a frequenze non multiple.
+- **Qualità:** le texture sono rimpicciolite dal browser a ~1,5× la dimensione sullo schermo (a scalini di 1/8, ricaricate se la
+  scena cambia molto dimensione) e caricate premoltiplicate; niente antialiasing multisample.
+- **Prestazioni:** si disegna un fotogramma ogni N di `requestAnimationFrame`, con N intero scelto dal refresh stimato
+  (≈72 fps a 144 Hz, 60 a 120 Hz, tutti a 60 Hz). Ciclo fermo con scheda nascosta, scena ridotta o Animazioni «Ferme».
+- **Contesto WebGL perso** (telefono in background, GPU azzerata): torna subito l'immagine statica; al ripristino si ricostruiscono
+  programma, griglia e texture. Se il WebGL non parte resta sempre l'Hana a immagini.
 
 ### 4.4 Scene della storia e appuntamenti (`js/story.js`)
 ```js

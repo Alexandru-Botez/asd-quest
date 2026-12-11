@@ -110,6 +110,62 @@ window.AQ = window.AQ || {};
     divisa: 1.00, felpa: 0.85, cardigan: 0.95, winter: 0.78,
     date: 1.18, kimono: 0.68, toga: 0.65, night: 1.28
   };
+  /* quanto ondeggiano gonna e fiocco/colletto con ciascun vestito
+     (felpa: sotto la felpa ci sono i leggings; appuntamento e serata: al collo c'è la pelle, niente fiocco) */
+  const OUTFIT_RIG = {
+    divisa:   { skirt: 1.00, rib: 1.00 }, felpa:  { skirt: 0.00, rib: 0.55 },
+    cardigan: { skirt: 0.75, rib: 1.00 }, winter: { skirt: 0.60, rib: 0.50 },
+    date:     { skirt: 1.00, rib: 0.00 }, kimono: { skirt: 0.30, rib: 0.25 },
+    toga:     { skirt: 0.30, rib: 0.25 }, night:  { skirt: 0.80, rib: 0.00 }
+  };
+
+  /* ---------- pesi dei capelli per il vento, ricavati dalle immagini (nessuna immagine nuova) ----------
+     I capelli di Hana stanno nello stesso punto in tutti i vestiti: un pixel è «capelli» se è rosa-capelli
+     in almeno 3/4 dei vestiti E anche nel vestito indossato. Così maglione rosa, sciarpa e fiori del kimono
+     restano fermi, e dove il tocco della toga copre i capelli non si muove niente. */
+  const GRID_C = 64, GRID_R = 96, RIG_S = 4;
+  const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const RIG = {
+    isHair(r, g, b, a) {
+      if (a < 128) return 0;
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      if (r < mx || b <= g || mx < 140 || r - g < 46) return 0;
+      const s = (mx - mn) / mx;
+      return s > 0.18 && s < 0.72 ? 1 : 0;
+    },
+    mask(data, n) {
+      const m = new Uint8Array(n);
+      for (let i = 0; i < n; i++) m[i] = RIG.isHair(data[i * 4], data[i * 4 + 1], data[i * 4 + 2], data[i * 4 + 3]);
+      return m;
+    },
+    consensus(masks) {
+      const n = masks[0].length, need = Math.ceil(masks.length * 0.75), out = new Uint8Array(n);
+      for (let i = 0; i < n; i++) { let k = 0; for (const m of masks) k += m[i]; out[i] = k >= need ? 1 : 0; }
+      return out;
+    },
+    /* maschere su una griglia (cols+1)·S × (rows+1)·S: ogni vertice sta al centro del suo blocco S×S */
+    weights(own, cons, cols, rows, S) {
+      const pw = (cols + 1) * S, w = new Float32Array((cols + 1) * (rows + 1));
+      for (let r = 0; r <= rows; r++) for (let c = 0; c <= cols; c++) {
+        let k = 0;
+        for (let y = r * S; y < r * S + S; y++) for (let x = c * S; x < c * S + S; x++) k += own[y * pw + x] & cons[y * pw + x];
+        w[r * (cols + 1) + c] = sstep(0.04, 0.45, k / (S * S));
+      }
+      return w;
+    },
+    /* ripiego se le immagini non si possono leggere: le vecchie zone fisse (capelli ai lati + ciuffo) */
+    fallback(cols, rows) {
+      const w = new Float32Array((cols + 1) * (rows + 1));
+      for (let r = 0; r <= rows; r++) for (let c = 0; c <= cols; c++) {
+        const u = c / cols, v = r / rows;
+        const right = sstep(0.68, 0.77, u) * sstep(0.18, 0.32, v) * (1 - sstep(0.62, 0.75, v));
+        const left = (1 - sstep(0.28, 0.36, u)) * sstep(0.14, 0.22, v) * (1 - sstep(0.30, 0.40, v));
+        const tuft = (1 - sstep(0.058, 0.08, v)) * sstep(0.33, 0.37, u) * (1 - sstep(0.50, 0.53, u));
+        w[r * (cols + 1) + c] = Math.max(right, left, tuft);
+      }
+      return w;
+    }
+  };
   /* tempo base per carattere (ms) calibrato sull'emozione di Hana */
   const TALK_MS = {
     surprised: 24, happy: 27, proud: 28, wink: 28,
@@ -143,7 +199,12 @@ window.AQ = window.AQ || {};
 
   const VS_SRC = `
     attribute vec2 aUv;
+    attribute float aHair;
     varying vec2 vUv;
+    uniform float uGust;
+    uniform float uHairOn;
+    uniform float uSkirt;
+    uniform float uRibAmt;
     uniform float uTime;
     uniform vec2 uHead;
     uniform float uAhoge;
@@ -215,30 +276,32 @@ window.AQ = window.AQ || {};
       float backHead = smoothstep(0.16, 0.26, faceDist) * rstep(0.44, 0.30, v) * smoothstep(0.06, 0.14, v) * smoothstep(0.16, 0.28, u) * rstep(0.84, 0.72, u);
       p.x -= uHead.x * 0.007 * backHead;
 
-      /* 4. Fiocco / colletto con fisica a molla leggera */
-      float ribMask = smoothstep(0.30, 0.34, v) * rstep(0.43, 0.39, v) * smoothstep(0.36, 0.43, u) * rstep(0.58, 0.51, u);
+      /* 4. Fiocco / colletto con fisica a molla leggera (quanto, dipende dal vestito) */
+      float ribMask = smoothstep(0.30, 0.34, v) * rstep(0.43, 0.39, v) * smoothstep(0.36, 0.43, u) * rstep(0.58, 0.51, u) * uRibAmt;
       p.y += uRibbon * 0.0065 * ribMask;
       p.x += uRibbon * 0.003 * ribMask;
 
-      /* 5. Ciuffo (ahoge) guidato da molla fisica + vento */
-      float ahogeMask = rstep(0.115, 0.065, v) * smoothstep(0.28, 0.38, u) * rstep(0.58, 0.48, u);
-      float ahogeWave = sin(uTime * 3.1) * 0.012 * uWind + sin(uTime * 5.8) * 0.004 + uAhoge * 0.022;
+      /* raffiche: il vento cresce e cala piano (uGust 0..1 da una somma di onde lente non multiple) */
+      float gustK = 0.55 + 0.45 * uGust;
+
+      /* 5. Ciuffo (ahoge): solo i pixel di capelli sopra la testa, la punta si muove più della radice */
+      float ahogeMask = aHair * uHairOn * rstep(0.080, 0.050, v) * smoothstep(0.33, 0.37, u) * rstep(0.53, 0.50, u);
+      float ahogeWave = sin(uTime * 3.1) * 0.012 * uWind * gustK + sin(uTime * 5.8) * 0.004 + uAhoge * 0.022;
       p.x += ahogeWave * ahogeMask;
       p.y += (cos(uTime * 3.1) * 0.005 + abs(uAhoge) * 0.008) * ahogeMask;
 
-      /* 6. Capelli lunghi esterni (fuori dalle braccia) con pendolo a molla + brezza */
-      float hairR = smoothstep(0.68, 0.77, u) * smoothstep(0.18, 0.32, v) * rstep(0.75, 0.62, v);
-      float waveR = sin(uTime * 1.9 - v * 7.2) * 0.010 * uWind + sin(uTime * 3.0 - v * 11.5 + 1.1) * 0.003 * uWind + uHair * 0.015;
-      p.x += waveR * hairR;
-      p.y += cos(uTime * 1.9 - v * 6.0) * 0.0025 * uWind * hairR;
+      /* 6. Capelli lunghi su entrambi i lati: pesi dai pixel di capelli, ferma la radice e libere le punte */
+      float side = 1.0 - smoothstep(0.37, 0.43, u) * rstep(0.63, 0.57, u);
+      float hairW = aHair * uHairOn * side * smoothstep(0.20, 0.62, v);
+      float lft = 1.0 - step(0.5, u);
+      float waveH = (sin(uTime * 1.9 - v * 7.2 + lft * 0.7) * 0.012 + sin(uTime * 3.0 - v * 11.5 + 1.1 + lft * 0.4) * 0.0035) * uWind * gustK
+                  + uGust * uGust * 0.004 * uWind + uHair * 0.015;
+      p.x += waveH * hairW;
+      p.y += cos(uTime * 1.9 - v * 6.0 + lft * 0.7) * 0.0025 * uWind * hairW;
 
-      float hairL = rstep(0.36, 0.28, u) * smoothstep(0.14, 0.22, v) * rstep(0.40, 0.30, v);
-      float waveL = sin(uTime * 1.8 - v * 7.0 + 0.7) * 0.007 * uWind + uHair * 0.009;
-      p.x += waveL * hairL;
-
-      /* 7. Brezza leggera sull'orlo della gonna (al centro, braccia e mani ferme) */
-      float skirtMask = smoothstep(0.68, 0.80, v) * rstep(0.89, 0.81, v) * smoothstep(0.28, 0.36, u) * rstep(0.70, 0.62, u);
-      p.x += sin(uTime * 1.45 - u * 4.5) * 0.005 * uWind * skirtMask;
+      /* 7. Brezza sull'orlo della gonna (al centro, braccia e mani ferme; quanto, dipende dal vestito) */
+      float skirtMask = smoothstep(0.68, 0.80, v) * rstep(0.89, 0.81, v) * smoothstep(0.28, 0.36, u) * rstep(0.70, 0.62, u) * uSkirt;
+      p.x += sin(uTime * 1.45 - u * 4.5) * 0.009 * uWind * gustK * skirtMask;
 
       gl_Position = vec4(p, 0.0, 1.0);
     }`;
@@ -265,7 +328,6 @@ window.AQ = window.AQ || {};
     uniform vec4 uEyesBox;
     uniform vec4 uMouthBox;
 
-    vec4 pm(vec4 c) { return vec4(c.rgb * c.a, c.a); }
     vec4 over(vec4 dst, vec4 src) { return src + dst * (1.0 - src.a); }
     bool inside(vec2 uv, vec4 b) { return uv.x >= b.x && uv.x <= b.z && uv.y >= b.y && uv.y <= b.w; }
     float rstep(float hi, float lo, float x) { return 1.0 - smoothstep(lo, hi, x); }
@@ -340,8 +402,9 @@ window.AQ = window.AQ || {};
       return vec4(mix(cur.rgb, s.rgb, mw), cur.a);
     }
 
+    /* le texture arrivano già premoltiplicate (UNPACK_PREMULTIPLY_ALPHA): niente alone scuro sui bordi */
     void main() {
-      vec4 col = pm(texture2D(uBody, vUv));
+      vec4 col = texture2D(uBody, vUv);
       if (inside(vUv, uFaceBox)) {
         vec2 fuv = (vUv - uFaceBox.xy) / (uFaceBox.zw - uFaceBox.xy);
         vec4 fRaw = texture2D(uFace, fuv);
@@ -349,19 +412,19 @@ window.AQ = window.AQ || {};
         if (uEyeMask.x > 0.5) fRaw = applyEye(fuv, fRaw, vec2(0.268, 0.492), vec2(0.132, uEyeRy), uGaze, uBlink, procBlink);
         if (uEyeMask.y > 0.5) fRaw = applyEye(fuv, fRaw, vec2(0.742, 0.436), vec2(0.142, uEyeRy * 1.06), uGaze, uBlink, procBlink);
         if (uUseMouthTex < 0.5 && uMouthOn > 0.02) fRaw = applyMouth(fuv, fRaw, uMouthOn, uMouthScale);
-        vec4 fNew = pm(fRaw);
-        vec4 fCol = uFaceMix < 0.999 ? mix(pm(texture2D(uFacePrev, fuv)), fNew, uFaceMix) : fNew;
+        vec4 fNew = vec4(min(fRaw.rgb, vec3(fRaw.a)), fRaw.a);
+        vec4 fCol = uFaceMix < 0.999 ? mix(texture2D(uFacePrev, fuv), fNew, uFaceMix) : fNew;
         col = over(col, fCol);
       }
       if (uUseEyeTex > 0.5 && uBlink > 0.01 && inside(vUv, uEyesBox)) {
         vec2 euv = (vUv - uEyesBox.xy) / (uEyesBox.zw - uEyesBox.xy);
         float wipe = rstep(uBlink + 0.16, uBlink - 0.16, euv.y) * smoothstep(0.0, 0.28, uBlink);
-        vec4 ec = pm(texture2D(uEyes, euv)) * wipe;
+        vec4 ec = texture2D(uEyes, euv) * wipe;
         col = over(col, ec);
       }
       if (uUseMouthTex > 0.5 && uMouthOn > 0.02 && inside(vUv, uMouthBox)) {
         vec2 muv = (vUv - uMouthBox.xy) / (uMouthBox.zw - uMouthBox.xy);
-        col = over(col, pm(texture2D(uMouth, muv)) * clamp(uMouthOn, 0.0, 1.0));
+        col = over(col, texture2D(uMouth, muv) * clamp(uMouthOn, 0.0, 1.0));
       }
       if (uBlush > 0.01 && col.a > 0.01) {
         vec2 ch = vec2((vUv.x - 0.50) / 0.16, (vUv.y - 0.245) / 0.055);
@@ -387,15 +450,60 @@ window.AQ = window.AQ || {};
     speed: 1.5, amp: 1, tilt: 0, blush: 0,
     pat: 0, talk: 0, talkKick: 0, nod: 0, nodT: -1, nextNodAt: 4, phase: 0, elapsed: 0, lastT: 0,
     cw: 0, ch: 0,
+    /* texture rimpicciolite dal browser a ~1,5× la dimensione sullo schermo (niente seghettature) */
+    texS: 1, scratch: null,
+    /* contesto WebGL perso (telefono in background, GPU azzerata): si ricostruisce al ripristino */
+    lost: false, listening: false, tick: null,
+    /* al massimo ~72 fotogrammi al secondo, sempre un divisore intero del refresh dello schermo */
+    rafMs: 1000 / 60, lastRaf: 0, skip: 0,
+    /* pesi dei capelli per vestito (RIG), vento a raffiche, regole per vestito */
+    rig: RIG, outfitRig: OUTFIT_RIG, rigState: '', hairW: new Map(), fallbackW: null, wbo: null, wKey: '', hairOn: 0, gust: 0.5,
+
+    frameEvery(ms) { return Math.max(1, Math.round(1000 / Math.max(1, ms) / 72)); },
 
     init(canvas, host) {
       if (this.failed || reduceMotion() || !canvas || typeof canvas.getContext !== 'function' || typeof requestAnimationFrame !== 'function') return false;
       this.canvas = canvas; this.host = host;
-      const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' })
-        || canvas.getContext('experimental-webgl', { alpha: true, antialias: true, premultipliedAlpha: true });
+      /* niente antialiasing: i bordi sono tutti nella trasparenza delle immagini, il multisample costerebbe senza servire */
+      const attrs = { alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: 'low-power' };
+      const gl = canvas.getContext('webgl', attrs) || canvas.getContext('experimental-webgl', attrs);
       if (!gl) { this.failed = true; return false; }
       this.gl = gl;
+      if (!this.tick) this.tick = t => this.frame(t);
+      canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.onLost(); });
+      canvas.addEventListener('webglcontextrestored', () => this.onRestored());
+      if (!this.listening) {
+        this.listening = true;
+        if (typeof document !== 'undefined' && document.addEventListener) {
+          document.addEventListener('visibilitychange', () => { if (document.hidden) this.pause(); else this.resume(); });
+        }
+        if (typeof matchMedia === 'function') {
+          const mq = matchMedia('(prefers-reduced-motion: reduce)');
+          if (mq && mq.addEventListener) mq.addEventListener('change', () => { if (reduceMotion()) this.sleep(); else this.resume(); });
+        }
+      }
+      if (!this.setup()) { this.disable(); return false; }
+      this.resume();
+      return true;
+    },
 
+    onLost() {
+      this.lost = true;
+      this.sleep();
+      this.tex.clear(); this.prog = null; this.wbo = null; this.blank = null;
+    },
+    onRestored() {
+      this.lost = false;
+      if (!this.gl || this.failed) return;
+      if (!this.setup()) { this.disable(); return; }
+      this.resume();
+    },
+
+    /* programma, griglia, texture e uniform: all'avvio e di nuovo dopo un contesto perso */
+    setup() {
+      const gl = this.gl;
+      if (!gl || (gl.isContextLost && gl.isContextLost())) return false;
+      this.tex.clear(); this.wKey = ''; this.cw = 0; this.ch = 0;
       const compile = (type, src) => {
         const s = gl.createShader(type);
         gl.shaderSource(s, src); gl.compileShader(s);
@@ -406,19 +514,21 @@ window.AQ = window.AQ || {};
         return s;
       };
       const vs = compile(gl.VERTEX_SHADER, VS_SRC), fs = compile(gl.FRAGMENT_SHADER, FS_SRC);
-      if (!vs || !fs) { this.disable(); return false; }
+      if (!vs || !fs) return false;
       const prog = gl.createProgram();
       gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
       if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
         if (typeof console !== 'undefined' && console.warn) console.warn('Hana link:', gl.getProgramInfoLog(prog));
-        this.disable(); return false;
+        return false;
       }
       this.prog = prog;
       gl.useProgram(prog);
+      /* texture premoltiplicate al caricamento: il filtro mescola bene i bordi trasparenti (niente alone scuro) */
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
 
-      /* griglia 32x48 in coordinate UV (0..1) per deformazioni fluide su testa 3D, busto soft-body, capelli e gonna */
-      const cols = 32, rows = 48;
-      const verts = new Float32Array((cols + 1) * (rows + 1) * 2);
+      /* griglia 64x96 in coordinate UV (0..1): abbastanza fitta da seguire le ciocche senza trascinare braccia e maniche */
+      const cols = GRID_C, rows = GRID_R, nv = (cols + 1) * (rows + 1);
+      const verts = new Float32Array(nv * 2);
       let vi = 0;
       for (let r = 0; r <= rows; r++) {
         for (let c = 0; c <= cols; c++) { verts[vi++] = c / cols; verts[vi++] = r / rows; }
@@ -437,6 +547,11 @@ window.AQ = window.AQ || {};
       gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
       const loc = gl.getAttribLocation(prog, 'aUv');
       gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      /* peso «capelli» per vertice: cambia con il vestito */
+      this.wbo = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.wbo); gl.bufferData(gl.ARRAY_BUFFER, nv * 4, gl.DYNAMIC_DRAW);
+      const wloc = gl.getAttribLocation(prog, 'aHair');
+      gl.enableVertexAttribArray(wloc); gl.vertexAttribPointer(wloc, 1, gl.FLOAT, false, 0, 0);
       const ibo = gl.createBuffer();
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
 
@@ -453,6 +568,7 @@ window.AQ = window.AQ || {};
       this.u = {
         time: ul('uTime'), head: ul('uHead'), ahoge: ul('uAhoge'), hair: ul('uHair'), ribbon: ul('uRibbon'), bust: ul('uBust'),
         breath: ul('uBreath'), breathAmp: ul('uBreathAmp'), wind: ul('uWind'), tilt: ul('uTilt'), pat: ul('uPat'), talk: ul('uTalk'),
+        gust: ul('uGust'), hairOn: ul('uHairOn'), skirt: ul('uSkirt'), ribAmt: ul('uRibAmt'),
         body: ul('uBody'), facePrev: ul('uFacePrev'), face: ul('uFace'), eyes: ul('uEyes'), mouth: ul('uMouth'),
         shimmer: ul('uShimmer'), faceMix: ul('uFaceMix'), blink: ul('uBlink'), mouthOn: ul('uMouthOn'), blush: ul('uBlush'),
         gaze: ul('uGaze'), eyeMask: ul('uEyeMask'), eyeRy: ul('uEyeRy'),
@@ -467,41 +583,103 @@ window.AQ = window.AQ || {};
       gl.uniform4fv(this.u.mouthBox, boxU(MOUTH_BOX));
       gl.clearColor(0, 0, 0, 0);
 
-      canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.pause(); if (this.host) this.host.classList.remove('gl-on'); this.active = false; });
-      if (typeof document !== 'undefined' && document.addEventListener) {
-        document.addEventListener('visibilitychange', () => { if (document.hidden) this.pause(); else this.resume(); });
-      }
-      if (typeof matchMedia === 'function') {
-        const mq = matchMedia('(prefers-reduced-motion: reduce)');
-        if (mq && mq.addEventListener) mq.addEventListener('change', () => { if (reduceMotion()) this.sleep(); else this.resume(); });
-      }
+      this.fit();
       this.ensureTex(HANA + 'eyes-closed.webp');
       this.ensureTex(HANA + 'mouth-talk.webp');
-      this.resume();
       return true;
     },
 
+    /* dimensione della canvas in pixel reali; la scala delle texture cambia a scalini (1/8) per non ricaricarle a ogni pixel */
+    fit() {
+      const c = this.canvas, gl = this.gl;
+      if (!c || !gl) return false;
+      const dpr = Math.min(typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1, 2);
+      const rw = Math.max(1, Math.round((c.clientWidth || 0) * dpr));
+      const rh = Math.max(1, Math.round((c.clientHeight || 0) * dpr));
+      if (rw > 4 && rh > 4 && (rw !== this.cw || rh !== this.ch)) {
+        c.width = this.cw = rw; c.height = this.ch = rh;
+        gl.viewport(0, 0, rw, rh);
+        this.texS = Math.min(1, Math.ceil(rw * 1.5 / W * 8) / 8);
+      }
+      return rw > 4 && rh > 4;
+    },
+
+    /* il browser rimpicciolisce l'immagine con il suo filtro di qualità: sullo schermo resta liscia come l'<img> */
+    shrink(img) {
+      const s = this.texS;
+      if (s >= 1 || typeof document === 'undefined') return img;
+      try {
+        const w = Math.max(2, Math.round((img.naturalWidth || img.width) * s)), h = Math.max(2, Math.round((img.naturalHeight || img.height) * s));
+        const cv = this.scratch || (this.scratch = document.createElement('canvas'));
+        cv.width = w; cv.height = h;
+        const cx = cv.getContext('2d');
+        if (!cx) return img;
+        cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
+        cx.drawImage(img, 0, 0, w, h);
+        return cv;
+      } catch (e) { return img; }
+    },
+    upload(t, img) {
+      const gl = this.gl;
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.shrink(img)); } catch (e) { return false; }
+      return true;
+    },
     ensureTex(src) {
-      if (!this.gl || this.failed) return null;
-      if (this.tex.has(src)) return this.tex.get(src);
+      if (!this.gl || this.failed || this.lost) return null;
+      const rec = this.tex.get(src);
+      if (rec) {
+        if (rec.s !== this.texS) {
+          const ir = imgCache.get(src);
+          if (ir && ir.ok && this.upload(rec.t, ir.img)) rec.s = this.texS;
+        }
+        return rec.t;
+      }
       loadImg(src, img => {
-        if (!this.gl || this.failed || this.tex.has(src)) return;
-        const gl = this.gl, t = gl.createTexture();
-        gl.bindTexture(gl.TEXTURE_2D, t);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        try {
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-        } catch (e) {
-          gl.deleteTexture(t);
+        if (!this.gl || this.failed || this.lost || this.tex.has(src)) return;
+        const t = this.gl.createTexture();
+        if (!this.upload(t, img)) {
+          this.gl.deleteTexture(t);
           this.disable();
           return;
         }
-        this.tex.set(src, t);
+        this.tex.set(src, { t, s: this.texS });
       });
       return null;
+    },
+
+    /* quando tutti i vestiti sono caricati, calcola i pesi dei capelli (una volta, nel tempo libero del browser) */
+    buildRig() {
+      if (this.rigState) return;
+      const recs = OUTFIT_IDS.map(o => imgCache.get(HANA + 'body-' + o + '.webp'));
+      if (recs.some(r => !r || (!r.ok && !r.err))) return;
+      this.rigState = 'busy';
+      const run = () => {
+        try {
+          const S = RIG_S, pw = (GRID_C + 1) * S, ph = (GRID_R + 1) * S;
+          const cv = document.createElement('canvas'); cv.width = pw; cv.height = ph;
+          const cx = cv.getContext('2d', { willReadFrequently: true });
+          cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
+          const masks = {};
+          OUTFIT_IDS.forEach((o, i) => {
+            if (!recs[i].ok) return;
+            cx.clearRect(0, 0, pw, ph);
+            cx.drawImage(recs[i].img, S / 2, S / 2, GRID_C * S, GRID_R * S);
+            masks[o] = RIG.mask(cx.getImageData(0, 0, pw, ph).data, pw * ph);
+          });
+          const list = Object.values(masks);
+          if (list.length < 3) throw new Error('vestiti insufficienti');
+          const cons = RIG.consensus(list);
+          for (const o in masks) this.hairW.set(o, RIG.weights(masks[o], cons, GRID_C, GRID_R, S));
+          this.rigState = 'done';
+        } catch (e) { this.rigState = 'fail'; }
+        this.wKey = '';
+      };
+      if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 1500 }); else setTimeout(run, 60);
     },
 
     setOutfit(o) { this.outfit = o; this.ensureTex(HANA + 'body-' + o + '.webp'); },
@@ -549,9 +727,10 @@ window.AQ = window.AQ || {};
     },
     pause() { if (this.raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(this.raf); this.raf = 0; },
     resume() {
-      if (this.failed || !this.gl || this.raf || reduceMotion() || (typeof document !== 'undefined' && document.hidden)) return;
+      if (this.failed || this.lost || !this.gl || !this.tick || this.raf || reduceMotion() || (typeof document !== 'undefined' && document.hidden)) return;
       this.lastT = typeof performance !== 'undefined' ? performance.now() : Date.now();
-      this.raf = requestAnimationFrame(t => this.frame(t));
+      this.lastRaf = 0; this.skip = 0;
+      this.raf = requestAnimationFrame(this.tick);
     },
     disable() {
       this.failed = true; this.active = false; this.pause();
@@ -566,23 +745,39 @@ window.AQ = window.AQ || {};
     frame(now) {
       this.raf = 0;
       if (reduceMotion()) { this.sleep(); return; }
-      if (this.failed || !this.gl || (typeof document !== 'undefined' && document.hidden)) return;
+      if (this.failed || this.lost || !this.gl || (typeof document !== 'undefined' && document.hidden)) return;
+      if (this.gl.isContextLost && this.gl.isContextLost()) { this.onLost(); return; }
+      /* refresh stimato dagli intervalli di requestAnimationFrame; si disegna 1 fotogramma ogni N (144 Hz → 72 fps, 120 Hz → 60) */
+      const raw = this.lastRaf ? now - this.lastRaf : 0;
+      this.lastRaf = now;
+      if (raw > 2 && raw < 50) this.rafMs += (raw - this.rafMs) * 0.1;
+      if (++this.skip < this.frameEvery(this.rafMs)) { this.raf = requestAnimationFrame(this.tick); return; }
+      this.skip = 0;
       const dt = Math.min(0.04, Math.max(0.004, (now - this.lastT) / 1000));
       this.lastT = now;
       this.elapsed += dt;
 
-      const gl = this.gl, c = this.canvas;
-      const dpr = Math.min(typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1, 2);
-      const rw = Math.max(1, Math.round((c.clientWidth || 0) * dpr));
-      const rh = Math.max(1, Math.round((c.clientHeight || 0) * dpr));
-      if (rw > 4 && rh > 4 && (rw !== this.cw || rh !== this.ch)) {
-        c.width = this.cw = rw; c.height = this.ch = rh;
-        gl.viewport(0, 0, rw, rh);
-      }
+      const gl = this.gl;
+      const sized = this.fit();
+      if (!this.rigState) this.buildRig();
 
       const bodyT = this.ensureTex(HANA + 'body-' + this.outfit + '.webp');
       const faceT = this.ensureTex(HANA + 'face-' + this.face + '.webp');
-      if (bodyT && faceT && rw > 4 && rh > 4) {
+      if (bodyT && faceT && sized) {
+        /* pesi dei capelli del vestito indossato: si caricano quando cambiano vestito o analisi */
+        const wKey = this.outfit + ':' + this.rigState;
+        if (wKey !== this.wKey) {
+          this.wKey = wKey;
+          const w = (this.rigState === 'done' && this.hairW.get(this.outfit)) || this.fallbackW || (this.fallbackW = RIG.fallback(GRID_C, GRID_R));
+          gl.bindBuffer(gl.ARRAY_BUFFER, this.wbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, w);
+        }
+        /* il vento sui capelli parte piano solo quando i pesi sono pronti (niente scatto al passaggio) */
+        const ready = this.rigState === 'done' || this.rigState === 'fail';
+        this.hairOn += ((ready ? 1 : 0) - this.hairOn) * Math.min(1, dt * 1.6);
+        /* raffiche: somma di onde lente a frequenze non multiple, il ciclo non si ripete mai uguale */
+        const e = this.elapsed;
+        this.gust = 0.5 + 0.5 * (0.5 * Math.sin(e * 0.21) + 0.3 * Math.sin(e * 0.53 + 1.7) + 0.2 * Math.sin(e * 1.27 + 0.4));
+        const oRig = OUTFIT_RIG[this.outfit] || OUTFIT_RIG.divisa;
         const m = MESH_MOOD[this.face] || MESH_MOOD.normal;
         this.speed += (m.speed - this.speed) * Math.min(1, dt * 4);
         this.amp += (m.amp - this.amp) * Math.min(1, dt * 4);
@@ -667,8 +862,8 @@ window.AQ = window.AQ || {};
         this.talk += (this.talkKick - this.talk) * Math.min(1, dt * 16);
 
         const facePrevT = this.ensureTex(HANA + 'face-' + this.facePrev + '.webp') || faceT;
-        const eyesT = this.tex.get(HANA + 'eyes-closed.webp') || this.blank;
-        const mouthT = this.tex.get(HANA + 'mouth-talk.webp') || this.blank;
+        const eyesT = this.ensureTex(HANA + 'eyes-closed.webp') || this.blank;
+        const mouthT = this.ensureTex(HANA + 'mouth-talk.webp') || this.blank;
 
         gl.clear(gl.COLOR_BUFFER_BIT);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, bodyT);
@@ -688,6 +883,10 @@ window.AQ = window.AQ || {};
         gl.uniform1f(u.breath, breath);
         gl.uniform1f(u.breathAmp, this.amp);
         gl.uniform1f(u.wind, this.wind);
+        gl.uniform1f(u.gust, this.gust);
+        gl.uniform1f(u.hairOn, this.hairOn);
+        gl.uniform1f(u.skirt, oRig.skirt);
+        gl.uniform1f(u.ribAmt, oRig.rib);
         gl.uniform1f(u.tilt, this.tilt);
         gl.uniform1f(u.pat, this.pat);
         gl.uniform1f(u.talk, this.talk);
@@ -708,7 +907,7 @@ window.AQ = window.AQ || {};
           if (this.host) this.host.classList.add('gl-on');
         }
       }
-      this.raf = requestAnimationFrame(t => this.frame(t));
+      this.raf = requestAnimationFrame(this.tick);
     }
   };
 
