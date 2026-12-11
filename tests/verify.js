@@ -44,6 +44,7 @@ function makeEl(id = '') {
     },
     setAttribute: (k, v) => { attrs[k] = String(v); },
     getAttribute: k => attrs[k],
+    removeAttribute: k => { delete attrs[k]; },
     addEventListener: (ev, fn) => { (listeners[ev] = listeners[ev] || []).push(fn); },
     appendChild: () => {},
     insertBefore: () => {},
@@ -518,6 +519,12 @@ Object.entries(expectedAmb).forEach(([scId, cls]) => {
   A.ui.render();
   const tessHtml = getEl('view').innerHTML;
   assert(tessHtml.includes('Tessera dello studente') && tessHtml.includes('tgrid') && tessHtml.includes('Asso dell'), 'Vista Tessera con stemma e collezione dei titoli');
+  assert(tessHtml.includes('data-tier="iri" aria-current="step"') && tessHtml.includes(`aria-valuemax="480" aria-valuenow="${A.levelInfo().cur}"`), 'Tessera: fascia corrente e XP al prossimo livello');
+  A.S = A.fresh();
+  A.S.xp = xpFor(7);
+  A.S.topics.a05 = 1;
+  A.ui.render();
+  assert(getEl('view').innerHTML.includes('data-act="lvtopic" data-arg="a07"'), 'Tessera: il titolo apre solo gli argomenti con stelle mancanti');
   assert(indexHtml.includes('id="lvBox" href="#tessera"'), 'Il livello nella barra apre la tessera');
   /* salvataggio vecchio: titoli in silenzio e nessun petalo arretrato */
   const old = A.fresh(); delete old.titles; delete old.lvPaid;
