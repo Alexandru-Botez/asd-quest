@@ -28,10 +28,11 @@ I progressi restano nel `localStorage` del browser (`asdquest.v1`). Dalla pagina
   - *Piano:* i 5 capitoli dall'11 dicembre al 12 gennaio con stato di ogni giorno e ricompensa di fine capitolo;
   - *Argomenti:* i 19 argomenti del corso divisi in 5 gruppi, ciascuno con un **boss** da sconfiggere portando tutti gli argomenti a 3 stelle (appunti → esercizi → spiegazione a voce).
 - **Carte:** 34 carte collezionabili (Comuni, Rare, Epiche, Leggendarie con garanzia epica ogni 10 pescate). Ogni carta è una domanda d'esame ripassata con un sistema a scatole distanziato (Leitner).
-- **Hana:**
-  - **Relazione:** 6 tappe da *Conoscente* a *Insieme* (dopo l'esame), tono dinamico *Complice* vs *Tenero*, modalità *Dolce* o *Intensa*, 14 scene della storia rigiocabili nel **Diario** e 15 **appuntamenti interattivi**;
+- **Hana** *(Bento Hub in cima con 4 tessere vive: Relazione · Posta · Stile · Traguardi)*:
+  - **Relazione, Negozio & Diario:** timeline orizzontale delle 6 tappe da *Conoscente* a *Insieme*, tono dinamico *Complice* vs *Tenero*, modalità *Dolce* o *Intensa*, 15 **appuntamenti interattivi**, **Negozio** con regali visivi e protezione serie, e **Diario dei ricordi** per rileggere le 14 scene della storia;
   - **Posta di Hana:** 22 contenuti tra buste sigillate, cartoline illustrate e bigliettini/post-it (inclusa una lettera d'emergenza per l'ansia, una busta sigillata fino alla mattina dell'esame e 6 bigliettini a sorpresa), con **risposte a scelta**, **indizi** di sblocco, preferite ★ e badge non lette;
-  - **Negozio, Vestiti, Scenari e Traguardi.**
+  - **Stile:** personalizzazione estetica con Vestiti e Scenari di Hana;
+  - **Traguardi:** 29 obiettivi in 4 fasce (*Bronzo / Argento / Oro / Hana*, inclusi 3 segreti), contatore delle **stelline conquistate (`★`)**, barre di avanzamento live, box *Vicini al traguardo* e **riscatto premio animato**.
 - **Rifugio:** check-in dell'umore, respiro guidato (sospiro ciclico / respiro quadrato), svuota-preoccupazioni con timer da 10 minuti, riformulazione cognitiva, spezzettatore di compiti, piani SE-ALLORA + WOOP, barattolo delle vittorie e scheda perdonarsi.
 - **Opzioni:** nome, genere (`m`/`f`/`n`), durate timer, data esame, premio abbinato, carattere di Hana (*Dolce*/*Intensa*), suoni e backup.
 

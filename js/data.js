@@ -143,29 +143,50 @@ AQ.GIFTS = [
 ];
 /* Le lettere, cartoline e bigliettini di Hana sono definiti in js/letters.js. */
 
-/* Obiettivi sbloccabili. */
+/* Obiettivi sbloccabili (fasce: bronzo 1★, argento 2★, oro 3★, hana 1-3★ con affinità; secret: nascosti fino allo sblocco). */
+AQ.ACH_TIERS = {
+  bronzo:  { n: 'Bronzo',  stars: 1 },
+  argento: { n: 'Argento', stars: 2 },
+  oro:     { n: 'Oro',     stars: 3 },
+  hana:    { n: 'Hana',    stars: 2 }
+};
 AQ.ACH = [
-  { id: 'first', n: 'Primo passo', d: 'Completa la prima sessione.' },
-  { id: 's10', n: 'Ritmo', d: 'Completa 10 sessioni.' },
-  { id: 's50', n: 'Macchina da studio', d: 'Completa 50 sessioni.' },
-  { id: 'h10', n: 'Dieci ore', d: 'Studia 10 ore in totale.' },
-  { id: 'h40', n: 'Quaranta ore', d: 'Studia 40 ore in totale.' },
-  { id: 'st3', n: 'Tre di fila', d: 'Serie di 3 giorni.' },
-  { id: 'st7', n: 'Settimana piena', d: 'Serie di 7 giorni.' },
-  { id: 'st14', n: 'Inarrestabile', d: 'Serie di 14 giorni.' },
-  { id: 'c10', n: 'Collezionista', d: 'Trova 10 carte diverse.' },
-  { id: 'call', n: 'Enciclopedia vivente', d: 'Trova tutte le carte.' },
-  { id: 'leg', n: 'Leggenda trovata', d: 'Trova una carta leggendaria.' },
-  { id: 'boss', n: 'Boss sconfitto', d: 'Porta a 3 stelle tutti gli argomenti di un gruppo.' },
-  { id: 'alltop', n: 'Panoramica completa', d: 'Almeno 1 stella su ogni argomento.' },
-  { id: 'tools5', n: 'Mente serena', d: 'Usa 5 strumenti diversi del Rifugio.' },
-  { id: 'worry', n: 'Penna coraggiosa', d: 'Completa uno Svuota-preoccupazioni.' },
-  { id: 'woop', n: 'Piano di ferro', d: 'Completa un piano WOOP.' },
-  { id: 'early', n: 'Allodola', d: 'Inizia una sessione prima delle 9.' },
-  { id: 'back', n: 'Rinascita', d: 'Torna a studiare dopo una pausa.' },
-  { id: 'quiz50', n: "Memoria d'acciaio", d: 'Rispondi a 50 carte nel ripasso.' },
-  { id: 'mail5', n: 'Corrispondenza', d: 'Rispondi a 5 lettere o cartoline di Hana.' },
-  { id: 'mail10', n: 'Cassetto dei ricordi', d: 'Raccogli 10 tra lettere, cartoline e bigliettini.' }
+  /* Studio & Costanza */
+  { id: 'first', n: 'Primo passo', d: 'Completa la prima sessione di focus.', cat: 'studio', tier: 'bronzo', stars: 1, xp: 25, p: 10, ic: '⏱', hana: 'Il passaggio da 0 a 1 è sempre il più difficile. E tu l’hai già fatto!' },
+  { id: 's10', n: 'Ritmo', d: 'Completa 10 sessioni di focus.', cat: 'studio', tier: 'argento', stars: 2, xp: 60, p: 25, ic: '🎯', hana: 'Dieci sessioni vere: non è più un caso, è un’abitudine.' },
+  { id: 's50', n: 'Macchina da studio', d: 'Completa 50 sessioni di focus.', cat: 'studio', tier: 'oro', stars: 3, xp: 120, p: 45, ic: '⚡', hana: 'Cinquanta sessioni! A questo punto dovresti dare ripetizioni tu a me.' },
+  { id: 'h10', n: 'Dieci ore', d: 'Studia 10 ore in totale.', cat: 'studio', tier: 'argento', stars: 2, xp: 60, p: 25, ic: '⏳', hana: 'Dieci ore di concentrazione vera. Si sente già la differenza, no?' },
+  { id: 'h40', n: 'Quaranta ore', d: 'Studia 40 ore in totale.', cat: 'studio', tier: 'oro', stars: 3, xp: 140, p: 50, ic: '🏆', hana: 'Quaranta ore! Qualunque cosa chiedano all’esame, tu hai costruito basi di ferro.' },
+  { id: 'st3', n: 'Tre di fila', d: 'Mantieni una serie di 3 giorni.', cat: 'studio', tier: 'bronzo', stars: 1, xp: 25, p: 10, ic: '🔥', hana: 'Tre giorni di fila: il motore è caldo!' },
+  { id: 'st7', n: 'Settimana piena', d: 'Mantieni una serie di 7 giorni.', cat: 'studio', tier: 'argento', stars: 2, xp: 60, p: 25, ic: '🔥', hana: 'Sette giorni senza mollare. Questa costanza ti porta lontano.' },
+  { id: 'st14', n: 'Inarrestabile', d: 'Mantieni una serie di 14 giorni.', cat: 'studio', tier: 'oro', stars: 3, xp: 120, p: 45, ic: '🌟', hana: 'Due settimane di fila! Onestamente sono un po’ invidiosa della tua disciplina.' },
+  { id: 'moodle1', n: 'Sfida al Drago Moodle', d: 'Completa la prima simulazione scritta a tempo.', cat: 'studio', tier: 'argento', stars: 2, xp: 65, p: 25, ic: '🐉', hana: 'Hai retto una prova vera dall’inizio alla fine. Rispetto assoluto.' },
+  { id: 'early', n: 'Allodola', d: 'Inizia una sessione prima delle 9.', cat: 'studio', tier: 'bronzo', stars: 1, xp: 25, p: 10, ic: '🌅', hana: 'Benvenut[o|a] nel club del mattino! Il caffè o il matcha te li meriti doppi.' },
+  { id: 'night_owl', n: 'Gufo notturno', d: 'Completa una sessione tra mezzanotte e le 5.', cat: 'studio', tier: 'bronzo', stars: 1, xp: 30, p: 12, ic: '🦉', secret: true, hana: 'Sessione notturna conquistata... adesso però promettimi che vai a dormire!' },
+  { id: 'maratona', n: 'Oltre il limite', d: 'Supera il 150% dell’obiettivo giornaliero in un giorno.', cat: 'studio', tier: 'argento', stars: 2, xp: 60, p: 25, ic: '🚀', secret: true, hana: 'Giornata mostruosa! Ricordati però che anche riposare fa parte del piano.' },
+
+  /* Carte & Boss */
+  { id: 'c10', n: 'Collezionista', d: 'Trova 10 carte diverse.', cat: 'carte', tier: 'bronzo', stars: 1, xp: 25, p: 10, ic: '🃏', hana: 'Dieci concetti d’esame già nel tuo mazzo!' },
+  { id: 'call', n: 'Enciclopedia vivente', d: 'Trova tutte le 34 carte.', cat: 'carte', tier: 'oro', stars: 3, xp: 150, p: 55, ic: '📚', hana: 'Tutte e 34 le carte! Il mazzo completo di ASD è ufficialmente tuo.' },
+  { id: 'leg', n: 'Leggenda trovata', d: 'Trova una carta leggendaria.', cat: 'carte', tier: 'argento', stars: 2, xp: 60, p: 25, ic: '✨', hana: 'Una leggendaria! Brilla quasi quanto i tuoi appunti.' },
+  { id: 'quiz50', n: "Memoria d'acciaio", d: 'Rispondi a 50 carte nel ripasso.', cat: 'carte', tier: 'argento', stars: 2, xp: 60, p: 25, ic: '🧠', hana: 'Cinquanta risposte a memoria: così i concetti non scappano più.' },
+  { id: 'alltop', n: 'Panoramica completa', d: 'Almeno 1 stella su ogni argomento.', cat: 'carte', tier: 'argento', stars: 2, xp: 70, p: 25, ic: '🗺', hana: 'Hai toccato tutto il programma: zero zone buie davanti all’esame.' },
+  { id: 'boss', n: 'Boss sconfitto', d: 'Porta a 3 stelle tutti gli argomenti di un gruppo.', cat: 'carte', tier: 'argento', stars: 2, xp: 70, p: 25, ic: '👑', hana: 'Il primo boss è caduto! Se lo sai spiegare a voce, è tuo per sempre.' },
+  { id: 'boss_all', n: 'Cacciatore di Boss', d: 'Sconfiggi tutti e 5 i boss del corso.', cat: 'carte', tier: 'oro', stars: 3, xp: 180, p: 60, ic: '⚔', hana: 'Tutti e cinque i boss a terra! Sei ufficialmente pront[o|a] a sfidare qualsiasi commissione.' },
+
+  /* Rifugio & Benessere */
+  { id: 'worry', n: 'Penna coraggiosa', d: 'Completa uno Svuota-preoccupazioni.', cat: 'rifugio', tier: 'bronzo', stars: 1, xp: 25, p: 10, ic: '✍', hana: 'Mettere le paure sul foglio richiede coraggio. Adesso la testa è più leggera.' },
+  { id: 'woop', n: 'Piano di ferro', d: 'Completa un piano WOOP.', cat: 'rifugio', tier: 'bronzo', stars: 1, xp: 25, p: 10, ic: '🧭', hana: 'Hai guardato l’ostacolo in faccia prima che arrivasse: mossa da stratega.' },
+  { id: 'tools5', n: 'Mente serena', d: 'Usa 5 strumenti diversi del Rifugio.', cat: 'rifugio', tier: 'argento', stars: 2, xp: 60, p: 20, ic: '☂', hana: 'Prenderti cura di come ti senti vale quanto studiare i grafi.' },
+  { id: 'back', n: 'Rinascita', d: 'Torna a studiare dopo una pausa.', cat: 'rifugio', tier: 'bronzo', stars: 1, xp: 30, p: 12, ic: '🌱', hana: 'Tornare dopo uno stop è molto più difficile che non fermarsi mai. Sono fiera di te.' },
+
+  /* Hana & Posta */
+  { id: 'date1', n: 'Prima uscita', d: 'Completa il tuo primo appuntamento con Hana.', cat: 'hana', tier: 'hana', stars: 1, xp: 30, p: 12, bond: 10, ic: '🍵', hana: 'È stato bellissimo staccare un po’ insieme. Lo rifacciamo presto, vero?' },
+  { id: 'mail5', n: 'Corrispondenza', d: 'Rispondi a 5 lettere o cartoline di Hana.', cat: 'hana', tier: 'hana', stars: 2, xp: 50, p: 20, bond: 15, ic: '💌', hana: 'Rileggo sempre le tue risposte prima di dormire... non dirlo in giro.' },
+  { id: 'mail10', n: 'Cassetto dei ricordi', d: 'Raccogli 10 tra lettere, cartoline e bigliettini.', cat: 'hana', tier: 'hana', stars: 2, xp: 55, p: 20, bond: 15, ic: '📮', hana: 'Dieci pezzi della nostra storia conservati uno accanto all’altro.' },
+  { id: 'surprises_all', n: 'Caccia ai bigliettini', d: 'Trova tutti e 6 i bigliettini a sorpresa di Hana.', cat: 'hana', tier: 'hana', stars: 3, xp: 90, p: 35, bond: 20, ic: '🌸', hana: 'Li hai trovati proprio tutti... compreso quello che avevo provato a cancellare!' },
+  { id: 'story_end', n: 'Fine della prima storia', d: 'Raggiungi l’epilogo della storia con Hana.', cat: 'hana', tier: 'hana', stars: 3, xp: 100, p: 40, bond: 25, ic: '♥', hana: 'Grazie per ogni singolo giorno di questo mese insieme, {nick}.' },
+  { id: 'gift3', n: 'Cuore generoso', d: 'Fai 3 regali a Hana nel negozio.', cat: 'hana', tier: 'hana', stars: 2, xp: 45, p: 15, bond: 15, ic: '🎁', secret: true, hana: 'Mi vizi troppo... e mi piace da morire.' }
 ];
 
 /* Dialoghi. Formato "espressione|testo". [o|a] si adatta alla forma scelta; {name} è il nome. */

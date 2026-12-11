@@ -105,6 +105,8 @@ assert(A && A.CARDS && A.STORY && A.Rel && A.Letters && A.ui, 'Namespace AQ comp
 assert(A.LETTERS.length === 22, `Attese 22 lettere/cartoline/bigliettini, trovate ${A.LETTERS.length}`);
 assert(A.STORY.length === 14, `Attese 14 scene della storia, trovate ${A.STORY.length}`);
 assert(A.DATES.length === 15, `Attesi 15 appuntamenti interattivi, trovati ${A.DATES.length}`);
+assert(A.ACH.length === 29, `Attesi 29 traguardi, trovati ${A.ACH.length}`);
+assert(A.ACH.filter(a => a.secret).length === 3, 'Attesi 3 traguardi segreti');
 
 const validScenes = new Set(Object.keys(A.SCENE_SVG));
 const validOutfits = new Set(A.OUTFITS.map(o => o.id));
@@ -163,6 +165,7 @@ const oldSave = {
   v: 1, name: 'Sara', gender: 'f', onboarded: true,
   xp: 500, petals: 100, bond: 450,
   claimed: { boss_fond: '2026-12-15' },
+  ach: { first: '2026-12-11' },
   days: { '2026-12-12': { min: 180, mood: 'ansia' } },
   streak: { count: 7, best: 7, last: '2026-12-24', freezes: 1 },
   wins: [{ d: '2026-12-20', t: 'Capito Dijkstra a memoria' }],
@@ -174,6 +177,7 @@ sandbox.localStorage.setItem(A.KEY, JSON.stringify(oldSave));
 A.offset = A.diffDays(A.dkey(new Date()), '2026-12-25');
 A.S = A.load();
 assert(A.S.letters && typeof A.S.letters.unlocked === 'object', 'Migrazione salvataggio legacy letters: {}');
+assert(!!A.S.achClaimed.first, 'Migrazione salvataggio legacy segna ach esistenti come già riscattati');
 const newly = A.Letters.sync(true);
 assert(newly.length === 8, `Migrazione: attese 8 lettere sbloccate, trovate ${newly.length}`);
 assert(A.Letters.unreadCount() === 8, `Attese 8 lettere non lette, trovate ${A.Letters.unreadCount()}`);
@@ -319,22 +323,52 @@ const checkText = (txt, label, gender) => {
   Object.entries(A.LINES).forEach(([k, v]) => {
     if (Array.isArray(v)) v.forEach(s => { checkExpr(s, `LINES.${k}`); checkText(A.T(s), `LINES.${k}`, g); });
   });
+  A.ACH.forEach(a => {
+    checkText(A.T(a.n), `ach:${a.id}:n`, g);
+    checkText(A.T(a.d), `ach:${a.id}:d`, g);
+    if (a.hana) checkText(A.T(a.hana), `ach:${a.id}:hana`, g);
+  });
 });
 
-/* ---------- 9. Rendering viste UI, sessione Moodle e helpers relazione ---------- */
-['#oggi', '#mappa', '#argomenti', '#carte', '#hana', '#rifugio', '#opzioni'].forEach(h => {
+/* ---------- 9. Rendering viste UI (incluso Bento Hub Hana), riscatto traguardi e helpers ---------- */
+['#oggi', '#mappa', '#argomenti', '#carte', '#hana', '#posta', '#stile', '#guardaroba', '#traguardi', '#rifugio', '#opzioni'].forEach(h => {
   sandbox.location.hash = h;
   A.ui.render();
   assert(getEl('view').innerHTML.length > 100, `Vista ${h} renderizzata`);
 });
-sandbox.location.hash = '#hana';
+sandbox.location.hash = '#relazione';
 A.ui.render();
-const hanaHtml = getEl('view').innerHTML;
-assert(hanaHtml.includes('Posta di Hana') && hanaHtml.includes('Prossime da sbloccare'), 'Vista Hana mostra Posta e indizi');
-assert(!getEl('mailBadge').hidden, 'Badge non lette visibile');
+const relHtml = getEl('view').innerHTML;
+assert(relHtml.includes('hana-hub') && !relHtml.includes('<h2>Hana</h2>'), 'Bento Hub presente e titolo superfluo "Hana" rimosso');
+assert(relHtml.includes('shop-card') && relHtml.includes('rel-timeline') && relHtml.includes('Diario dei ricordi'), 'Relazione include timeline orizzontale, Negozio e Diario');
+sandbox.location.hash = '#stile';
+A.ui.render();
+const stileHtml = getEl('view').innerHTML;
+assert(stileHtml.includes('Vestiti di Hana') && stileHtml.includes('Scenari') && !stileHtml.includes('shop-card'), 'Stile contiene solo Vestiti e Scenari (Negozio spostato in Relazione)');
+sandbox.location.hash = '#posta';
+A.ui.render();
+const postaHtml = getEl('view').innerHTML;
+assert(postaHtml.includes('Posta di Hana') && postaHtml.includes('Prossime da sbloccare'), 'Sotto-vista Posta mostra Posta di Hana e indizi');
+assert(!getEl('mailBadge').hidden, 'Badge notifiche visibile su Hana');
+
+/* Test riscatto traguardi (singolo, doppio blocco, riscatta tutti e stelline) */
+const preUnclaimed = A.achUnclaimedCount();
+assert(preUnclaimed >= 2, `Attesi almeno 2 traguardi pronti da riscattare (mail5, mail10), trovati ${preUnclaimed}`);
+sandbox.location.hash = '#traguardi';
+A.ui.render();
+const tragHtml = getEl('view').innerHTML;
+assert(tragHtml.includes('stelline conquistate') && tragHtml.includes('Riscatta premio') && tragHtml.includes('Traguardo segreto'), 'Sotto-vista Traguardi mostra stelline, riscatto e segreti');
+const xpBeforeClaim = A.S.xp, bondBeforeClaim = A.S.bond;
+const claimedMail5 = A.claimAch('mail5');
+assert(!!claimedMail5 && A.S.xp === xpBeforeClaim + claimedMail5.xp && A.S.bond === bondBeforeClaim + claimedMail5.bond, 'claimAch assegna XP e affinità corretti');
+assert(A.claimAch('mail5') === null, 'Doppio riscatto dello stesso traguardo bloccato');
+const restClaimed = A.claimAllAch();
+assert(restClaimed.length === preUnclaimed - 1 && A.achUnclaimedCount() === 0, 'claimAllAch riscatta tutti i traguardi rimanenti');
+const stInfo = A.achStars();
+assert(stInfo.got > 0 && stInfo.max > stInfo.got, `Stelline conquistate valide (${stInfo.got}/${stInfo.max})`);
 
 A.finishSession(150, { mode: 'exam', topic: 'Grafi' });
-assert(A.S.stats.moodle >= 1 && A.Letters.isUnlocked('s_moodle'), 'Simulazione Moodle sblocca s_moodle');
+assert(A.S.stats.moodle >= 1 && A.Letters.isUnlocked('s_moodle') && !!A.S.ach.moodle1, 'Simulazione Moodle sblocca s_moodle e traguardo moodle1');
 assert(A.Rel.greetLine(9).length > 5 && A.Rel.poke().length >= 1, 'Rel.greetLine e Rel.poke operativi');
 
 console.log(`ASD Quest verify: ${pass} passed, ${fail} failed`);

@@ -52,7 +52,7 @@
         A.Dlg.vars.level = e.level; A.Dlg.vars.title = e.title;
         lines.push(A.pick(A.LINES.levelup));
       } else if (e.type === 'ach') {
-        toast(`<b>Obiettivo sbloccato</b><span>${esc(e.a ? e.a.n : '')}</span>`, 'gold');
+        toast(`<b>★ Traguardo raggiunto!</b><span>${esc(e.a ? e.a.n : '')} · Riscatta in Hana → Traguardi</span>`, 'gold');
       } else if (e.type === 'allquests') {
         lines.push(A.pick(A.LINES.quests_done));
       } else if (e.type === 'bond') {
@@ -101,7 +101,7 @@
     const goal = s.settings.exam || A.PLAN_END, n = A.diffDays(A.today(), goal);
     $('#cdN').textContent = n >= 0 ? n : '—';
     $('#cdL').textContent = n < 0 ? 'piano concluso' : s.settings.exam ? (n === 1 ? 'giorno all’esame' : 'giorni all’esame') : (n === 1 ? 'giorno a fine piano' : 'giorni a fine piano');
-    const unread = A.Letters ? A.Letters.unreadCount() : 0;
+    const unread = (A.Letters ? A.Letters.unreadCount() : 0) + (A.achUnclaimedCount ? A.achUnclaimedCount() : 0);
     const mb = $('#mailBadge');
     if (mb) { mb.textContent = unread > 9 ? '9+' : String(unread); mb.hidden = unread === 0; }
   };
@@ -490,37 +490,196 @@
     </article>`;
   };
 
-  const vHana = () => {
+  let hanaSub = 'relazione';
+  let achFilter = 'all';
+  const justClaimed = new Set();
+
+  const vTraguardi = () => {
+    const s = S(), stars = A.achStars(), unclaimed = A.achUnclaimedCount();
+    const unlockedCount = A.ACH.filter(a => !!s.ach[a.id]).length;
+    const tiers = ['bronzo', 'argento', 'oro', 'hana'];
+    const near = A.ACH
+      .filter(a => !s.ach[a.id] && !a.secret)
+      .map(a => ({ a, p: A.achProgress(a) }))
+      .filter(x => x.p.pct > 0 && x.p.pct < 100)
+      .sort((x, y) => y.p.pct - x.p.pct)
+      .slice(0, 2);
+
+    const list = A.ACH.filter(a => {
+      if (achFilter === 'ready') return !!s.ach[a.id] && !s.achClaimed[a.id];
+      if (achFilter === 'all') return true;
+      return a.cat === achFilter;
+    }).sort((a, b) => {
+      const rank = x => {
+        const done = !!s.ach[x.id], cl = !!s.achClaimed[x.id];
+        if (done && !cl) return 0;
+        if (justClaimed.has(x.id)) return 1;
+        if (!done && !x.secret) return 2;
+        if (done && cl) return 3;
+        return 4;
+      };
+      const ra = rank(a), rb = rank(b);
+      if (ra !== rb) return ra - rb;
+      if (ra === 2) return A.achProgress(b).pct - A.achProgress(a).pct;
+      return 0;
+    });
+
+    const starRow = (n, lit, animate) => `<span class="ach-stars ${lit ? 'lit' : ''} ${animate ? 'pop' : ''}" aria-label="${n} ${n === 1 ? 'stella' : 'stelle'}">${Array.from({ length: n }, (_, i) => `<i style="--si:${i}">★</i>`).join('')}</span>`;
+    const rewardPill = a => `+${a.xp} XP · +${a.p} 🌸${a.bond ? ` · +${a.bond} ♥` : ''}`;
+
+    const cardHtml = (a, idx) => {
+      const done = !!s.ach[a.id], cl = !!s.achClaimed[a.id], ready = done && !cl;
+      const hidden = a.secret && !done, popped = justClaimed.has(a.id);
+      const prog = A.achProgress(a);
+      const tm = A.ACH_TIERS[a.tier] || A.ACH_TIERS.bronzo;
+      const stateCls = ready ? 'ready' : cl ? 'claimed' : hidden ? 'locked secret' : 'locked';
+      return `<article class="ach-card tier-${a.tier} ${stateCls} ${popped ? 'just-claimed' : ''}" style="--i:${idx}">
+        <div class="ach-ic" aria-hidden="true"><span>${hidden ? '✦' : a.ic}</span>${popped ? '<div class="ach-sparks"><i></i><i></i><i></i><i></i><i></i><i></i></div>' : ''}</div>
+        <div class="ach-body">
+          <div class="ach-top">
+            <div class="ach-meta"><span class="ach-tier">${esc(tm.n)}</span>${starRow(a.stars || 1, done, popped)}</div>
+            <span class="ach-rew">${rewardPill(a)}</span>
+          </div>
+          <h4>${hidden ? 'Traguardo segreto' : esc(a.n)}</h4>
+          <p class="small">${hidden ? '??? · Scoprilo continuando a studiare o a parlare con Hana.' : esc(a.d)}</p>
+          <div class="ach-foot">
+            ${ready
+              ? `<button class="btn gold wide claim-btn" data-act="claimach" data-arg="${a.id}">Riscatta premio</button>`
+              : cl
+              ? `<div class="ach-done"><b>✓ Riscattato il ${A.fmtD(s.ach[a.id])}</b>${a.hana ? `<small>Hana: «${T(a.hana)}»</small>` : ''}</div>`
+              : hidden
+              ? `<span class="small">Segreto</span>`
+              : `<div class="bar">${meter(prog.cur, prog.max, 'ach-bar')}<b>${prog.cur}/${prog.max}${prog.unit ? ' ' + prog.unit : ''}</b></div>`
+            }
+          </div>
+        </div>
+      </article>`;
+    };
+
+    const cats = [['all', 'Tutti']];
+    if (unclaimed > 0) cats.push(['ready', `Da riscattare (${unclaimed})`]);
+    cats.push(['studio', 'Studio'], ['carte', 'Carte & Boss'], ['rifugio', 'Rifugio'], ['hana', 'Hana']);
+
+    return `<div class="stack">
+      <article class="card ach-hero">
+        <div class="ach-hero-top">
+          <div class="ach-star-badge"><span class="big-star" aria-hidden="true">★</span><div><b class="num">${stars.got}<span>/${stars.max}</span></b><small>stelline conquistate · ${unlockedCount}/${A.ACH.length} traguardi</small></div></div>
+          ${unclaimed >= 2 ? `<button class="btn gold claim-btn" data-act="claimallach">Riscatta tutti (${unclaimed})</button>` : unclaimed === 1 ? '<span class="pill gold-pill">1 premio pronto da riscattare!</span>' : ''}
+        </div>
+        ${meter(stars.got, stars.max, 'thick goldbar')}
+        <div class="tier-pills">${tiers.map(t => {
+          const tot = A.ACH.filter(a => a.tier === t).length;
+          const got = A.ACH.filter(a => a.tier === t && s.ach[a.id]).length;
+          return `<span class="tpill tier-${t}"><i></i><b>${A.ACH_TIERS[t].n}</b><small class="num">${got}/${tot}</small></span>`;
+        }).join('')}</div>
+        ${achFilter === 'all' && near.length ? `<div class="ach-near"><span class="kicker">Vicini al traguardo</span><div class="near-grid">${near.map(({ a, p }) => `<div class="near-item"><span class="near-ic">${a.ic}</span><div class="near-txt"><div class="li-top"><span>${esc(a.n)}</span><b class="num">${p.cur}/${p.max}${p.unit ? ' ' + p.unit : ''}</b></div>${meter(p.cur, p.max)}</div></div>`).join('')}</div></div>` : ''}
+      </article>
+      <div class="chips" role="group" aria-label="Filtra traguardi">
+        ${cats.map(([k, lbl]) => `<button class="chip ${achFilter === k ? 'on' : ''}" data-act="afilter" data-arg="${k}">${lbl}</button>`).join('')}
+      </div>
+      <div class="ach-grid">${list.length ? list.map(cardHtml).join('') : '<p class="small">Nessun traguardo in questa categoria.</p>'}</div>
+    </div>`;
+  };
+
+  const GIFT_ICONS = { matcha: '🍵', mochi: '🍓', quaderno: '📓' };
+  const BG_NAMES = { aula: 'Aula', biblio: 'Biblioteca', camera: 'Camera', tempio: 'Tempio', sakura: 'Parco' };
+  const STAGE_SHORT = ['Conos.', 'Comp.', 'Amica', 'Confid.', '+ di più'];
+
+  const vHana = sub => {
+    if (sub) hanaSub = sub === 'guardaroba' ? 'stile' : sub;
     const s = S(), r = s.rel, tier = A.bondTier(), next = A.BOND[tier + 1], couple = r.ended === 'couple', k = A.today();
     const nearExam = !r.examDone && !A.examPassed() && A.diffDays(k, A.examDay()) <= 2;
     const diary = A.Rel.diary(), canDate = A.Rel.canDate();
-    return `<section>${vhead('Hana')}
-      <div class="grid">
-        <article class="card"><div class="ch"><h3>Relazione</h3><span class="pill">${esc(A.Rel.stageName())}</span></div>
+    const unreadMail = A.Letters ? A.Letters.unreadCount() : 0;
+    const unlockedMail = A.Letters ? A.Letters.unlockedList().length : 0;
+    const unclaimedAch = A.achUnclaimedCount ? A.achUnclaimedCount() : 0;
+    const unlockedAch = A.ACH.filter(a => !!s.ach[a.id]).length;
+    const stars = A.achStars ? A.achStars() : { got: 0, max: 0 };
+    const curOutfit = (A.OUTFITS.find(o => o.id === s.outfit) || A.OUTFITS[0]).n;
+    const curScene = (A.SCENES.find(c => c.id === s.bg) || A.SCENES[0]).n;
+
+    const hubTiles = [
+      { k: 'relazione', ic: '♥', t: 'Relazione', val: `${A.Rel.stageName()} · ${s.bond} pt`, sub: canDate ? 'Appuntamento pronto!' : 'Negozio & Diario', badge: canDate ? '●' : '', bcls: 'teal' },
+      { k: 'posta', ic: '✉', t: 'Posta', val: `${unlockedMail}/${A.LETTERS.length} ricevute`, sub: unreadMail ? `${unreadMail} ${unreadMail === 1 ? 'nuova' : 'nuove'}` : 'Tutto letto', badge: unreadMail ? String(unreadMail) : '', bcls: 'pink' },
+      { k: 'stile', ic: '👗', t: 'Stile', val: curOutfit, sub: curScene, badge: '', bcls: '' },
+      { k: 'traguardi', ic: '★', t: 'Traguardi', val: `${stars.got}/${stars.max} ★`, sub: unclaimedAch ? `${unclaimedAch} ${unclaimedAch === 1 ? 'premio pronto' : 'premi pronti'}` : `${unlockedAch}/${A.ACH.length} sbloccati`, badge: unclaimedAch ? String(unclaimedAch) : '', bcls: 'gold' }
+    ];
+    const hub = `<nav class="hana-hub" aria-label="Sezioni Hana">${hubTiles.map(x => `
+      <button type="button" class="hub-tile ${hanaSub === x.k ? 'on' : ''}" data-act="hsub" data-arg="${x.k}" aria-current="${hanaSub === x.k ? 'page' : 'false'}">
+        <div class="hub-top"><span class="hub-ic" aria-hidden="true">${x.ic}</span>${x.badge ? `<b class="sbadge ${x.bcls}">${x.badge}</b>` : ''}</div>
+        <strong class="hub-t">${x.t}</strong>
+        <span class="hub-val">${esc(x.val)}</span>
+        <small class="hub-sub">${esc(x.sub)}</small>
+      </button>`).join('')}</nav>`;
+
+    let body = '';
+    if (hanaSub === 'posta') {
+      body = `<div class="hana-pane grid">${vMailCard()}</div>`;
+    } else if (hanaSub === 'stile') {
+      body = `<div class="hana-pane stack">
+        <article class="card">
+          <div class="ch"><div><p class="kicker">Personalizzazione</p><h3>Vestiti di Hana</h3></div><span class="pill">${esc(curOutfit)}</span></div>
+          <div class="thumbs">${A.OUTFITS.map(o => { const open = A.outfitOpen(o); return `<button class="thumb ${s.outfit === o.id ? 'on' : ''}" data-act="outfit" data-arg="${o.id}" ${open ? '' : 'disabled'}><span class="pic" data-outfit="${o.id}"></span><b>${esc(o.n)}</b><small>${open ? (s.outfit === o.id ? 'Indossato' : 'Disponibile') : o.event ? `«${esc(A.BOND[o.tier].n)}» o 31 dic – 6 gen` : o.after ? `«${esc(A.BOND[o.tier].n)}» o dopo il 12 gen` : `Tappa «${esc(A.BOND[o.tier].n)}»`}</small></button>`; }).join('')}</div>
+        </article>
+        <article class="card">
+          <div class="ch"><div><p class="kicker">Atmosfera</p><h3>Scenari</h3></div><span class="pill">${esc(curScene)}</span></div>
+          <div class="thumbs">${A.SCENES.map(c => { const open = A.sceneOpen(c); return `<button class="thumb scene-t ${s.bg === c.id ? 'on' : ''}" data-act="bg" data-arg="${c.id}" ${!open && s.petals < c.cost ? 'disabled' : ''}><span class="pic"><svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${A.SCENE_SVG[c.id] ? A.SCENE_SVG[c.id]() : ''}</svg></span><b>${esc(c.n)}</b><small>${open ? (s.bg === c.id ? 'In uso' : 'Disponibile') : `${c.cost} petali${c.event ? ' · gratis 31 dic – 6 gen' : ''}`}</small></button>`; }).join('')}</div>
+        </article>
+      </div>`;
+    } else if (hanaSub === 'traguardi') {
+      body = `<div class="hana-pane">${vTraguardi()}</div>`;
+    } else {
+      const toneLbl = r.ended === 'couple' ? 'Insieme ♥' : r.ended === 'friend' ? 'Amicizia vera' : tier >= 2 ? (A.Rel.tone() === 'c' ? 'Tono: Complice' : 'Tono: Tenero') : `${s.bond} punti`;
+      const timeline = `<ol class="rel-timeline" aria-label="Tappe della relazione">
+        ${A.BOND.map((b, i) => {
+          const done = couple || i < tier, cur = !couple && i === tier;
+          const tip = `${b.n}${i <= tier ? ' (raggiunta)' : ` · ${b.at} punti${b.from ? ' dal ' + A.fmtD(b.from) : ''}`}`;
+          return `<li class="${cur ? 'on' : done ? 'done' : ''}" title="${esc(tip)}"><i>${done ? '✓' : i + 1}</i><span>${STAGE_SHORT[i]}</span></li>`;
+        }).join('')}
+        <li class="${couple ? 'on' : r.ended === 'friend' ? 'done' : ''}" title="${couple ? 'Insieme (raggiunta)' : r.ended === 'friend' ? 'Amicizia profonda' : 'Insieme · dopo l’esame'}"><i>♥</i><span>${couple ? 'Insieme' : r.ended === 'friend' ? 'Amici' : 'Esame'}</span></li>
+      </ol>`;
+      const nextHint = next
+        ? `Mancano <b>${Math.max(0, next.at - s.bond)} punti</b> per «${esc(next.n)}»${next.from && k < next.from ? ` (non prima del ${A.fmtD(next.from)})` : ''}.`
+        : couple ? 'Siete insieme: gli appuntamenti di coppia e le lettere speciali sono sbloccati.' : 'Hai raggiunto l’ultima tappa prima dell’esame.';
+
+      body = `<div class="hana-pane grid">
+        <article class="card rel-card">
+          <div class="ch"><div><p class="kicker">Legame con Hana</p><h3>${esc(A.Rel.stageName())}</h3></div><span class="pill">${esc(toneLbl)}</span></div>
+          ${timeline}
           ${meter(next ? s.bond - A.BOND[tier].at : 1, next ? next.at - A.BOND[tier].at : 1, 'pinkbar thick')}
-          <p class="small">${next ? `${s.bond} punti · «${esc(next.n)}» a ${next.at}${next.from && k < next.from ? `, non prima del ${A.fmtD(next.from)}` : ''}` : `${s.bond} punti`}. Crescono con lo studio, i check-in, le domande di Hana, gli appuntamenti e le risposte alle lettere.</p>
-          <ol class="stages">${A.BOND.map((b, i) => `<li class="${i === tier && !couple ? 'on' : i < tier ? 'got' : ''}"><span>${esc(b.n)}</span><small>${i <= tier ? 'raggiunta' : `${b.at} punti${b.from ? ' · dal ' + A.fmtD(b.from) : ''}`}</small></li>`).join('')}<li class="${couple ? 'on' : ''}"><span>Insieme</span><small>${couple ? 'raggiunta' : r.ended === 'friend' ? 'amicizia profonda' : 'dopo l’esame'}</small></li></ol>
-          <button class="btn ${canDate ? '' : 'ghost'}" data-act="date">${r.dateDay === k ? 'Appuntamento di oggi fatto' : couple ? 'Appuntamento con Hana' : 'Esci con Hana'}</button>
-          ${canDate || r.dateDay === k ? '' : '<p class="small">Si esce dopo aver raggiunto l’obiettivo di oggi.</p>'}
-          ${A.Rel.canConfess() || nearExam ? `<div class="row">${A.Rel.canConfess() ? '<button class="btn soft" data-act="confess">Dirle cosa provi</button>' : ''}${nearExam ? '<button class="btn ghost" data-act="examdone">Ho fatto l’esame</button>' : ''}</div>` : ''}
+          <p class="small">${nextHint}</p>
+          <div class="rel-acts">
+            <button class="btn ${canDate ? '' : 'ghost'} wide" data-act="date">${r.dateDay === k ? 'Appuntamento di oggi fatto' : couple ? '♥ Appuntamento con Hana' : '♥ Esci con Hana'}</button>
+            ${A.Rel.canConfess() || nearExam ? `<div class="row">${A.Rel.canConfess() ? '<button class="btn soft" data-act="confess">Dirle cosa provi</button>' : ''}${nearExam ? '<button class="btn ghost" data-act="examdone">Ho fatto l’esame</button>' : ''}</div>` : ''}
+            ${canDate || r.dateDay === k ? '' : '<p class="small">Si esce dopo aver raggiunto l’obiettivo di oggi.</p>'}
+          </div>
         </article>
-        <article class="card"><div class="ch"><h3>Negozio</h3><span class="val">${s.petals} petali</span></div>
-          <ul class="rows">${A.GIFTS.map(g => `<li><span>${esc(g.n)}<small>+${g.bond} affinità</small></span><button class="btn sm soft" data-act="gift" data-arg="${g.id}" ${s.petals < g.cost ? 'disabled' : ''}>${g.cost} petali</button></li>`).join('')}
-          <li><span>Protezione della serie<small>copre un giorno saltato · max 2</small></span><button class="btn sm soft" data-act="buyfreeze" ${s.petals < 50 || s.streak.freezes >= 2 ? 'disabled' : ''}>50 petali</button></li></ul>
-          <p class="small">Fare un regalo a Hana ogni tanto sblocca anche un bigliettino a sorpresa nella posta.</p>
+
+        <article class="card shop-card">
+          <div class="ch"><div><p class="kicker">Regali & Protezioni</p><h3>Negozio</h3></div><span class="pill">🌸 ${s.petals} petali</span></div>
+          <div class="gift-grid">${A.GIFTS.map(g => `
+            <button class="gift-tile" data-act="gift" data-arg="${g.id}" ${s.petals < g.cost ? 'disabled' : ''}>
+              <span class="gift-ic" aria-hidden="true">${GIFT_ICONS[g.id] || '🎁'}</span>
+              <b>${esc(g.n)}</b>
+              <span class="gift-eff">+${g.bond} ♥</span>
+              <span class="gift-cost">${g.cost} 🌸</span>
+            </button>`).join('')}</div>
+          <div class="freeze-row">
+            <div><b>🛡 Protezione serie</b><small>Copre 1 giorno saltato · ne hai ${s.streak.freezes}/2</small></div>
+            <button class="btn sm soft" data-act="buyfreeze" ${s.petals < 50 || s.streak.freezes >= 2 ? 'disabled' : ''}>50 🌸</button>
+          </div>
+          <p class="small">Regalare qualcosa a Hana fa salire l’affinità e ogni tanto lascia un bigliettino a sorpresa nella Posta.</p>
         </article>
-        ${vMailCard()}
-        <article class="card full"><div class="ch"><h3>Diario</h3><span class="val">${diary.length}</span></div>
-          ${diary.length ? `<ul class="rows diary-grid">${diary.map(sc => `<li><span>${esc(sc.t)}<small>${A.fmtD(r.seen[sc.id])}</small></span><button class="btn sm ghost" data-act="replay" data-arg="${sc.id}">Rileggi</button></li>`).join('')}</ul>` : '<p class="small">Le scene che vivrete insieme finiranno qui, da rileggere quando vuoi.</p>'}
+
+        <article class="card full diary-card">
+          <div class="ch"><div><p class="kicker">Scene vissute</p><h3>Diario dei ricordi</h3></div><span class="val">${diary.length} ${diary.length === 1 ? 'scena' : 'scene'}</span></div>
+          ${diary.length
+            ? `<div class="diary-tiles">${diary.map(sc => `<div class="diary-tile"><div><b>${esc(sc.t)}</b><small>${A.fmtD(r.seen[sc.id])}${sc.bg && BG_NAMES[sc.bg] ? ' · ' + BG_NAMES[sc.bg] : ''}</small></div><button class="btn sm ghost" data-act="replay" data-arg="${sc.id}">Rileggi</button></div>`).join('')}</div>`
+            : '<p class="small">Le scene che vivrete insieme finiranno qui, pronte da rileggere quando vuoi.</p>'}
         </article>
-      </div>
-      <h3 class="sub">Vestiti</h3>
-      <div class="thumbs">${A.OUTFITS.map(o => { const open = A.outfitOpen(o); return `<button class="thumb ${s.outfit === o.id ? 'on' : ''}" data-act="outfit" data-arg="${o.id}" ${open ? '' : 'disabled'}><span class="pic" data-outfit="${o.id}"></span><b>${esc(o.n)}</b><small>${open ? (s.outfit === o.id ? 'Indossato' : 'Disponibile') : o.event ? `«${esc(A.BOND[o.tier].n)}» o 31 dic – 6 gen` : o.after ? `«${esc(A.BOND[o.tier].n)}» o dopo il 12 gen` : `Tappa «${esc(A.BOND[o.tier].n)}»`}</small></button>`; }).join('')}</div>
-      <h3 class="sub">Scenari</h3>
-      <div class="thumbs">${A.SCENES.map(c => { const open = A.sceneOpen(c); return `<button class="thumb scene-t ${s.bg === c.id ? 'on' : ''}" data-act="bg" data-arg="${c.id}" ${!open && s.petals < c.cost ? 'disabled' : ''}><span class="pic"><svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${A.SCENE_SVG[c.id] ? A.SCENE_SVG[c.id]() : ''}</svg></span><b>${esc(c.n)}</b><small>${open ? (s.bg === c.id ? 'In uso' : 'Disponibile') : `${c.cost} petali${c.event ? ' · gratis 31 dic – 6 gen' : ''}`}</small></button>`; }).join('')}</div>
-      <h3 class="sub">Traguardi · ${Object.keys(s.ach).length}/${A.ACH.length}</h3>
-      <div class="achs">${A.ACH.map(a => `<div class="ach ${s.ach[a.id] ? 'on' : ''}"><b>${esc(a.n)}</b><small>${esc(a.d)}</small></div>`).join('')}</div>
-    </section>`;
+      </div>`;
+    }
+    return `<section>${hub}${body}</section>`;
   };
   /* miniature dei vestiti: Hana inquadrata dal busto in su, sorridente */
   const drawThumbs = () => document.querySelectorAll('.pic[data-outfit]').forEach(el => {
@@ -569,8 +728,17 @@
       </article></section>`;
   };
 
-  const VIEWS = { oggi: vOggi, percorso: () => vPercorso(), mappa: () => vPercorso('piano'), argomenti: () => vPercorso('argomenti'), carte: vCarte, rifugio: vRifugio, hana: vHana, opzioni: vOpzioni };
-  const TAB = { oggi: 'oggi', percorso: 'percorso', mappa: 'percorso', argomenti: 'percorso', carte: 'carte', rifugio: 'rifugio', hana: 'hana' };
+  const VIEWS = {
+    oggi: vOggi, percorso: () => vPercorso(), mappa: () => vPercorso('piano'), argomenti: () => vPercorso('argomenti'),
+    carte: vCarte, rifugio: vRifugio,
+    hana: () => vHana(), relazione: () => vHana('relazione'), posta: () => vHana('posta'), stile: () => vHana('stile'), guardaroba: () => vHana('stile'), traguardi: () => vHana('traguardi'),
+    opzioni: vOpzioni
+  };
+  const TAB = {
+    oggi: 'oggi', percorso: 'percorso', mappa: 'percorso', argomenti: 'percorso',
+    carte: 'carte', rifugio: 'rifugio',
+    hana: 'hana', relazione: 'hana', posta: 'hana', stile: 'hana', guardaroba: 'hana', traguardi: 'hana'
+  };
   let cur = 'oggi';
   const render = () => {
     let h = location.hash.slice(1);
@@ -582,7 +750,7 @@
     $('#view').innerHTML = VIEWS[h]();
     if (keep && $('#topicSel')) $('#topicSel').value = keep;
     topicLabel();
-    if (h === 'hana') drawThumbs();
+    if (TAB[h] === 'hana' && hanaSub === 'stile') drawThumbs();
     hud();
   };
   const topicLabel = () => { const sel = $('#topicSel'), l = $('#topicLbl'); if (sel && l) l.textContent = sel.value || 'nessuno'; };
@@ -804,6 +972,25 @@
     dur: m => { S().settings.focus = +m; A.save(); setupOpen = true; render(); },
     cfilter: k => { cardFilter = k; render(); },
     mfilter: k => { mailFilter = k; render(); },
+    hsub: k => { hanaSub = k; render(); },
+    afilter: k => { achFilter = k; render(); },
+    claimach: id => {
+      const a = A.claimAch(id); if (!a) return;
+      justClaimed.add(id);
+      setTimeout(() => { justClaimed.delete(id); }, 1300);
+      sfx('level'); burst();
+      const expr = a.tier === 'hana' ? 'love' : 'proud';
+      say([`${expr}|${a.hana || `Traguardo «${a.n}» riscattato! Grande, {nick}!`}`].concat(flush()));
+      render();
+    },
+    claimallach: () => {
+      const list = A.claimAllAch(); if (!list.length) return;
+      list.forEach(a => justClaimed.add(a.id));
+      setTimeout(() => { list.forEach(a => justClaimed.delete(a.id)); }, 1300);
+      sfx('level'); burst();
+      say([`proud|Hai riscattato ${list.length} traguardi in un colpo solo! Sono fierissima di te, {nick}.`].concat(flush()));
+      render();
+    },
     exam: m => startSession(+m, 'exam'),
     date: () => { toStage(); if (!A.Rel.date(() => say('happy|Grazie per oggi. Torniamo ai libri, quando vuoi.', { choices: startChoices() }))) say('normal|Prima raggiungiamo l’obiettivo di oggi, poi usciamo. Promesso.'); },
     confess: () => { toStage(); A.Rel.confess(() => render()); },

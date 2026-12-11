@@ -19,23 +19,28 @@ window.AQ = window.AQ || {};
     v: 1, created: A.today(), name: '', gender: 'n', onboarded: false,
     xp: 30, petals: 20, bond: 0,
     days: {}, streak: { count: 0, best: 0, last: null, freezes: 1 },
-    cards: {}, pity: 0, topics: {}, custom: [], ach: {},
+    cards: {}, pity: 0, topics: {}, custom: [], ach: {}, achClaimed: {},
     owned: { bg: ['aula'] }, bg: 'aula', outfit: 'divisa',
     wins: [], plans: [], woops: [], thoughts: [], steps: { task: '', list: [] },
     tools: {}, seen: {}, letters: { unlocked: {}, read: {}, replies: {}, fav: {}, surprises: [], sealedSeen: {} }, claimed: {},
     settings: { sound: true, focus: 25, brk: 5, bundle: '', exam: '', quiet: false, intensity: 'dolce' },
     /* relazione con Hana: tono (c = complice, t = tenero), scene viste, scelte, risposte, eventi */
     rel: { c: 0, t: 0, stage: 0, seen: {}, flags: {}, answers: {}, ev: {}, nick: '', lastOpen: null, qDay: null, dateDay: null, lastDate: null, examDone: null, ended: null, pout: null },
-    session: null, stats: { min: 0, sessions: 0, quiz: 0, worry: 0, moodle: 0, night: 0, gifts: 0, firstBoss: '' }
+    session: null, stats: { min: 0, sessions: 0, quiz: 0, worry: 0, moodle: 0, night: 0, gifts: 0, firstBoss: '', maratona: 0 }
   });
   A.load = () => {
     let s = null;
     try { s = JSON.parse(localStorage.getItem(A.KEY) || 'null'); } catch (e) { s = null; }
     const f = A.fresh();
     if (!s || typeof s !== 'object') return f;
+    const legacyAch = s.achClaimed === undefined;
     for (const k in f) {
       if (s[k] === undefined) s[k] = f[k];
       else if (f[k] && typeof f[k] === 'object' && !Array.isArray(f[k]) && k !== 'session') s[k] = Object.assign({}, f[k], s[k]);
+    }
+    /* migrazione salvataggi precedenti al sistema "Riscatta": gli obiettivi già sbloccati erano già stati premiati */
+    if (legacyAch && s.ach && typeof s.ach === 'object') {
+      Object.keys(s.ach).forEach(id => { s.achClaimed[id] = s.ach[id]; });
     }
     /* salvataggi di versioni precedenti: via le carte non più nel mazzo, gruppi vecchi → Fondamenti */
     const cardIds = new Set(A.CARDS.map(c => c.id)), groupIds = new Set(A.GROUPS.map(g => g.id));
@@ -199,6 +204,7 @@ window.AQ = window.AQ || {};
       if (A.now().getHours() < 5) A.S.stats.night = (A.S.stats.night || 0) + 1;
     }
     const overCap = before >= t.min * 1.5;
+    if (d.min >= t.min * 1.5) A.S.stats.maratona = (A.S.stats.maratona || 0) + 1;
     const xp = Math.round(min * (overCap ? 0.5 : 1));
     const p = Math.floor(min / 5) || (full ? 1 : 0);
     const bond = Math.floor(min / 5) || (full ? 1 : 0);
@@ -313,34 +319,100 @@ window.AQ = window.AQ || {};
     return { max, left: max - got };
   };
 
-  /* ---------- obiettivi ---------- */
+  /* ---------- obiettivi e riscatto ---------- */
   A.unlock = id => {
     if (A.S.ach[id]) return;
     A.S.ach[id] = A.today();
     const a = A.ACH.find(x => x.id === id);
     ev('ach', { a });
-    A.reward({ xp: 30, p: 10, why: 'Obiettivo: ' + (a ? a.n : id) });
+    A.save();
+  };
+  A.claimAch = id => {
+    const s = A.S;
+    if (!s.ach[id] || s.achClaimed[id]) return null;
+    const a = A.ACH.find(x => x.id === id);
+    if (!a) return null;
+    s.achClaimed[id] = A.today();
+    A.reward({ xp: a.xp || 30, p: a.p || 10, bond: a.bond || 0, why: 'Traguardo: ' + a.n });
+    A.save();
+    return a;
+  };
+  A.claimAllAch = () => {
+    const s = A.S;
+    const ready = A.ACH.filter(a => s.ach[a.id] && !s.achClaimed[a.id]);
+    if (!ready.length) return [];
+    let xp = 0, p = 0, bond = 0;
+    ready.forEach(a => {
+      s.achClaimed[a.id] = A.today();
+      xp += a.xp || 30; p += a.p || 10; bond += a.bond || 0;
+    });
+    A.reward({ xp, p, bond, why: `${ready.length} traguardi riscattati` });
+    A.save();
+    return ready;
+  };
+  A.achUnclaimedCount = () => A.ACH.filter(a => A.S.ach[a.id] && !A.S.achClaimed[a.id]).length;
+  A.achStars = () => {
+    const max = A.ACH.reduce((sum, a) => sum + (a.stars || 1), 0);
+    const got = A.ACH.reduce((sum, a) => sum + (A.S.ach[a.id] ? (a.stars || 1) : 0), 0);
+    return { got, max };
+  };
+  A.achProgress = a => {
+    const s = A.S, st = s.stats, owned = Object.keys(s.cards).length;
+    const bestStreak = Math.max(s.streak.count || 0, s.streak.best || 0);
+    const bosses = A.GROUPS.filter(g => !!s.claimed['boss_' + g.id]).length;
+    const topics1 = A.allTopics().filter(t => (s.topics[t.id] || 0) >= 1).length;
+    const tools = ['checkin', 'breathe', 'worry', 'reframe', 'step', 'plan', 'win'].filter(k => s.tools[k]).length;
+    const replies = Object.keys((s.letters && s.letters.replies) || {}).length;
+    const mailCount = Object.keys((s.letters && s.letters.unlocked) || {}).length;
+    const surp = ((s.letters && s.letters.surprises) || []).length;
+    const map = {
+      first: [st.sessions, 1], s10: [st.sessions, 10], s50: [st.sessions, 50],
+      h10: [Math.floor((st.min || 0) / 60), 10, 'h'], h40: [Math.floor((st.min || 0) / 60), 40, 'h'],
+      st3: [bestStreak, 3, 'gg'], st7: [bestStreak, 7, 'gg'], st14: [bestStreak, 14, 'gg'],
+      moodle1: [st.moodle || 0, 1], night_owl: [st.night || 0, 1], maratona: [st.maratona || 0, 1],
+      c10: [owned, 10], call: [owned, A.CARDS.length], quiz50: [st.quiz || 0, 50],
+      alltop: [topics1, A.allTopics().length], boss: [bosses, 1], boss_all: [bosses, A.GROUPS.length],
+      worry: [st.worry || 0, 1], woop: [s.woops.length, 1], tools5: [tools, 5],
+      date1: [s.rel.dateDay || s.rel.lastDate ? 1 : 0, 1],
+      mail5: [replies, 5], mail10: [mailCount, 10], surprises_all: [surp, 6],
+      story_end: [s.rel.ended ? 1 : 0, 1], gift3: [st.gifts || 0, 3]
+    };
+    const m = map[a.id];
+    const done = !!s.ach[a.id];
+    if (!m) return { cur: done ? 1 : 0, max: 1, unit: '', pct: done ? 100 : 0 };
+    const cur = done ? m[1] : Math.min(m[1], m[0]);
+    return { cur, max: m[1], unit: m[2] || '', pct: m[1] ? Math.round(cur / m[1] * 100) : 0 };
   };
   A.checkAch = () => {
     const s = A.S, st = s.stats, owned = Object.keys(s.cards).length;
+    const bestStreak = Math.max(s.streak.count || 0, s.streak.best || 0);
     if (st.sessions >= 1) A.unlock('first');
     if (st.sessions >= 10) A.unlock('s10');
     if (st.sessions >= 50) A.unlock('s50');
     if (st.min >= 600) A.unlock('h10');
     if (st.min >= 2400) A.unlock('h40');
-    if (s.streak.count >= 3) A.unlock('st3');
-    if (s.streak.count >= 7) A.unlock('st7');
-    if (s.streak.count >= 14) A.unlock('st14');
+    if (bestStreak >= 3) A.unlock('st3');
+    if (bestStreak >= 7) A.unlock('st7');
+    if (bestStreak >= 14) A.unlock('st14');
+    if ((st.moodle || 0) >= 1) A.unlock('moodle1');
+    if ((st.night || 0) >= 1) A.unlock('night_owl');
+    if ((st.maratona || 0) >= 1) A.unlock('maratona');
     if (owned >= 10) A.unlock('c10');
     if (owned >= A.CARDS.length) A.unlock('call');
     if (A.allTopics().every(t => (s.topics[t.id] || 0) >= 1)) A.unlock('alltop');
+    if (A.GROUPS.some(g => !!s.claimed['boss_' + g.id])) A.unlock('boss');
+    if (A.GROUPS.every(g => !!s.claimed['boss_' + g.id])) A.unlock('boss_all');
     const tools = ['checkin', 'breathe', 'worry', 'reframe', 'step', 'plan', 'win'].filter(k => s.tools[k]).length;
     if (tools >= 5) A.unlock('tools5');
     if (st.worry >= 1) A.unlock('worry');
     if (s.woops.length >= 1) A.unlock('woop');
     if (st.quiz >= 50) A.unlock('quiz50');
+    if (s.rel && (s.rel.dateDay || s.rel.lastDate)) A.unlock('date1');
     if (s.letters && Object.keys(s.letters.replies || {}).length >= 5) A.unlock('mail5');
     if (s.letters && Object.keys(s.letters.unlocked || {}).length >= 10) A.unlock('mail10');
+    if (s.letters && (s.letters.surprises || []).length >= 6) A.unlock('surprises_all');
+    if (s.rel && s.rel.ended) A.unlock('story_end');
+    if ((st.gifts || 0) >= 3) A.unlock('gift3');
   };
 
   /* ---------- vestiti e sfondi ---------- */
@@ -360,6 +432,7 @@ window.AQ = window.AQ || {};
       A.reward({ bond: g.bond, why: 'Regalo per Hana' });
       if (A.Letters && [1, 3, 5].includes(A.S.stats.gifts)) A.Letters.grantSurprise();
       if (A.Letters) A.Letters.sync();
+      A.checkAch();
     } else if (kind === 'freeze') {
       if (A.S.petals < 50 || A.S.streak.freezes >= 2) return false;
       A.S.petals -= 50; A.S.streak.freezes++;

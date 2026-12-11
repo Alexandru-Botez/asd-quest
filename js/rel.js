@@ -106,6 +106,7 @@
           if (sc.end) sc.end(ctx());
           if (sc.bond) A.reward({ bond: sc.bond, why: sc.t });
           if (A.Letters) A.Letters.sync();
+          A.checkAch();
           A.save();
         }
         const chain = !replay && sc.chain ? sc.chain(ctx()) : null;
@@ -142,7 +143,7 @@
         if (pool.length > 1) pool = pool.filter(x => x.id !== r.lastDate);
         dt = A.pick(pool);
       }
-      r.dateDay = c.today; r.lastDate = dt.id; A.save();
+      r.dateDay = c.today; r.lastDate = dt.id; A.checkAch(); A.save();
       this.play({ id: 'date_' + dt.id, t: dt.t, bg: dt.bg, outfit: dt.outfit, beats: dt.beats, end: dt.end, bond: 6, date: true }, { done });
       return true;
     },
