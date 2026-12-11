@@ -1665,7 +1665,7 @@
   };
 
   const startChoices = () => [{ label: `Inizia focus · ${S().settings.focus} min`, fn: () => startSession(S().settings.focus) }, { label: 'Solo 5 minuti', fn: () => startSession(5, 'five') }, { label: 'Come mi sento', fn: () => { location.hash = 'rifugio'; } }];
-  const expand = () => { const st = $('#stage'); if (st && st.classList.contains('compact')) { st.classList.remove('compact'); $('#shrink').setAttribute('aria-expanded', 'true'); $('#shrink').setAttribute('aria-label', 'Riduci la scena'); } };
+  const expand = () => { const st = $('#stage'); if (st && st.classList.contains('compact')) { st.classList.remove('compact'); if (A.Hana && A.Hana.mesh) A.Hana.mesh.resume(); $('#shrink').setAttribute('aria-expanded', 'true'); $('#shrink').setAttribute('aria-label', 'Riduci la scena'); } };
   const toStage = expand;
   /* scelte da offrire a fine sessione: una scena della storia o l'appuntamento del giorno */
   const storyChoices = () => {
@@ -2171,9 +2171,10 @@
         if (!r.width || !r.height) return;
         tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2));
         ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2));
+        if (A.Hana && A.Hana.setPointer) A.Hana.setPointer(tx, ty);
         kick();
       }, { passive: true });
-      stEl.addEventListener('pointerleave', () => { tx = 0; ty = 0; kick(); }, { passive: true });
+      stEl.addEventListener('pointerleave', () => { tx = 0; ty = 0; if (A.Hana && A.Hana.setPointer) A.Hana.setPointer(0, 0); kick(); }, { passive: true });
     }
     /* un'altra scheda ha salvato: ricarica lo stato invece di sovrascriverlo */
     window.addEventListener('storage', e => {
@@ -2191,6 +2192,7 @@
     $('#shrink').addEventListener('click', e => {
       e.stopPropagation();
       const st = $('#stage'), mini = st.classList.toggle('compact');
+      if (A.Hana && A.Hana.mesh) { if (mini) A.Hana.mesh.pause(); else A.Hana.mesh.resume(); }
       e.currentTarget.setAttribute('aria-expanded', String(!mini));
       e.currentTarget.setAttribute('aria-label', mini ? 'Mostra la scena' : 'Riduci la scena');
     });

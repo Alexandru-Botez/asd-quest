@@ -138,7 +138,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 
 .stage{--px:0;--py:0;position:sticky;top:calc(var(--hud) + var(--day));height:calc(100dvh - var(--hud) - var(--day));overflow:hidden;overflow:clip;isolation:isolate;container-type:size;border-right:2px solid var(--line)}
 .scene,.scene svg,.scene-img{position:absolute;inset:0;width:100%;height:100%}
-.scene-img{object-fit:cover;object-position:left center;user-select:none;transform:scale(1.06) translate3d(calc(var(--px) * -9px),calc(var(--py) * -5px),0);will-change:transform}
+.scene-img{object-fit:cover;object-position:left center;user-select:none;transform:scale(1.05) translate3d(calc(var(--px) * -6px),calc(var(--py) * -3px),0);will-change:transform}
 .scene-img.scene-in{animation:scenein .36s ease-out}
 @keyframes scenein{from{opacity:0}to{opacity:1}}
 .scene::after{content:"";position:absolute;inset:0;pointer-events:none;transition:background .6s ease}
@@ -154,9 +154,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 .hana[data-expr=heated]{filter:drop-shadow(0 10px 22px rgba(229,72,126,.36))}
 .hana[data-expr=love]{filter:drop-shadow(0 10px 20px rgba(255,118,162,.32))}
 .hana .h-px,.hana .h-react,.hana .h-body{position:absolute;inset:0}
-.hana .h-px{transform:translate3d(calc(var(--px) * 6px),calc(var(--py) * 3px),0) rotate(calc(var(--px) * 1.1deg));transform-origin:50% 88%;will-change:transform}
+.hana .h-px{transform:translate3d(calc(var(--px) * 3px),calc(var(--py) * 1.5px),0) rotate(calc(var(--px) * .45deg));transform-origin:50% 88%;will-change:transform}
+.hana.gl-on .h-px{transform:translate3d(calc(var(--px) * 2px),calc(var(--py) * 1px),0)}
 .hana .h-react{transform-origin:50% 90%}
 .hana .h-body{transform-origin:50% 94%;animation:b-calm 4.2s ease-in-out infinite}
+.hana .h-gl{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;pointer-events:none;transition:opacity .25s ease}
+.hana.gl-on .h-gl{opacity:1}
+.hana.gl-on .h-body{visibility:hidden;animation:none!important}
 .hana .h-img{position:absolute;display:block;user-select:none;-webkit-user-drag:none;pointer-events:none}
 .hana .h-base{inset:0;width:100%;height:100%}
 .hana .h-face{transition:opacity .15s ease-out;opacity:1}
@@ -1048,8 +1052,8 @@ blockquote{margin:0;padding:14px 16px;border-left:5px solid var(--pink);backgrou
   .stage.compact{min-height:0;height:64px;padding:8px 52px 8px 68px;justify-content:center}
   .stage.compact .hana{right:auto;left:10px;top:8px;width:48px;height:48px;border-radius:50%;overflow:hidden;background:var(--pinkS);border:2px solid var(--pink);filter:none;aspect-ratio:auto}
   .stage.compact .hana :is(.h-px,.h-react){transform:none!important;animation:none!important}
-  .stage.compact .hana .h-body{inset:auto;left:-169%;top:-92%;width:437%;aspect-ratio:1024/1536;animation:none!important}
-  .stage.compact .hana :is(.h-fx,.h-emotes){display:none}
+  .stage.compact .hana .h-body{inset:auto;left:-169%;top:-92%;width:437%;aspect-ratio:1024/1536;animation:none!important;visibility:visible!important;opacity:1!important}
+  .stage.compact .hana :is(.h-gl,.h-fx,.h-emotes){display:none!important}
   .stage.compact .dlg{width:100%;margin:0;padding:0;border:0;background:none;box-shadow:none;backdrop-filter:none}
   .stage.compact .dlg p{min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
   .stage.compact :is(.who,.choices,.next,.scene,.amb){display:none}
@@ -1078,7 +1082,7 @@ blockquote{margin:0;padding:14px 16px;border-left:5px solid var(--pink);backgrou
 }
 @media(max-width:380px){.hchip.cdc{display:none}}
 
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.amb,.h-emotes,.fly-petal,.spark{display:none}.scene-img,.hana .h-px,.hana .h-react{transform:none!important}.fadeov{opacity:0}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.amb,.h-emotes,.h-gl,.fly-petal,.spark{display:none!important}.hana.gl-on .h-body{visibility:visible!important}.scene-img,.hana .h-px,.hana .h-react{transform:none!important}.fadeov{opacity:0}}
 
 /* ---------- popup: immagine non caricata ---------- */
 .asset-err{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;background:rgba(20,10,25,.55)}
