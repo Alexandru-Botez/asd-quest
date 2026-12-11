@@ -1,0 +1,218 @@
+# Architettura tecnica di ASD Quest
+
+Questo documento spiega come è organizzato il codice, in che ordine vengono caricati i moduli, come funziona lo stato salvato nel browser e quali convenzioni seguire quando si aggiungono contenuti o funzionalità (sia per sviluppatori umani sia per agenti AI).
+
+---
+
+## 1. Filosofia tecnica
+
+- **Zero dipendenze e zero build step:** HTML5, CSS3 (con `light-dark()` e container queries) e JavaScript vanilla ES6.
+- **Namespace globale unico (`window.AQ`):** ogni file JS è una IIFE che registra dati o funzioni su `window.AQ`. Non usa moduli ES (`import`/`export`) così l'app funziona anche aprendo direttamente `index.html` da disco (`file://`), senza server obbligatorio.
+- **Stato persistito in `localStorage`:** chiave `asdquest.v1` con migrazione retrocompatibile automatica in `AQ.load()`.
+- **Separazione contenuti / motore / UI:**
+  - `data.js`, `story.js`, `letters.js` contengono soprattutto contenuti e dichiarazioni;
+  - `game.js` e `rel.js` contengono regole di stato e progressione;
+  - `hana.js` gestisce grafica SVG e dialogo typewriter;
+  - `ui.js` gestisce rendering delle viste, timer, modali e delega degli eventi.
+
+---
+
+## 2. Ordine di caricamento degli script (INVARIABILE)
+
+In `index.html` gli script devono essere caricati **esattamente** in questo ordine:
+
+```text
+1. js/data.js     → Costanti di gioco: piano (PHASES), boss/argomenti (GROUPS, TOPICS),
+                    carte (CARDS), missioni (QUESTS), tappe (BOND), vestiti, scenari,
+                    regali, obiettivi (ACH) e linee base (LINES).
+2. js/game.js     → Date locali (offset per test), stato AQ.S, persistenza (load/save),
+                    resolver testi AQ.T(), XP/livelli, serie, missioni, carte/Leitner,
+                    boss, coda AQ.events.
+3. js/hana.js     → Illustrazione SVG di Hana (espressioni, vestiti, animazioni),
+                    scenari SVG (SCENE_SVG), parser battute parseLine() e motore
+                    dialogo typewriter AQ.Dlg.
+4. js/story.js    → Contenuti narrativi: scene della storia (STORY, SCENE_BY),
+                    appuntamenti interattivi (DATES), domande del giorno (QUESTIONS),
+                    assenze (ABSENCE), eventi casuali (EVENTS).
+5. js/rel.js      → Motore relazione (AQ.Rel): calcolo contesto relCtx(), riproduzione
+                    scene con scelte, appuntamenti, domande, eventi, poke, saluti e
+                    protezione anti-broncio all'apertura.
+6. js/letters.js  → Sistema «La Posta di Hana» (AQ.LETTERS, AQ.LETTER_BY, AQ.Letters):
+                    22 lettere/cartoline/bigliettini, sblocchi automatici, busta a tempo,
+                    pool sorprese, preferite e risposte a scelta.
+7. js/ui.js       → Viste SPA hash-based (#oggi, #percorso, #carte, #hana, #rifugio,
+                    #opzioni), timer focus/esame, strumenti Rifugio, modali, toast,
+                    delega eventi (ACT, FORMS) e avvio boot().
+```
+
+---
+
+## 3. Schema dello stato (`localStorage["asdquest.v1"]`)
+
+Definito in `AQ.fresh()` dentro `js/game.js`:
+
+```js
+{
+  v: 1,
+  created: 'YYYY-MM-DD',
+  name: '',                 // nome del giocatore
+  gender: 'n',              // 'm' | 'f' | 'n'
+  onboarded: false,
+  xp: 30,                   // parte da 30 (effetto gradiente obiettivo)
+  petals: 20,               // valuta del negozio (guadagnata solo studiando)
+  bond: 0,                  // punti affinità con Hana
+
+  days: {
+    'YYYY-MM-DD': {
+      min: 0,               // minuti studiati oggi
+      sessions: 0,          // sessioni complete oggi
+      q: {},                // progresso missioni { questId: count }
+      qs: null,             // array dei 3 questId assegnati oggi
+      chest: false,         // scrigno giornaliero già aperto
+      chestReady: false,    // tutte le missioni completate
+      rest: false,          // giorno di riposo settimanale
+      mood: null,           // 'ansia'|'troppo'|'noia'|'stanco'|'dubbio'|'bene'
+      moodle: false,        // simulazione Moodle completata oggi
+      boss: null            // nome del boss sconfitto oggi (se presente)
+    }
+  },
+  streak: { count: 0, best: 0, last: null, freezes: 1 },
+  cards: { cardId: { n: 1, box: 1, due: 'YYYY-MM-DD' } },
+  pity: 0,                  // garanzia epica/leggendaria entro 10 pescate
+  topics: { topicId: 0 },   // 0..3 stelle per argomento
+  custom: [],               // argomenti personalizzati { id, g, n }
+  ach: { achId: 'YYYY-MM-DD' },
+  owned: { bg: ['aula'] },
+  bg: 'aula',               // 'aula'|'biblio'|'camera'|'tempio'|'sakura'
+  outfit: 'divisa',         // 'divisa'|'felpa'|'cardigan'|'kimono'|'toga'
+
+  /* Rifugio */
+  wins: [{ d, t, auto }],   // barattolo delle vittorie (max 200)
+  plans: [{ if, then, d }], // piani SE-ALLORA (max 20)
+  woops: [{ w, o, ob, pl, d }],
+  thoughts: [{ d, sit, th, ev, alt }],
+  steps: { task: '', list: [{ t, done, rewarded }] },
+  tools: {},                // strumenti usati per obiettivo tools5
+
+  seen: {},                 // capitoli/avvisi già mostrati
+  claimed: {},              // ricompense capitoli e boss_'groupId'
+  letters: {
+    unlocked:   { id: 'YYYY-MM-DD' },
+    read:       { id: 'YYYY-MM-DD' },
+    replies:    { id: { id, tone, text, d } },
+    fav:        { id: true },
+    surprises:  ['p1', ...],
+    sealedSeen: { id: 'YYYY-MM-DD' },
+    unsealed:   { id: 'YYYY-MM-DD' }
+  },
+  settings: {
+    sound: true, focus: 25, brk: 5,
+    bundle: '', exam: '', quiet: false,
+    intensity: 'dolce'      // 'dolce' | 'intensa'
+  },
+  rel: {
+    c: 0, t: 0,             // contatori nascosti: complice vs tenero
+    stage: 0,               // indice tappa 0..4 (da AQ.BOND)
+    seen: { sceneId: 'YYYY-MM-DD' },
+    flags: {},              // scelte salvate (gift, help, answer, exam, herNick, early, promise, ...)
+    answers: {},            // risposte alle domande del giorno { q_id: valore }
+    ev: {},                 // ultima data di ciascun evento casuale
+    nick: '',               // soprannome scelto in R1 ('' = usa name)
+    lastOpen: null, qDay: null, dateDay: null, lastDate: null,
+    examDone: null, ended: null, // 'couple' | 'friend' | null
+    pout: null
+  },
+  session: null,            // timer attivo salvato contro reload
+  stats: { min: 0, sessions: 0, quiz: 0, worry: 0, moodle: 0, night: 0, gifts: 0, firstBoss: '' }
+}
+```
+
+> **Regola di retrocompatibilità:** ogni nuovo campo aggiunto in `AQ.fresh()` deve essere inizializzato in sicurezza anche in `AQ.load()` (e per oggetti annidati come `rel` o `letters`, verificare esplicitamente le sotto-chiavi). Non cambiare mai `v: 1` o `AQ.KEY` senza migrazione.
+
+---
+
+## 4. Convenzioni e mini-DSL dei contenuti
+
+### 4.1 Testi adattivi al genere e segnaposto (`AQ.T()`)
+`AQ.T(str)` in `js/game.js` trasforma:
+- `[maschile|femminile]` → es. `pront[o|a]` diventa `pronto` (`m`), `pronta` (`f`), `pronto/a` (`n`).
+- `[maschile|femminile|neutro]` → forma neutra esplicita quando `a/b` non basta, es. `[un compagno|una compagna|un/a compagno/a]`.
+- `{name}` → nome del giocatore (`AQ.S.name || 'tu'`).
+- `{nick}` → soprannome scelto in `R1`, con fallback automatico a `{name}`.
+- `{herNick}` → soprannome dato a Hana in `R1`, con fallback a `'Hana'`.
+
+In `AQ.Dlg.fill()` vengono poi sostituiti eventuali segnaposto temporanei in `AQ.Dlg.vars` (`{min}`, `{streak}`, `{level}`, `{title}`, `{rarity}`).
+
+### 4.2 Formato delle battute di Hana (`"espressione|testo"`)
+Le 12 espressioni valide definite in `js/hana.js` (`EXPR`) sono:
+`normal`, `happy`, `proud`, `calm`, `surprised`, `worried`, `focus`, `wink`, `sleepy`, `love`, `pout`, `shy`.
+
+Se manca il prefisso (es. didascalie tra parentesi), l'espressione corrente di Hana resta invariata.
+
+### 4.3 Scenari e vestiti validi
+- **Scenari (`AQ.SCENES` / `AQ.SCENE_SVG`):** `aula`, `biblio`, `camera`, `tempio`, `sakura`.
+- **Vestiti (`AQ.OUTFITS` / `OUT`):** `divisa`, `felpa`, `cardigan`, `kimono`, `toga`.
+
+### 4.4 Scene della storia e appuntamenti (`js/story.js`)
+```js
+{
+  id: 'R3b',
+  t: 'Titolo nel diario',
+  at: ['after'],            // 'open' (apertura), 'after' (fine sessione), [] (manuale)
+  bg: 'aula',               // opzionale: scenario temporaneo
+  outfit: 'cardigan',       // opzionale: vestito temporaneo
+  bond: 8,                  // affinità bonus alla fine
+  ok: c => boolean,         // condizione di attivazione
+  beats: c => [             // array o funzione(c) di beat
+    {
+      if: x => boolean,     // opzionale: salta il beat se falso
+      fx: 'fade',           // opzionale: dissolvenza scura (.fadeov)
+      lines: ['happy|...'], // stringhe o funzioni(c)
+      ch: [                 // opzionale: scelte del giocatore
+        { l: 'Etichetta', tone: 'c', set: { chiave: 'val' }, fx: 'fade', if: x => true, lines: ['...'] }
+      ]
+    }
+  ],
+  end: c => { ... },        // opzionale: side-effect a fine scena
+  chain: c => 'ID'          // opzionale: scena da avviare subito dopo
+}
+```
+
+### 4.5 Lettere, cartoline e bigliettini (`js/letters.js`)
+```js
+{
+  id: 'id_unico',
+  fmt: 'letter',            // 'letter' (busta) | 'card' (cartolina) | 'note' (bigliettino)
+  cat: 'story',             // 'story' | 'study' | 'care' | 'secret'
+  scene: 'sakura',          // richiesto se fmt === 'card'
+  secret: false,            // true = pool bigliettini a sorpresa (no indizio singolo)
+  t: 'Titolo visibile da sbloccata',
+  lockedTitle: 'Titolo non-spoiler da bloccata',
+  hint: 'Indizio chiaro su come sbloccarla.',
+  meta: 'Luogo · orario',
+  sign: 'Firma (stringa o fn(c))',
+  sealedUntil: c => c.exam, // opzionale: resta sigillata fino alla data
+  ok: c => boolean,         // condizione di sblocco automatico in AQ.Letters.sync()
+  body: c => ['Paragrafo 1', 'Paragrafo 2'], // supporta \n e ~~barrato~~
+  replies: [                // opzionale: risposta a scelta (+4 affinità, sposta c/t)
+    { id: 'c', tone: 'c', l: 'Testo pulsante', text: 'Risposta salvata', react: 'wink|Reazione di Hana' }
+  ]
+}
+```
+
+### 4.6 Eventi e delega UI (`AQ.events`, `data-act`, `data-form`)
+- La logica in `game.js`, `rel.js` e `letters.js` non manipola il DOM: spinge oggetti in `AQ.events` (`toast`, `level`, `ach`, `allquests`, `bond`, `letter`, `freeze`).
+- `ui.js` svuota la coda con `flush(speak)` per mostrare toast, suoni, coriandoli e aggiornare `#mailBadge` e la barra di stato.
+- Tutti i click sui controlli passano da un singolo listener delegato su `document` tramite `data-act="chiaveInACT"` e `data-arg="valore"`, e tutti i form tramite `data-form="chiaveInFORMS"`.
+- Tutto l'HTML dinamico inserito via template string passa sempre da `esc(...)` (o `T(...)`, che fa `esc(AQ.T(s))`) per prevenire XSS.
+
+---
+
+## 5. Ricette rapide per modifiche comuni
+
+- **Aggiungere una carta di ripasso:** aggiungi un oggetto in `AQ.CARDS` (`js/data.js`) con `id`, `r` (`c|r|e|l`), `n`, `cx`, `f`, `q`, `a`.
+- **Aggiungere un argomento:** aggiungi in `AQ.TOPICS` (`js/data.js`) associandolo a uno dei `g` in `AQ.GROUPS`.
+- **Aggiungere una lettera o cartolina:** aggiungi un oggetto in `AQ.LETTERS` (`js/letters.js`) con `ok(c)`, `lockedTitle`, `hint`, `body(c)` e (opzionale) `replies`. Verrà sincronizzata, mostrata con indizio e protetta dal badge non lette automaticamente.
+- **Aggiungere un appuntamento:** aggiungi in `AQ.DATES` (`js/story.js`) con `kind` (`'amici'|'ripasso'|'coppia'`) e almeno una scelta `ch`.
+- **Testare senza aspettare i giorni reali:** dalla console del browser puoi spostare la data virtuale con `AQ.offset = 10` (avanza di 10 giorni) e chiamare `AQ.Letters.sync(); AQ.ui.render();`.
+- **Verificare prima di ogni commit:** esegui `node tests/verify.js`.

@@ -1,63 +1,105 @@
 # ASD Quest con Hana
 
-Un gioco per preparare l'esame di **Algoritmi e Strutture Dati**, in stile visual novel. **Hana** è una compagna di studio che ti incoraggia, festeggia i progressi e ti aiuta quando procrastinazione e ansia si fanno sentire.
+**ASD Quest** è una web app in stile visual novel per preparare l'esame universitario di **Algoritmi e Strutture Dati** (ASD). Combina un piano di studio guidato, tecniche di apprendimento basate su evidenze scientifiche, strumenti per gestire ansia e procrastinazione e una storia romantica a fuoco lento con **Hana** (studentessa del terzo anno che ha superato ASD al secondo tentativo).
 
-Il gioco segue questo piano di studio, dall'11 dicembre al 12 gennaio:
+Nessuna dipendenza, nessun account, nessun build step: è tutto HTML, CSS e JavaScript puro salvato nel browser.
 
-| Quando | Fase | Obiettivo |
-|---|---|---|
-| 11–18 dicembre | Appunti: passa da Notion a Obsidian e integra le dispense | 3 ore al giorno |
-| 19–23 dicembre | Teoria → esercizi | 2–3 ore al giorno |
-| 24–27 dicembre | Schema personale con passaggi chiave e complessità | 1 ora al giorno |
-| 28 dicembre–5 gennaio | Scritti Moodle: prova a tempo e correzione a giorni alterni | 2–3 ore la prova, 1 ora la correzione |
-| 6–12 gennaio | Anki + prove pratiche Moodle | 2 ore |
+---
 
-## Come si gioca
+## Avvio rapido
 
-- **Oggi**: avvia una sessione di focus (15–50 minuti) o «Solo 5 minuti». Completa le 3 missioni del giorno per aprire lo scrigno.
-- **Mappa**: i capitoli del piano, con un quadrato per ogni giorno e una ricompensa a fine capitolo.
-- **Argomenti**: i 19 argomenti del corso, in 5 gruppi (Fondamenti e strutture, Alberi, Ricerca, Ordinamento, Grafi), ognuno con un boss. Una stella vuol dire appunti fatti, due esercizi fatti, tre che lo sai spiegare a voce.
-- **Carte**: 34 carte da collezionare, dai concetti base alle leggendarie. Ogni carta è anche una domanda d'esame, ripassata con un sistema a scatole.
-- **Rifugio**: check-in dell'umore, respiro guidato, svuota-preoccupazioni, riformulazione del pensiero, spezzettatore dei compiti, piani SE-ALLORA e WOOP, barattolo delle vittorie.
-- **Hana**: affinità, posta di Hana (lettere, cartoline e bigliettini con risposte), diario delle scene, appuntamenti, vestiti, scenari, negozio e obiettivi.
+Puoi avviarlo in due modi:
 
-Le scelte di design e gli studi su cui si basano sono spiegati in [RESEARCH.md](RESEARCH.md).
+1. **Direttamente dal file:** fai doppio clic su `index.html`.
+2. **Con un server locale (consigliato):**
+   ```bash
+   python -m http.server 8765
+   ```
+   poi apri `http://localhost:8765` nel browser.
 
-## Avvio
+I progressi restano nel `localStorage` del browser (`asdquest.v1`). Dalla pagina **Opzioni** puoi esportare e reimportare un backup JSON in qualsiasi momento.
 
-Non serve installare nulla: è HTML, CSS e JavaScript senza dipendenze.
+---
 
-- Apri `index.html` nel browser, oppure
-- avvia un server locale dalla cartella del progetto:
+## Cosa trovi nell'app
 
-```powershell
-python -m http.server 8765
+- **Oggi:** timer di focus (15–50 min), modalità *«Solo 5 minuti»* per sbloccarsi, simulazioni scritte Moodle senza interruzioni (2–3 ore), 3 missioni giornaliere con scrigno, serie con protezioni e giorno di riposo settimanale.
+- **Percorso:**
+  - *Piano:* i 5 capitoli dall'11 dicembre al 12 gennaio con stato di ogni giorno e ricompensa di fine capitolo;
+  - *Argomenti:* i 19 argomenti del corso divisi in 5 gruppi, ciascuno con un **boss** da sconfiggere portando tutti gli argomenti a 3 stelle (appunti → esercizi → spiegazione a voce).
+- **Carte:** 34 carte collezionabili (Comuni, Rare, Epiche, Leggendarie con garanzia epica ogni 10 pescate). Ogni carta è una domanda d'esame ripassata con un sistema a scatole distanziato (Leitner).
+- **Hana:**
+  - **Relazione:** 6 tappe da *Conoscente* a *Insieme* (dopo l'esame), tono dinamico *Complice* vs *Tenero*, modalità *Dolce* o *Intensa*, 14 scene della storia rigiocabili nel **Diario** e 15 **appuntamenti interattivi**;
+  - **Posta di Hana:** 22 contenuti tra buste sigillate, cartoline illustrate e bigliettini/post-it (inclusa una lettera d'emergenza per l'ansia, una busta sigillata fino alla mattina dell'esame e 6 bigliettini a sorpresa), con **risposte a scelta**, **indizi** di sblocco, preferite ★ e badge non lette;
+  - **Negozio, Vestiti, Scenari e Traguardi.**
+- **Rifugio:** check-in dell'umore, respiro guidato (sospiro ciclico / respiro quadrato), svuota-preoccupazioni con timer da 10 minuti, riformulazione cognitiva, spezzettatore di compiti, piani SE-ALLORA + WOOP, barattolo delle vittorie e scheda perdonarsi.
+- **Opzioni:** nome, genere (`m`/`f`/`n`), durate timer, data esame, premio abbinato, carattere di Hana (*Dolce*/*Intensa*), suoni e backup.
+
+---
+
+## Il piano di studio predefinito
+
+| Date | Capitolo | Fase | Obiettivo |
+|---|---|---|---|
+| 11–18 dicembre | Capitolo 1 · *Il quaderno disordinato* | Appunti (Notion → Obsidian + dispense) | 3 ore / giorno |
+| 19–23 dicembre | Capitolo 2 · *La palestra degli esercizi* | Teoria → esercizi | 2–3 ore / giorno |
+| 24–27 dicembre | Capitolo 3 · *La mappa segreta* | Schema personale (passaggi e complessità) | 1 ora / giorno |
+| 28 dic – 5 gen | Capitolo 4 · *Le prove del drago Moodle* | Scritti Moodle (prova e correzione a giorni alterni) | 2–3 h prova · 1 h correzione |
+| 6–12 gennaio | Capitolo 5 · *Le carte della memoria* | Anki + prove pratiche Moodle | 2 ore / giorno |
+
+---
+
+## Struttura del progetto
+
+```text
+asd-quest/
+├── index.html              # Struttura della pagina e ordine di caricamento script
+├── css/
+│   └── style.css           # Stili, temi chiaro/scuro, layout desktop e mobile
+├── js/
+│   ├── data.js             # Piano, argomenti, 34 carte, missioni, obiettivi, linee base
+│   ├── game.js             # Stato, localStorage, AQ.T(), XP, serie, carte/Leitner, boss
+│   ├── hana.js             # Illustrazione SVG di Hana, scenari SVG, dialogo typewriter
+│   ├── story.js            # Scene della storia, appuntamenti interattivi, domande, eventi
+│   ├── rel.js              # Motore della relazione (tappe, tono, assenze, saluti, poke)
+│   ├── letters.js          # Sistema «La Posta di Hana» (22 lettere/cartoline/post-it + risposte)
+│   └── ui.js               # Viste, timer, strumenti del Rifugio, modali, delega eventi
+├── tests/
+│   └── verify.js           # Test automatici zero-dipendenze (Node.js)
+├── docs/
+│   ├── ARCHITECTURE.md     # Guida tecnica: script, stato, DSL e ricette di modifica
+│   ├── DESIGN-RELAZIONE.md # Design della relazione con Hana e del sistema lettere
+│   ├── DESIGN-UI.md        # Design dell'interfaccia «Hana sempre presente»
+│   └── RESEARCH.md         # Studi scientifici dietro le meccaniche di studio e il Rifugio
+├── AGENTS.md               # Contesto rapido e regole per agenti AI
+└── README.md               # Questo file
 ```
 
-e vai su http://localhost:8765.
+---
 
-I progressi restano nel `localStorage` del browser. Dalla pagina **Opzioni** puoi copiare un backup e reimportarlo.
+## Personalizzare il corso
 
-## Struttura
+- **Argomenti del tuo corso:** aggiungili direttamente dalla pagina *Percorso → Argomenti* oppure modifica `AQ.TOPICS` in `js/data.js`.
+- **Date del piano:** modifica `AQ.PHASES` in `js/data.js`.
+- **Data dell'esame:** impostala nella pagina **Opzioni** per attivare il conto alla rovescia, la busta della mattina dell'esame e la scena finale *All'uscita*.
+- **Nuovi contenuti (carte, scene, lettere):** consulta le ricette pronte in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-| File | Contenuto |
-|---|---|
-| `index.html` | Struttura della pagina |
-| `css/style.css` | Stile, temi chiaro e scuro, animazioni |
-| `js/data.js` | Piano, argomenti, carte, missioni, dialoghi |
-| `js/game.js` | Stato, salvataggio, XP, serie, missioni, carte, boss |
-| `js/hana.js` | Disegno SVG di Hana, espressioni, scenari, dialogo |
-| `js/story.js` | Scene della storia, appuntamenti, domande del giorno, eventi |
-| `js/rel.js` | Motore della relazione (tappe, tono, assenze, appuntamenti) |
-| `js/letters.js` | Sistema Posta di Hana (lettere, cartoline, bigliettini, risposte) |
-| `js/ui.js` | Viste, timer, strumenti del Rifugio, finestre |
+---
 
-## Personalizzare
+## Test e sviluppo (anche per agenti AI)
 
-- **Argomenti del tuo corso**: aggiungili dalla pagina Argomenti oppure modifica `AQ.TOPICS` in `js/data.js`.
-- **Date del piano**: modifica `AQ.PHASES` in `js/data.js`.
-- **Data dell'esame**: impostala nelle Opzioni per vedere il conto alla rovescia.
+La suite di verifica automatica non richiede installazioni (`npm` non serve):
 
-## Nota
+```bash
+node tests/verify.js
+```
 
-Hana è una compagna di studio, non sostituisce un professionista. Se l'ansia è forte o persistente, rivolgiti al servizio di counseling psicologico della tua università.
+Verifica sintassi e ordine di caricamento di tutti gli script, coerenza di espressioni/scenari/vestiti/azioni UI, accordi di genere in tutte e tre le forme (`m`/`f`/`n`), migrazione dei salvataggi e rendering di tutte le viste.
+
+Se stai lavorando sul progetto con un **agente AI**, il punto di ingresso è [AGENTS.md](AGENTS.md) insieme a [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+---
+
+## Nota importante
+
+Hana è una compagna di studio, non sostituisce un professionista. Se l'ansia è forte o persistente, rivolgiti al servizio di counseling psicologico della tua università (Telefono Amico Italia: `02 2327 2327` · Emergenze: `112`).
