@@ -45,8 +45,8 @@
     setTimeout(() => t.remove(), 3300);
   }, 0);
   const lvQueue = [];
-  let lvShowing = null, pendingStamp = null, hiTopics = null;
-  const hudPrev = { init: false, lv: 1, xp: 0, need: 100, pet: 0, st: 0, unread: 0 };
+  let lvShowing = null, pendingStamp = null, focusTessera = false, hiTopics = null;
+  const hudPrev = { init: false, lv: 1, shownLv: 1, xp: 0, need: 100, pet: 0, st: 0, unread: 0 };
   const animTok = { pet: 0, xp: 0, st: 0, lv: 0 };
   let frozeDay = null;
   const flush = (speak) => {
@@ -55,11 +55,9 @@
       if (e.type === 'toast') {
         gain.xp += e.xp || 0; gain.p += e.p || 0; gain.bond += e.bond || 0;
         if (e.why && !gain.why.includes(e.why)) gain.why.push(e.why);
-      } else if (e.type === 'level' || e.type === 'title') {
-        /* schede «Livello N!» e «Titolo nuovo» (docs/DESIGN-LIVELLI.md): in coda dopo le altre finestre */
-        if (e.type === 'level') { sfx('level'); burst(); }
-        if (A.Hana && A.Hana.emote) { A.Hana.emote('✦', 'gold'); A.Hana.react('joy'); }
-        lvQueue.push(e);
+      } else if (e.type === 'level' || e.type === 'title' || e.type === 'emblem') {
+        /* Le schede entrano dopo il riepilogo o la scena in corso. */
+        lvQueue.push({ ...e, source: document.activeElement });
       } else if (e.type === 'ach') {
         toast(`<b>★ Traguardo raggiunto!</b><span>${esc(e.a ? e.a.n : '')} · Riscatta in Hana → Traguardi</span>`, 'gold');
       } else if (e.type === 'allquests') {
@@ -210,41 +208,51 @@
     const instant = !!opts.instant || !hudPrev.init || reduceMotion();
 
     /* livello e anello XP */
-    const lvTitle = A.title(), lvTier = A.tier(li.lv);
+    const lvTitle = A.title(), lvTier = A.tier(li.lv), emblemParts = A.emblemParts();
     const pctOff = (100 - Math.min(100, li.need ? li.cur / li.need * 100 : 0)).toFixed(2);
-    const lvBox = $('#lvBox'), lvN = $('#lvN'), lvT = $('#lvTitle'), xpBar = $('#xpBar'), xpTxt = $('#xpTxt'), lvRing = $('#lvRing');
-    const lvDesc = `Livello ${li.lv} · ${lvTitle} · ${li.cur} / ${li.need} XP · stemma ${lvTier.n} · apri la tessera`;
+    const lvBox = $('#lvBox'), lvMark = $('#lvMark'), lvT = $('#lvTitle'), xpBar = $('#xpBar'), xpTxt = $('#xpTxt'), lvRing = $('#lvRing');
+    const lvDesc = `Livello ${li.lv} · ${lvTitle} · ${li.cur} / ${li.need} XP · stemma ${lvTier.n} · ${emblemParts.length} di ${A.GROUPS.length} pezzi · apri la tessera`;
     if (lvBox) { lvBox.title = lvDesc; lvBox.setAttribute('aria-label', lvDesc); }
-    if (lvRing && lvRing.getAttribute('data-tier') !== lvTier.id) lvRing.setAttribute('data-tier', lvTier.id);
+    if (lvT) lvT.textContent = lvTitle;
+    const paintMark = (lv, parts = emblemParts) => {
+      hudPrev.shownLv = lv;
+      const key = `${lv}:${parts.join(',')}`;
+      if (lvMark && lvMark.dataset.emblem !== key) {
+        lvMark.dataset.emblem = key;
+        lvMark.innerHTML = emb(lv, { parts });
+      }
+    };
     if (instant || li.lv < hudPrev.lv) {
       animTok.lv++; animTok.xp++;
-      if (lvN) lvN.textContent = li.lv;
-      if (lvT) lvT.textContent = lvTitle;
+      paintMark(li.lv);
       if (xpBar) xpBar.style.strokeDashoffset = pctOff;
       if (xpTxt) xpTxt.textContent = `${li.cur} / ${li.need} XP`;
     } else if (li.lv > hudPrev.lv) {
       const lvTok = ++animTok.lv; animTok.xp++;
+      paintMark(hudPrev.shownLv);
       if (xpBar) xpBar.style.strokeDashoffset = '0';
       setTimeout(() => {
         if (animTok.lv !== lvTok) return;
-        if (lvRing) { lvRing.classList.remove('popping'); void lvRing.offsetWidth; lvRing.classList.add('popping'); sparks(lvRing); }
-        if (lvN) lvN.textContent = li.lv;
-        if (lvT) lvT.textContent = lvTitle;
+        const current = A.levelInfo();
+        paintMark(current.lv, A.emblemParts());
+        if (lvRing && !reduceMotion()) { lvRing.classList.remove('popping'); void lvRing.offsetWidth; lvRing.classList.add('popping'); sparks(lvRing); }
+        const offset = (100 - current.cur / current.need * 100).toFixed(2);
         if (xpBar) {
           xpBar.style.transition = 'none';
           xpBar.style.strokeDashoffset = '100';
           void xpBar.offsetWidth;
-          if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { xpBar.style.transition = ''; xpBar.style.strokeDashoffset = pctOff; });
-          else { xpBar.style.transition = ''; xpBar.style.strokeDashoffset = pctOff; }
+          if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { xpBar.style.transition = ''; xpBar.style.strokeDashoffset = offset; });
+          else { xpBar.style.transition = ''; xpBar.style.strokeDashoffset = offset; }
         }
-        tickNum(xpTxt, 0, li.cur, v => `${v} / ${li.need} XP`, 'xp');
+        tickNum(xpTxt, 0, current.cur, v => `${v} / ${current.need} XP`, 'xp');
       }, 360);
-    } else if (li.cur !== hudPrev.xp || li.need !== hudPrev.need) {
-      if (lvN) lvN.textContent = li.lv;
-      if (lvT) lvT.textContent = lvTitle;
-      if (xpBar) xpBar.style.strokeDashoffset = pctOff;
-      if (li.cur > hudPrev.xp) tickNum(xpTxt, hudPrev.xp, li.cur, v => `${v} / ${li.need} XP`, 'xp');
-      else { animTok.xp++; if (xpTxt) xpTxt.textContent = `${li.cur} / ${li.need} XP`; }
+    } else {
+      paintMark(hudPrev.shownLv);
+      if (li.lv === hudPrev.shownLv && (li.cur !== hudPrev.xp || li.need !== hudPrev.need)) {
+        if (xpBar) xpBar.style.strokeDashoffset = pctOff;
+        if (li.cur > hudPrev.xp) tickNum(xpTxt, hudPrev.xp, li.cur, v => `${v} / ${li.need} XP`, 'xp');
+        else { animTok.xp++; if (xpTxt) xpTxt.textContent = `${li.cur} / ${li.need} XP`; }
+      }
     }
 
     /* petali */
@@ -341,13 +349,16 @@
     if (cleanup) { cleanup(); cleanup = null; }
     if (cls !== 'lvup') lvShowing = null;
     const m = $('#modal');
-    $('#modalBox').className = 'box ' + (cls || '');
-    $('#modalBox').innerHTML = `<button class="x" data-act="close" aria-label="Chiudi">×</button>` + html;
+    const box = $('#modalBox');
+    box.className = 'box ' + (cls || '');
+    box.innerHTML = `<button class="x" data-act="close" aria-label="Chiudi">×</button>` + html;
+    if (cls === 'lvup') box.setAttribute('aria-labelledby', 'lvup-title');
+    else box.removeAttribute('aria-labelledby');
     m.hidden = false;
-    const f = $('#modalBox').querySelector('input,textarea,button:not(.x)');
+    const f = box.querySelector('input,textarea,button:not(.x)');
     if (f) f.focus();
   };
-  const close = () => {
+  const close = (route) => {
     if (setModalOpen) {
       flushSettingsInputs();
       setModalOpen = false;
@@ -358,47 +369,94 @@
     if (cleanup) { cleanup(); cleanup = null; }
     const wasLv = lvShowing; lvShowing = null;
     $('#modal').hidden = true;
-    render();
-    if (wasLv) afterLv(wasLv);
+    if (route && location.hash !== route) location.hash = route;
+    else render();
+    if (wasLv) {
+      if (!route) restoreLevelFocus(wasLv.source);
+      afterLv(wasLv);
+    }
     if (lvQueue.length) setTimeout(() => showLv(), reduceMotion() ? 0 : 260);
   };
 
-  /* ---------- livello nuovo e titolo nuovo (docs/DESIGN-LIVELLI.md) ---------- */
+  /* ---------- emblema, livelli e titoli ---------- */
   const TIER_PILL = { ag: 'Stemma d’argento', au: 'Stemma d’oro', iri: 'Stemma iridescente', br: 'Stemma di bronzo' };
+  const EMBLEM_TILT = { br: .36, ag: .85, au: 1.04, iri: 1.36 };
+  let emblemPaused = false, emblemReplayTimer = null;
   const stars = n => '★'.repeat(n);
-  const emb = (lv, cls) => `<span class="emb t-${A.tier(lv).id} ${cls || ''}" aria-hidden="true"><span>${lv}</span></span>`;
-  const bigAva = () => `<span class="ava-in xl" aria-hidden="true"><img class="b" src="assets/hana/body-${esc((A.Hana && A.Hana.outfit) || S().outfit || 'divisa')}.webp" alt=""><img class="f" src="assets/hana/face-proud.webp" alt=""></span>`;
-  const petRow = (p, i = 0) => p ? `<ul class="lvup-rw"><li style="--i:${i}"><svg class="ic pink" viewBox="0 0 60 60" aria-hidden="true"><use href="#petal"/></svg>+${p} petali</li></ul>` : '';
+  const emb = (lv, { parts = A.emblemParts(), mark = lv, joining } = {}) => `<span class="emb rank" data-tier="${A.tier(lv).id}" aria-hidden="true">
+    ${A.GROUPS.map((g, i) => `<span class="emb-piece${g.id === joining ? ' joining' : ''}" data-lit="${parts.includes(g.id)}" style="--angle:${i * 360 / A.GROUPS.length}deg;--i:${i}"></span>`).join('')}
+    <span class="emb-core">${typeof mark === 'string' ? `<span class="emb-stars">${esc(mark)}</span>` : `<span>${mark}</span>`}</span></span>`;
+  const emblemBoard = (lv, opts = {}) => `<div class="emblem-board rank" data-tier="${A.tier(lv).id}"${opts.motion ? ` data-motion="${opts.motion}"` : ''} aria-hidden="true">
+    <span class="emb-socket"></span><span class="emb-ambient-ring"></span><span class="emb-aura"></span>
+    <span class="emb-wave"></span><span class="emb-orbit first"></span><span class="emb-orbit second"></span>
+    ${Array.from({ length: 8 }, (_, i) => `<i class="emb-spark" style="--i:${i};--angle:${13 + 45 * i}deg"></i>`).join('')}
+    <span class="emb-plane">${emb(lv, opts)}</span></div>`;
+  const hasEmblemAtmosphere = tier => tier.id === 'au' || tier.id === 'iri';
+  const emblemAtmosphere = tier => hasEmblemAtmosphere(tier)
+    ? `<div class="emb-atmosphere" aria-hidden="true">
+      ${[12, 21, 28, 37, 45, 54].map((x, i) => `<i style="--x:${x}%;--y:${(i * 37 + 19) % 70 + 12}%;--i:${i}"></i>`).join('')}
+      </div>` : '';
+  const emblemPause = tier => hasEmblemAtmosphere(tier)
+    ? `<button type="button" class="emb-pause" data-act="emblempause">${emblemPaused ? 'Riprendi atmosfera' : 'Pausa atmosfera'}</button>`
+    : '';
+  const petRow = p => p ? `<p class="lvup-rw"><svg class="ic pink" aria-hidden="true"><use href="#petal"/></svg>+${p} petali</p>` : '';
+  const restoreLevelFocus = source => {
+    const act = source?.dataset?.act;
+    const target = source?.isConnected && !source.closest('#modal') && source !== document.body ? source
+      : act && Array.from(document.querySelectorAll('#view [data-act]')).find(el => el.dataset.act === act && el.dataset.arg === source.dataset.arg);
+    (target || $('#lvBox')).focus({ preventScroll: true });
+  };
+  const levelArt = (lv, opts) => `<div class="lvup-art rank" data-tier="${A.tier(lv).id}" aria-hidden="true">
+    ${emblemAtmosphere(A.tier(lv))}${emblemBoard(lv, opts)}</div>`;
   const showLv = () => {
-    if (lvShowing || !lvQueue.length || !$('#modal').hidden) return;
+    if (lvShowing || !lvQueue.length || !$('#modal').hidden || A.Rel.active) return;
     const e = lvQueue.shift();
-    let html;
+    let html, kind, lv = e.level;
     if (e.type === 'level') {
       const nd = e.need;
-      html = `<span class="lvup-rays" aria-hidden="true"></span>${bigAva()}${emb(e.level, 'xl spin')}
-        <h2>Livello ${e.level}!</h2>
-        ${e.tierUp ? `<span class="lvup-pill">${TIER_PILL[e.tierUp.id]}</span>` : ''}
+      const missing = nd ? A.titleMissing(nd) : [];
+      kind = e.tierUp ? 'tier' : 'level';
+      html = `${levelArt(e.level, { motion: kind })}
+        ${e.tierUp ? `<p class="lvup-kicker">${TIER_PILL[e.tierUp.id]}</p>` : ''}
+        <h2 id="lvup-title">Livello ${e.level}!</h2>
         ${petRow(e.p)}
-        ${nd ? `<p class="lvup-need">Per il titolo «${esc(nd.n)}» manca: <b>${esc(nd.what)}</b> a ${stars(nd.st)}</p>
-          <div class="row"><button class="btn" data-act="lvtopic" data-arg="${esc(A.titleMissing(nd).join(','))}">Vai all’argomento</button><button class="btn ghost" data-act="close">Continua</button></div>`
-          : '<button class="btn wide" data-act="close">Continua</button>'}`;
-    } else {
+        ${missing.length ? `<div class="lvup-note"><strong>Per il titolo «${esc(nd.n)}»</strong>
+          <span>${esc(nd.what)} · ${nd.st} ${nd.st === 1 ? 'stella' : 'stelle'}</span></div>
+          <div class="lvup-actions"><button class="btn" data-act="lvtopic" data-arg="${esc(missing.join(','))}">${missing.length === 1 ? 'Vai all’argomento' : 'Vai agli argomenti'}</button><button class="btn ghost" data-act="close">Continua</button></div>`
+          : '<div class="lvup-actions"><button class="btn" data-act="close">Continua</button></div>'}`;
+    } else if (e.type === 'title') {
       const t = e.t;
-      html = `<span class="lvup-rays" aria-hidden="true"></span>${bigAva()}${emb(t.lv, 'xl spin')}
-        <p class="kicker">Titolo nuovo</p><h2>«${esc(t.n)}»</h2>
-        <p class="lvup-why">${esc(t.what)} a ${stars(t.st)} e livello ${t.lv}</p>
+      lv = t.lv;
+      kind = 'title';
+      html = `${levelArt(lv, { mark: stars(t.st), motion: kind })}
+        <p class="lvup-kicker">Titolo sbloccato</p><h2 id="lvup-title">${esc(t.n)}</h2>
         ${petRow(e.p)}
-        <div class="row"><button class="btn" data-act="lvtess" data-arg="${t.lv}">Vedi la tessera</button><button class="btn ghost" data-act="close">Continua</button></div>`;
+        <div class="lvup-note"><strong>Livello ${t.lv} · ${t.st} ${t.st === 1 ? 'stella' : 'stelle'}</strong>
+          <span>${esc(t.what)}</span></div>
+        <div class="lvup-actions"><button class="btn" data-act="lvtess" data-arg="${t.lv}">Vedi la tessera</button><button class="btn ghost" data-act="close">Continua</button></div>`;
+    } else {
+      const group = A.GROUPS.find(g => g.id === e.group);
+      const complete = e.parts.length === A.GROUPS.length;
+      kind = complete ? 'complete' : 'join';
+      html = `${levelArt(e.level, { parts: e.parts, joining: e.group, motion: kind })}
+        <p class="lvup-kicker">${e.parts.length} di ${A.GROUPS.length} pezzi</p>
+        <h2 id="lvup-title">${complete ? 'Emblema completo!' : 'Nuovo pezzo dell’emblema'}</h2>
+        <div class="lvup-note"><strong>${esc(group.n)}</strong><span>Boss sconfitto · ${esc(group.boss)}</span></div>
+        <div class="lvup-actions"><button class="btn" data-act="lvtess">Vedi l’emblema</button><button class="btn ghost" data-act="close">Continua</button></div>`;
     }
-    modal(html, 'lvup');
+    modal(html + emblemPause(A.tier(lv)), 'lvup');
+    $('#modalBox').dataset.reveal = kind;
     lvShowing = e;
+    if (e.type === 'level') sfx('level');
+    if (A.Hana && A.Hana.emote) { A.Hana.emote('✦', 'gold'); A.Hana.react('joy'); }
   };
   const afterLv = e => {
     if (e.type === 'level') {
       if (lvQueue.some(x => x.type === 'title')) return; // parla la scheda del titolo
-      A.Dlg.vars.level = e.level; A.Dlg.vars.title = e.need ? e.need.n : A.title();
-      say(A.pick(e.need ? A.LINES.levelup_need : A.LINES.levelup));
-    } else {
+      const need = e.need && A.titleMissing(e.need).length;
+      A.Dlg.vars.level = e.level; A.Dlg.vars.title = need ? e.need.n : A.title();
+      say(A.pick(need ? A.LINES.levelup_need : A.LINES.levelup));
+    } else if (e.type === 'title') {
       A.Dlg.vars.title = e.t.n;
       say(A.pick(A.LINES.title));
     }
@@ -1019,33 +1077,65 @@
   /* tessera dello studente: stemma, titolo, collezione dei titoli (docs/DESIGN-LIVELLI.md) */
   const vTessera = () => {
     const s = S(), li = A.levelInfo(), now = A.titleNow(), tier = A.tier(li.lv);
-    const stampLv = pendingStamp;
-    const topicName = id => { const t = A.TOPICS.find(x => x.id === id); return t ? t.n : id; };
+    const stampLv = pendingStamp, parts = A.emblemParts();
+    const rankPath = A.TIERS.map(t => `<li class="rank${li.lv >= t.from ? ' reached' : ''}" data-tier="${t.id}"${t === tier ? ' aria-current="step"' : ''}>
+      <i aria-hidden="true"></i><b>${esc(t.n)}</b><small>Liv. ${t.from}</small></li>`).join('');
+    const requirement = (done, text) => `<span class="tt-req${done ? ' ok' : ''}">
+      <span class="tt-check" role="img" aria-label="${done ? 'Requisito raggiunto' : 'Requisito da raggiungere'}">${done ? '✓' : ''}</span><span>${text}</span></span>`;
     const tile = t => {
-      const own = s.titles.includes(t.lv), lvOk = li.lv >= t.lv, topOk = A.titleTopicsOk(t);
-      const st = own ? 'own' : lvOk ? 'near' : 'locked';
+      const own = s.titles.includes(t.lv), lvOk = li.lv >= t.lv;
       const miss = A.titleMissing(t);
-      const reqTxt = t.req === 'all' || t.req.length ? `${esc(t.what)} · ${stars(t.st)}` : 'Iscrizione';
-      const label = `${t.n}: ${own ? 'ottenuto' : lvOk ? 'manca l’argomento' : 'bloccato'}`;
-      const inner = `${emb(t.lv)}<b>${esc(t.n)}</b>
-        <small class="${lvOk || own ? 'ok' : ''}">${lvOk || own ? '✓' : '○'} Livello ${t.lv}</small>
-        <small class="${topOk || own ? 'ok' : ''}">${topOk || own ? '✓' : '○'} ${reqTxt}</small>`;
-      return st === 'near'
-        ? `<button type="button" class="tt near" data-act="lvtopic" data-arg="${esc(miss.join(','))}" aria-label="${esc(label)}. Manca: ${esc(miss.map(topicName).join(', '))}. Apri gli argomenti">${inner}</button>`
-        : `<div class="tt ${st}${stampLv === t.lv ? ' new' : ''}" aria-label="${esc(label)}">${inner}</div>`;
+      const st = t === now ? 'current' : own ? 'own' : lvOk && miss.length ? 'near' : 'locked';
+      const status = { current: 'Titolo attuale', own: 'Ottenuto', near: 'Da studiare', locked: 'Da sbloccare' }[st];
+      const study = t.st ? `${esc(t.what)} <span class="tt-stars" role="img" aria-label="${t.st} ${t.st === 1 ? 'stella' : 'stelle'}">${stars(t.st)}</span>` : 'Iscrizione';
+      const inner = `<span class="tt-head">${emb(t.lv, { parts })}<span><small class="tt-state">${status}</small><strong>${esc(t.n)}</strong></span></span>
+        ${requirement(lvOk || own, `Livello ${t.lv}`)}
+        ${requirement(!miss.length || own, study)}`;
+      return `<li class="tt-item">${st === 'near'
+        ? `<button type="button" class="tt near" data-act="lvtopic" data-arg="${esc(miss.join(','))}">${inner}
+          <span class="tt-link">Apri ${miss.length === 1 ? 'l’argomento' : 'gli argomenti'} <span aria-hidden="true">→</span></span></button>`
+        : `<div class="tt ${st}${stampLv === t.lv ? ' new' : ''}">${inner}</div>`}</li>`;
     };
-    return `<section class="tess t-${tier.id}" aria-label="Tessera dello studente">
-        <div class="tess-uni"><span>Università di Hana · Tessera</span><span>A.A. 2026/27</span></div>
-        ${emb(li.lv, 'lg' + (stampLv ? ' spin' : ''))}
-        <div class="tess-main"><h2>${esc(now.n)}</h2><p>Livello ${li.lv} · stemma ${tier.n} · ${s.titles.length} titoli su ${A.TITLES.length}</p>
-          ${meter(li.cur, li.need, 'tess-xp')}<small>${li.cur} / ${li.need} XP al livello ${li.lv + 1}</small></div>
-        ${stampLv ? '<span class="stamp" aria-hidden="true">Titolo nuovo!</span>' : ''}
+    const xpWidth = (li.cur / li.need * 100).toFixed(2) + '%';
+    return `<section class="tess rank" data-tier="${tier.id}" aria-label="Tessera dello studente">
+        <div class="tess-cover">
+          ${emblemAtmosphere(tier)}
+          <header class="tess-uni"><span>Tessera dello studente</span><span>A.A. 2026/27</span></header>
+          <div class="tess-main">
+            <div class="tess-name"><p class="tess-university">Università di Hana</p><h2 id="tessera-title" tabindex="-1">${esc(now.n)}</h2>
+              <span class="tess-rank">${TIER_PILL[tier.id]}</span>
+              ${stampLv ? `<p class="tess-stamp" role="status"><span aria-hidden="true">✦</span> Titolo registrato · ${esc(A.TITLES.find(t => t.lv === stampLv)?.n)}</p>` : ''}</div>
+            <div class="tess-crest" id="tessera-emblem" aria-label="Livello ${li.lv} · ${parts.length} di ${A.GROUPS.length} pezzi" role="img">
+              ${emblemBoard(li.lv, { parts })}</div>
+          </div>
+          <div class="tess-progress">
+            <div><b>${li.cur} <span>/ ${li.need} XP</span></b><small>${li.need - li.cur} XP al livello ${li.lv + 1}</small></div>
+            <div class="tess-xp" role="progressbar" aria-label="XP al livello successivo" aria-valuemin="0" aria-valuemax="${li.need}" aria-valuenow="${li.cur}">
+              <i style="--xp:${xpWidth}"></i></div>
+          </div>
+          <div class="tess-emblem-actions">
+            <button type="button" class="emb-replay" data-act="emblemreplay">Riproduci animazione <span aria-hidden="true">↻</span></button>
+            ${emblemPause(tier)}
+          </div>
+        </div>
+        <ol class="tess-tiers" aria-label="Fasce dello stemma">${rankPath}</ol>
       </section>
-      <article class="card tess-titles">
-        <div class="ch"><div><p class="kicker">Collezione</p><h3>Titoli: livello + argomento studiato</h3></div><span class="pill">${s.titles.length}/${A.TITLES.length}</span></div>
-        <p class="small">Il livello sale con gli XP; il titolo arriva solo quando hai anche studiato l’argomento. Bordo <b>oro tratteggiato</b>: il livello c’è, manca l’argomento (toccalo per aprirlo). Lo stemma cambia metallo ai livelli 7, 15 e 20. Un titolo ottenuto resta tuo.</p>
-        <div class="tgrid">${A.TITLES.map(tile).join('')}</div>
-      </article>`;
+      <section class="emb-collection" aria-labelledby="emblema-heading">
+        <header class="emb-collection-head"><div><h3 id="emblema-heading">Emblema da completare</h3>
+          <p>Ogni boss sconfitto aggiunge un pezzo.</p></div><span class="tess-count"><b>${parts.length}/${A.GROUPS.length}</b> pezzi</span></header>
+        <ul class="emb-collection-parts">${A.GROUPS.map(g => {
+          const got = parts.includes(g.id);
+          return `<li class="${got ? 'earned' : 'locked'}"><span class="emb-collection-dot" aria-hidden="true">${got ? '✓' : ''}</span>
+            <strong>${esc(g.n)}</strong><small>${got ? 'Pezzo sbloccato' : 'Da sconfiggere'}</small></li>`;
+        }).join('')}</ul>
+        <a class="emb-boss-link" href="#argomenti">Vedi i boss in Percorso <span aria-hidden="true">→</span></a>
+      </section>
+      <section class="tess-titles" aria-labelledby="titoli-heading">
+        <header class="tess-titles-head"><div><h3 id="titoli-heading">Collezione dei titoli</h3>
+          <p>Per sbloccare un titolo raggiungi il livello e le stelle indicati.</p></div>
+          <span class="tess-count"><b>${s.titles.length}/${A.TITLES.length}</b> ottenuti</span></header>
+        <ul class="tgrid">${A.TITLES.map(tile).join('')}</ul>
+      </section>`;
   };
 
   const vHana = sub => {
@@ -1069,7 +1159,7 @@
       { k: 'tessera', ic: '🎓', t: 'Tessera', val: `Livello ${A.levelInfo().lv}`, sub: `${s.titles.length} titoli su ${A.TITLES.length}`, badge: '', bcls: '' },
       { k: 'traguardi', ic: '★', t: 'Traguardi', val: `${stars.got}/${stars.max} ★`, sub: unclaimedAch ? `${unclaimedAch} ${unclaimedAch === 1 ? 'premio pronto' : 'premi pronti'}` : `${unlockedAch}/${A.ACH.length} sbloccati`, badge: unclaimedAch ? String(unclaimedAch) : '', bcls: 'gold' }
     ];
-    const hub = `<nav class="hana-hub" aria-label="Sezioni Hana">${hubTiles.map(x => `
+    const hub = `<nav class="hana-hub${hanaSub === 'tessera' ? ' hub-tessera' : ''}" aria-label="Sezioni Hana">${hubTiles.map(x => `
       <button type="button" class="hub-tile ${hanaSub === x.k ? 'on' : ''}" data-act="hsub" data-arg="${x.k}" aria-current="${hanaSub === x.k ? 'page' : 'false'}">
         <div class="hub-top"><span class="hub-ic" aria-hidden="true">${x.ic}</span>${x.badge ? `<b class="sbadge ${x.bcls}">${x.badge}</b>` : ''}</div>
         <strong class="hub-t">${x.t}</strong>
@@ -1520,6 +1610,11 @@
     $('.gear').setAttribute('aria-current', (h === 'opzioni' || setModalOpen) ? 'page' : 'false');
     if (h !== 'argomenti') hiTopics = null;
     $('#view').innerHTML = VIEWS[h]();
+    if (h === 'tessera' && focusTessera) {
+      pendingStamp = null;
+      focusTessera = false;
+      $('#tessera-title').focus({ preventScroll: true });
+    }
     if (tabChanged && !reduceMotion()) {
       const v = $('#view');
       v.classList.remove('view-in'); void v.offsetWidth; v.classList.add('view-in');
@@ -1529,7 +1624,11 @@
     if (h === 'argomenti' && hiTopics && !hiTopics.scrolled) setTimeout(() => {
       if (!hiTopics || hiTopics.scrolled) return;
       const hl = document.querySelector('.topics li.hi');
-      if (hl && typeof hl.scrollIntoView === 'function') { hiTopics.scrolled = true; hl.scrollIntoView({ block: 'center', behavior: reduceMotion() ? 'auto' : 'smooth' }); }
+      if (hl && typeof hl.scrollIntoView === 'function') {
+        hiTopics.scrolled = true;
+        hl.querySelector('button')?.focus({ preventScroll: true });
+        hl.scrollIntoView({ block: 'center', behavior: reduceMotion() ? 'auto' : 'smooth' });
+      }
     }, 150);
     topicLabel();
     if (nextTab === 'hana' && hanaSub === 'stile') drawThumbs();
@@ -1861,9 +1960,29 @@
       render();
     },
     tfilter: k => { topicFilter = k; render(); },
-    /* prima l'indirizzo, poi la chiusura: così close() disegna già la pagina giusta */
-    lvtess: lv => { pendingStamp = +lv || null; setTimeout(() => { pendingStamp = null; }, 3000); location.hash = '#tessera'; if (!$('#modal').hidden) close(); },
-    lvtopic: ids => { hiTopics = String(ids || '').split(',').filter(Boolean); topicFilter = 'all'; location.hash = '#argomenti'; if (!$('#modal').hidden) close(); },
+    lvtess: lv => { pendingStamp = Number(lv) || null; focusTessera = true; close('#tessera'); },
+    emblempause: () => {
+      emblemPaused = !emblemPaused;
+      document.documentElement.dataset.emblemPaused = String(emblemPaused);
+      document.querySelectorAll('[data-act="emblempause"]').forEach(button => {
+        button.textContent = emblemPaused ? 'Riprendi atmosfera' : 'Pausa atmosfera';
+      });
+    },
+    emblemreplay: () => {
+      const board = $('#tessera-emblem .emblem-board');
+      if (!board || reduceMotion()) return;
+      clearTimeout(emblemReplayTimer);
+      delete board.dataset.motion;
+      void board.offsetWidth;
+      board.dataset.motion = 'replay';
+      emblemReplayTimer = setTimeout(() => { delete board.dataset.motion; }, 1900);
+    },
+    lvtopic: ids => {
+      hiTopics = String(ids || '').split(',').filter(Boolean);
+      topicFilter = 'all';
+      if ($('#modal').hidden) location.hash = '#argomenti';
+      else close('#argomenti');
+    },
     claim: id => {
       const p = A.PHASES.find(x => x.id === id), r = A.claimChapter(p);
       if (r) { sfx('level'); burst(); say([`proud|${p.ch} completato: ${Math.round(r.ratio * 100)}% dei giorni a obiettivo.`].concat(flush())); }
@@ -2089,6 +2208,19 @@
     A.drawScene($('#scene'));
     A.Hana.mount($('#hana'));
     A.Dlg.init($('#dlg'), $('#dlgText'), $('#choices'));
+    const finePointer = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)');
+    const emblemReducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)');
+    ['#view', '#modalBox'].forEach(sel => $(sel).addEventListener('pointermove', e => {
+      if (!finePointer?.matches || e.pointerType === 'touch' || emblemReducedMotion?.matches) return;
+      const board = e.target.closest('.emblem-board');
+      if (!board) return;
+      const rect = board.getBoundingClientRect(), tilt = EMBLEM_TILT[board.dataset.tier];
+      const x = (e.clientX - rect.left) / rect.width, y = (e.clientY - rect.top) / rect.height;
+      board.style.setProperty('--tilt-x', `${(.5 - y) * 13 * tilt}deg`);
+      board.style.setProperty('--tilt-y', `${(x - .5) * 15 * tilt}deg`);
+      board.style.setProperty('--light-x', `${x * 100}%`);
+      board.style.setProperty('--light-y', `${y * 100}%`);
+    }, { passive: true }));
     document.addEventListener('click', e => {
       const b = e.target.closest('[data-act]');
       if (!b || b.disabled) return;
@@ -2137,7 +2269,19 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { flushSettingsInputs(); A.save(true); } });
     window.addEventListener('pagehide', () => { flushSettingsInputs(); A.save(true); });
     $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') close(); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal').hidden) close(); });
+    document.addEventListener('keydown', e => {
+      if ($('#modal').hidden) return;
+      if (e.key === 'Escape') { e.preventDefault(); close(); }
+      if (e.key === 'Tab' && lvShowing) {
+        const box = $('#modalBox');
+        const buttons = Array.from(box.querySelectorAll('button:not(:disabled)')).filter(button => button.getClientRects().length);
+        const first = buttons[0], last = buttons[buttons.length - 1], active = document.activeElement;
+        if (!box.contains(active) || active === (e.shiftKey ? first : last)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        }
+      }
+    });
     $('#hana').addEventListener('click', e => {
       if (A.Rel.active) return;
       const hEl = $('#hana');

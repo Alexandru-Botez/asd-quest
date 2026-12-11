@@ -507,6 +507,7 @@ window.AQ = window.AQ || {};
 
   /* ---------- argomenti e boss ---------- */
   A.allTopics = () => A.TOPICS.concat(A.S.custom);
+  A.emblemParts = (s = A.S) => A.GROUPS.filter(g => s.claimed?.['boss_' + g.id]).map(g => g.id);
   A.setStar = (id, lv) => {
     const cur = A.S.topics[id] || 0;
     if (lv === cur) lv = cur - 1; // ri-cliccare la stella la toglie
@@ -531,6 +532,7 @@ window.AQ = window.AQ || {};
         boss = { group: A.GROUPS.find(x => x.id === g), card };
         if (!A.S.stats.firstBoss && boss.group) A.S.stats.firstBoss = boss.group.boss;
         A.day().boss = boss.group ? boss.group.boss : true;
+        ev('emblem', { group: g, parts: A.emblemParts(), level: A.levelInfo().lv });
         A.unlock('boss');
         if (A.Letters) A.Letters.sync();
       }
@@ -587,7 +589,7 @@ window.AQ = window.AQ || {};
   A.achProgress = a => {
     const s = A.S, st = s.stats, owned = Object.keys(s.cards).length;
     const bestStreak = Math.max(s.streak.count || 0, s.streak.best || 0);
-    const bosses = A.GROUPS.filter(g => !!s.claimed['boss_' + g.id]).length;
+    const bosses = A.emblemParts(s).length;
     const topics1 = A.allTopics().filter(t => (s.topics[t.id] || 0) >= 1).length;
     const tools = ['checkin', 'breathe', 'worry', 'reframe', 'step', 'plan', 'win'].filter(k => s.tools[k]).length;
     const replies = Object.keys((s.letters && s.letters.replies) || {}).length;
