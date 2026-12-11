@@ -456,8 +456,11 @@ assert(A.saveStatus.recovered === true && recovered.name === 'Elena', 'A.load re
 /* ---------- 13. Test Animazioni Tier 1 (rig Hana, headpat, atmosfere per tutti gli 8 scenari) ---------- */
 assert(indexHtml.includes('id="amb"'), 'Contenitore atmosfera dinamica #amb presente in index.html');
 A.Hana.draw();
-assert(getEl('hana').innerHTML.includes('h-px') && getEl('hana').innerHTML.includes('h-react') && getEl('hana').innerHTML.includes('h-face-prev') && getEl('hana').innerHTML.includes('h-emotes'), 'Rig multistrato di Hana montato correttamente');
-assert(typeof A.Hana.react === 'function' && typeof A.Hana.emote === 'function' && typeof A.Hana.pat === 'function' && typeof A.Hana.mouthStep === 'function', 'API Tier 1 su A.Hana presenti');
+assert(getEl('hana').innerHTML.includes('h-px') && getEl('hana').innerHTML.includes('h-react') && getEl('hana').innerHTML.includes('h-face-prev') && getEl('hana').innerHTML.includes('h-emotes') && getEl('hana').innerHTML.includes('h-gl'), 'Rig multistrato di Hana e canvas WebGL Tier 2 montati correttamente');
+assert(typeof A.Hana.react === 'function' && typeof A.Hana.emote === 'function' && typeof A.Hana.pat === 'function' && typeof A.Hana.mouthStep === 'function' && typeof A.Hana.setPointer === 'function' && !!A.Hana.mesh, 'API Tier 1 + Tier 2 su A.Hana presenti');
+A.Hana.setPointer(0.5, -0.3);
+assert(A.Hana.mesh.tx === 0.5 && A.Hana.mesh.ty === -0.3, 'Puntatore WebGL LiveMesh aggiornato correttamente');
+A.Hana.setPointer(0, 0);
 A.Rel.pokeT = [];
 ['m', 'f', 'n'].forEach(g => {
   A.S.gender = g; A.Rel.pokeT = [];
