@@ -539,6 +539,30 @@ Object.entries(expectedAmb).forEach(([scId, cls]) => {
   assert(bad.titles.join() === '1,7' && bad.lvPaid === 1, 'Titoli e lvPaid ripuliti da valori non validi');
 }
 
+/* ---------- 15. Emblema e pezzi dei boss ---------- */
+{
+  A.S = A.fresh();
+  A.events.length = 0;
+  assert(A.emblemParts().length === 0, 'Emblema: profilo nuovo con tutte le sedi vuote');
+  const graphTopics = A.TOPICS.filter(t => t.g === 'graph');
+  const lastTopic = graphTopics[graphTopics.length - 1].id;
+  graphTopics.slice(0, -1).forEach(t => { A.S.topics[t.id] = 3; });
+  A.setStar(lastTopic, 2);
+  assert(!A.events.some(e => e.type === 'emblem') && A.emblemParts().length === 0, 'Emblema: il pezzo aspetta la vittoria sul boss');
+  const boss = A.setStar(lastTopic, 3);
+  const piece = A.events.find(e => e.type === 'emblem');
+  assert(boss.group.id === 'graph' && piece.group === 'graph' && piece.parts.join() === 'graph', 'Emblema: il boss dei grafi sblocca il pezzo dei grafi');
+  A.events.length = 0;
+  A.setStar(lastTopic, 3);
+  A.setStar(lastTopic, 3);
+  assert(A.emblemParts().join() === 'graph' && !A.events.some(e => e.type === 'emblem'), 'Emblema: togliere e ripristinare una stella non ripete la ricompensa');
+  sandbox.location.hash = '#tessera';
+  A.ui.render();
+  assert(getEl('view').innerHTML.includes('Grafi</strong><small>Pezzo sbloccato') && getEl('lvMark').innerHTML.includes('data-lit="true"'), 'Emblema: il pezzo compare nella Tessera e nella barra');
+  const saved = A.sanitizeState({ ...A.fresh(), claimed: { boss_tree: '2026-12-20', boss_fond: '2026-12-21', boss_unknown: '2026-12-22' } });
+  assert(A.emblemParts(saved).join() === 'fond,tree', 'Emblema: recupera i pezzi dai boss del salvataggio senza dipendere dall’ordine di vittoria');
+}
+
 console.log(`ASD Quest verify: ${pass} passed, ${fail} failed`);
 if (failures.length) {
   console.error('FAILURES:\n - ' + failures.join('\n - '));
