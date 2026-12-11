@@ -274,7 +274,7 @@
         <article class="card hot session-card"><p class="kicker">Sessione in corso</p><h2>${lbl}${ses.topic ? ` · ${esc(ses.topic)}` : ''}</h2>
           <p class="small">${ses.mode === 'exam' ? 'Come allo scritto vero: niente messaggi fino alla fine. Il timer è accanto a Hana.' : 'Il timer è accanto a Hana. Qui sotto trovi solo quello che serve adesso.'}</p>
           <div><p class="small">Minuti di oggi, prima di questa sessione</p>${bar(d.min, t.min, 'thick')}</div>
-          ${ses.mode === 'exam' ? '' : '<div class="row"><button class="btn soft" data-act="tool" data-arg="vittorie">Metti una vittoria nel barattolo</button><button class="btn ghost" data-act="tool" data-arg="passi">Spezzettatore</button></div>'}
+          ${ses.mode === 'exam' ? '' : '<div class="row"><button class="btn soft" data-act="tool" data-arg="vittorie">Metti una vittoria nel barattolo</button><button class="btn soft" data-act="tool" data-arg="passi">Spezzettatore</button></div>'}
         </article>
         ${ses.mode === 'exam' ? '' : quests}
       </section>`;
@@ -308,7 +308,7 @@
       </article>
       <article class="card"><div class="ch"><h3>Piani SE-ALLORA</h3><span class="val">${s.plans.length}</span></div>
         ${s.plans.length ? `<ul class="plans">${s.plans.slice(0, 3).map(x => `<li>Se <b>${esc(x.if)}</b>, allora <b>${esc(x.then)}</b>.</li>`).join('')}</ul>` : '<p class="small">Decidere prima «quando succede X faccio Y» aiuta a non rimandare.</p>'}
-        <button class="btn ghost" data-act="tool" data-arg="piano">${s.plans.length ? 'Nuovo piano' : 'Crea il primo piano'}</button>
+        <button class="btn soft" data-act="tool" data-arg="piano">${s.plans.length ? 'Nuovo piano' : 'Crea il primo piano'}</button>
       </article>
     </section>`;
   };
@@ -355,7 +355,10 @@
   let cardFilter = 'all';
   const vCarte = () => {
     const s = S(), owned = Object.keys(s.cards).length, due = A.dueCards().length;
-    const list = A.CARDS.filter(c => cardFilter === 'all' || (cardFilter === 'have') === !!s.cards[c.id]);
+    const RO = { l: 0, e: 1, r: 2, c: 3 };
+    /* prima le carte trovate (dalla più rara), poi i dorsi da trovare */
+    const list = A.CARDS.filter(c => cardFilter === 'all' || (cardFilter === 'have') === !!s.cards[c.id])
+      .sort((a, b) => (!!s.cards[b.id] - !!s.cards[a.id]) || (s.cards[a.id] ? RO[a.r] - RO[b.r] : 0));
     return `<section>${vhead('Carte', `${owned} di ${A.CARDS.length} concetti d’esame trovati. Arrivano con le sessioni da 20 minuti in su; ogni 10 pescate almeno una è epica.`)}
       <div class="rtiles">${['c', 'r', 'e', 'l'].map(r => { const tot = A.CARDS.filter(c => c.r === r).length, have = A.CARDS.filter(c => c.r === r && s.cards[c.id]).length; return `<div class="rtile r-${r}"><div class="li-top"><span>${rar(r)}</span><b>${have}/${tot}</b></div>${meter(have, tot)}</div>`; }).join('')}</div>
       <div class="row"><button class="btn" data-act="quiz">${due ? `Ripassa ${due} ${due === 1 ? 'carta' : 'carte'}` : 'Ripasso libero'}</button><button class="btn soft" data-act="extraroll" ${s.petals < 30 ? 'disabled' : ''}>Pesca extra · 30 petali</button><span class="small">Epica garantita entro ${10 - s.pity} pescate</span></div>
@@ -553,7 +556,6 @@
 
   const vOpzioni = () => {
     const s = S(), st = s.settings, g = s.gender === 'f' ? 'a' : s.gender === 'm' ? 'o' : 'o/a';
-    const save = '<button class="btn">Salva</button>';
     return `<section>${vhead('Opzioni')}
       <form class="settings" data-form="settings">
         <article class="card"><h3>Tu</h3>
@@ -561,7 +563,6 @@
           <fieldset class="field"><legend>Come vuoi che Hana ti parli?</legend>
             ${[['m', 'Al maschile (pronto)'], ['f', 'Al femminile (pronta)'], ['n', 'Neutro (pronto/a)']].map(([v, l]) => `<label class="radio"><input type="radio" name="gender" value="${v}" ${s.gender === v ? 'checked' : ''}> ${l}</label>`).join('')}
           </fieldset>
-          <div>${save}</div>
         </article>
         <article class="card"><h3>Studio</h3>
           <div class="row2">
@@ -569,10 +570,8 @@
             <label class="field">Pausa (minuti)<input name="brk" type="number" min="1" max="30" value="${st.brk}"></label>
           </div>
           <label class="field">Data dell’esame, cioè dell’ultima prova (facoltativa)<input name="exam" type="date" value="${esc(st.exam)}"></label>
-          ${s.rel.examDone || A.examPassed() ? '' : '<div><button type="button" class="btn ghost" data-act="examdone">Ho fatto l’esame</button></div>'}
           <label class="field">Premio abbinato: qualcosa che ti concedi solo mentre studi<input name="bundle" maxlength="80" placeholder="La mia playlist lo-fi preferita" value="${esc(st.bundle)}"></label>
           <label class="radio"><input type="checkbox" name="quiet" ${st.quiet ? 'checked' : ''}> Niente messaggi di Hana durante le sessioni (come in Modalità Esame)</label>
-          <div>${save}</div>
         </article>
         <article class="card"><h3>Hana</h3>
           <fieldset class="field"><legend>Carattere</legend>
@@ -581,14 +580,13 @@
           </fieldset>
           <p class="small">In modalità intensa Hana non ti toglie mai niente e perdona subito. Nei giorni in cui al check-in dici di essere in ansia o sopraffatt${g}, torna dolce.</p>
           <label class="radio"><input type="checkbox" name="sound" ${st.sound ? 'checked' : ''}> Suoni</label>
-          <div>${save}</div>
         </article>
         <article class="card"><h3>Aspetto</h3>
           <fieldset class="field"><legend>Tema</legend>
             ${[['system', 'Come il sistema'], ['light', 'Chiaro'], ['dark', 'Scuro']].map(([v, l]) => `<label class="radio"><input type="radio" name="theme" value="${v}" ${(st.theme || 'system') === v ? 'checked' : ''}> ${l}</label>`).join('')}
           </fieldset>
-          <div>${save}</div>
         </article>
+        <div class="save-bar"><button class="btn big">Salva opzioni</button></div>
       </form>
       <article class="card" style="margin-top:16px"><h3>Dati</h3>
         <p class="small">I progressi restano solo in questo browser. Copia il backup per spostarli o conservarli.</p>
@@ -813,7 +811,7 @@
   };
   const showQuiz = (reveal) => {
     if (quiz.i >= quiz.ids.length) {
-      modal(`<h2>Ripasso finito</h2>${tiles([[quiz.ok + '/' + quiz.ids.length, 'sapute', 'teal']])}<p class="small">Le carte sbagliate tornano domani, quelle giuste tra qualche giorno. Rispondere a memoria fissa i concetti molto più che rileggere.</p><div class="row"><button class="btn" data-act="close">Chiudi</button></div>`);
+      modal(`<h2>Ripasso finito</h2>${tiles([[quiz.ok + '/' + quiz.ids.length, 'sapute', 'teal']])}<p class="small">Le carte sbagliate tornano domani, quelle giuste tra qualche giorno. Rispondere a memoria fissa i concetti molto più che rileggere.</p><button class="btn wide" data-act="close">Chiudi</button>`);
       say([quiz.ok === quiz.ids.length ? 'proud|Tutte giuste! La tua memoria è un heap ben bilanciato.' : 'happy|Ottimo ripasso. Gli errori di oggi sono le risposte giuste di domani.'].concat(A.Rel.afterQuiz(quiz.ids.length)));
       return;
     }
@@ -821,7 +819,7 @@
     modal(`<p class="kicker">${quiz.extra ? 'Ripasso libero' : 'Ripasso del giorno'} · ${quiz.i + 1} di ${quiz.ids.length}</p>
       <div class="cf r-${c.r} quizc"><div class="cf-top"><span>${rar(c.r)}</span><span>${esc(c.n)}</span></div><h4>${esc(c.q)}</h4>
       ${reveal ? `<p class="ans">${esc(c.a)}</p><p class="small">${esc(c.f)}</p>` : '<p class="small">Rispondi ad alta voce o su carta, poi controlla.</p>'}</div>
-      <div class="row">${reveal ? `<button class="btn" data-act="grade" data-arg="2">Sapevo</button><button class="btn soft" data-act="grade" data-arg="1">Quasi</button><button class="btn ghost" data-act="grade" data-arg="0">Non sapevo</button>` : `<button class="btn" data-act="reveal">Mostra risposta</button>`}</div>`, 'quiz');
+      <div class="row">${reveal ? `<button class="btn grade ok" data-act="grade" data-arg="2">Sapevo</button><button class="btn grade mid" data-act="grade" data-arg="1">Quasi</button><button class="btn grade no" data-act="grade" data-arg="0">Non sapevo</button>` : `<button class="btn" data-act="reveal">Mostra risposta</button>`}</div>`, 'quiz');
   };
 
   /* ---------- azioni ---------- */
@@ -842,7 +840,7 @@
     stop: () => {
       const s = S().session; if (!s) return;
       if (s.mode === 'break') { abandon(); return; }
-      say('worried|Vuoi davvero fermarti? I minuti fatti finora restano tuoi.', { choices: [{ label: 'Sì, mi fermo', fn: abandon }, { label: 'No, continuo', fn: () => say('focus|Così mi piace. Avanti!') }] });
+      say('worried|Vuoi davvero fermarti? I minuti fatti finora restano tuoi.', { choices: [{ label: 'Sì, mi fermo', fn: abandon }, { label: 'No, continuo', primary: true, fn: () => say('focus|Così mi piace. Avanti!') }] });
     },
     chest: () => {
       const r = A.openChest(); if (!r) return;
@@ -868,7 +866,7 @@
     extraroll: () => {
       if (!A.buy('roll')) return;
       const r = A.roll(); flush();
-      modal(`<h2>Pesca extra</h2><div class="flips">${flipCards([r])}</div><div class="row"><button class="btn" data-act="close">Chiudi</button></div>`, 'reward');
+      modal(`<h2>Pesca extra</h2><div class="flips">${flipCards([r])}</div><button class="btn wide" data-act="close">Chiudi</button>`, 'reward');
     },
     card: id => { const c = A.CARDS.find(x => x.id === id); modal(cardFace(c, true), 'cardv'); },
     star: arg => {

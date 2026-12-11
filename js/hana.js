@@ -187,7 +187,7 @@ window.AQ = window.AQ || {};
       this.ch.innerHTML = '';
       this.choices.forEach(c => {
         const b = document.createElement('button');
-        b.type = 'button'; b.className = 'choice'; b.textContent = c.label;
+        b.type = 'button'; b.className = c.primary ? 'choice primary' : 'choice'; b.textContent = c.label;
         b.addEventListener('click', () => { this.ch.innerHTML = ''; this.choices = null; c.fn(); });
         this.ch.appendChild(b);
       });
