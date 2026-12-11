@@ -22,7 +22,8 @@ Questo documento spiega come è organizzato il codice, in che ordine vengono car
 In `index.html` gli script devono essere caricati **esattamente** in questo ordine:
 
 ```text
-1. js/data.js     → Costanti di gioco: piano (PHASES), boss/argomenti (GROUPS, TOPICS),
+1. js/data.js     → Costanti di gioco: piano (PHASES, con `star` = livello argomenti
+                    da raggiungere entro fine capitolo), boss/argomenti (GROUPS, TOPICS),
                     carte (CARDS), missioni (QUESTS), tappe (BOND), vestiti, scenari,
                     regali, obiettivi (ACH) e linee base (LINES).
 2. js/game.js     → Date locali (offset per test), stato AQ.S, persistenza (load/save),

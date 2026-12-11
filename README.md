@@ -25,8 +25,8 @@ I progressi restano nel `localStorage` del browser (`asdquest.v1`). Dalla pagina
 
 - **Oggi:** timer di focus (15–50 min), modalità *«Solo 5 minuti»* per sbloccarsi, simulazioni scritte Moodle senza interruzioni (2–3 ore), 3 missioni giornaliere con scrigno, serie con protezioni e giorno di riposo settimanale.
 - **Percorso:**
-  - *Piano:* i 5 capitoli dall'11 dicembre al 12 gennaio con stato di ogni giorno e ricompensa di fine capitolo;
-  - *Argomenti:* i 19 argomenti del corso divisi in 5 gruppi, ciascuno con un **boss** da sconfiggere portando tutti gli argomenti a 3 stelle (appunti → esercizi → spiegazione a voce).
+  - *Piano:* una timeline con le date in evidenza, il conto alla rovescia all'esame, i 5 capitoli dall'11 dicembre al 12 gennaio con lo stato di ogni giorno e la ricompensa di fine capitolo;
+  - *Argomenti:* i 19 argomenti del corso divisi in 5 gruppi, ciascuno con un **boss** da sconfiggere portando tutti gli argomenti al livello «Orale» (appunti → esercizi → spiegazione a voce); ogni livello ha una scadenza legata a un capitolo.
 - **Carte:** 34 carte collezionabili (Comuni, Rare, Epiche, Leggendarie con garanzia epica ogni 10 pescate). Ogni carta è una domanda d'esame ripassata con un sistema a scatole distanziato (Leitner).
 - **Hana** *(Bento Hub in cima con 4 tessere vive: Relazione · Posta · Stile · Traguardi)*:
   - **Relazione, Negozio & Diario:** timeline orizzontale delle 6 tappe da *Conoscente* a *Insieme*, tono dinamico *Complice* vs *Tenero*, modalità *Dolce* o *Intensa*, 15 **appuntamenti interattivi**, **Negozio** con regali visivi e protezione serie, e **Diario dei ricordi** per rileggere le 14 scene della storia;

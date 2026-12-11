@@ -120,8 +120,18 @@ Desktop: 1 in alto a tutta larghezza, poi 3+4 e 5+6 affiancati. Mobile: tutto in
 ### Percorso
 
 - **Selettore** «Piano · Argomenti».
-- **Piano**: percorso verticale dei capitoli. Ogni capitolo ha un nodo con i giorni come pallini (fatto / oggi / da fare). Il capitolo in corso è aperto, gli altri sono chiusi.
-- **Argomenti**: griglia regolare di boss (3 / 2 / 1 colonne), tutti della stessa altezza. In ogni scheda: barra della vita, argomenti con tre stelle allineate a destra.
+- **Piano** (direzione A, «timeline con le date in colonna», scelta dai mockup):
+  - In alto un riquadro **Oggi**: data di oggi grande, capitolo e giorno («giorno 5 di 8»), obiettivo in minuti, **conto alla rovescia** dei giorni all'esame e una barra di tutto il piano divisa per capitoli, con un segno su oggi.
+  - Sotto, la timeline: a sinistra una **colonna con le date grandi** («11–18 / DICEMBRE / ven → ven»), al centro la linea con i nodi, a destra la scheda del capitolo. Ogni capitolo ha il suo colore (1 rosa, 2 verde acqua, 3 lilla, 4 oro, 5 blu).
+  - Il capitolo in corso è aperto: striscia dei giorni con lettera del giorno, anello che si riempie con i minuti, «oggi» evidenziato, e l'obiettivo degli argomenti con la sua data. Nel Capitolo 4 i giorni futuri mostrano «prova» / «corr.»; Natale e Capodanno sono segnati.
+  - Gli altri capitoli sono chiusi e mostrano «Tra N giorni» o «Concluso». In fondo la tappa dell'**esame** (12 gennaio).
+  - Su telefono la colonna delle date si stringe e il capitolo in corso prende tutta la larghezza.
+- **Argomenti**:
+  - In alto l'**obiettivo del capitolo** con la sua scadenza («Tutti gli argomenti ad Appunti · entro ven 18 dic»), quanti ne mancano e quanti al giorno.
+  - Le tre stelle diventano tre **livelli con una data**: Appunti (fine Cap. 1), Esercizi (fine Cap. 2), Orale (fine Cap. 5). Il legame sta in `star` dentro `AQ.PHASES`.
+  - **Colpo d'occhio**: griglia argomenti × livelli, raggruppata per boss.
+  - Filtri: «Da fare entro …» (predefinito finché c'è un obiettivo), «Tutti», «Completati».
+  - Un boss per riga: iniziale del gruppo, nome del boss, punti vita; ogni argomento ha tre pulsanti Appunti · Esercizi · Orale (stessa logica delle stelle).
 
 ### Carte
 

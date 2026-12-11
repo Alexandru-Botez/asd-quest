@@ -319,35 +319,121 @@
     const seg = `<nav class="seg" aria-label="Percorso"><a href="#mappa" aria-current="${pathSub === 'piano' ? 'page' : 'false'}">Piano</a><a href="#argomenti" aria-current="${pathSub === 'argomenti' ? 'page' : 'false'}">Argomenti</a></nav>`;
     return `<section>${seg}${pathSub === 'argomenti' ? vArgomenti() : vPiano()}</section>`;
   };
-  const vPiano = () => {
-    const t = A.today(), list = A.PHASES.filter(p => p.id !== 'p6' || t > A.PLAN_END);
-    return `${vhead('Il piano', 'Un capitolo alla volta, dall’11 dicembre all’esame.')}
-    <div class="legend"><span><i class="dc done"></i>obiettivo raggiunto</span><span><i class="dc part"></i>un po’ di studio</span><span><i class="dc rest"></i>riposo</span><span><i class="dc today"></i>oggi</span></div>
-    <ol class="path">${list.map((p, i) => {
-      const st = A.phaseStats(p), cur = t >= p.from && t <= p.to;
-      const skipped = p.id === 'p0' && st.total === 0;
-      const claim = st.over && !S().claimed[p.id] && p.id !== 'p0' ? `<button class="btn gold" data-act="claim" data-arg="${p.id}">Riscatta la ricompensa del capitolo</button>` : S().claimed[p.id] ? '<p class="note">Ricompensa riscattata.</p>' : '';
-      return `<li class="stop ${cur ? 'cur' : ''} ${st.over ? 'past' : ''}"><span class="node">${st.over ? '✓' : i}</span>
-        <details class="chap" ${cur ? 'open' : ''}><summary><div><p class="kicker">${esc(p.ch)} · ${A.fmtD(p.from)} – ${A.fmtD(p.id === 'p6' ? A.addDays(p.from, 6) : p.to)}</p><h3>${esc(p.title)}</h3><p>${esc(p.fase)} · ${esc(p.hours)} al giorno</p></div>
-          <div class="score">${skipped ? '<b>—</b><span>saltato</span>' : `<b>${st.met}/${st.total}</b><span>giorni a obiettivo</span>`}</div></summary>
-          <div class="body">${skipped ? `<p class="note">${T('Hai iniziato il gioco dopo il Prologo: sei partit[o|a] dal Capitolo 1.')}</p>` : ''}<div class="days">${st.days.map(x => `<span class="dc ${x.st}" title="${A.fmtD(x.k, { weekday: 'short', day: 'numeric', month: 'short' })}: ${x.min}/${x.tg} min"><em>${A.parseD(x.k).getDate()}</em></span>`).join('')}</div>${claim}</div>
-        </details></li>`;
-    }).join('')}</ol>`;
+  /* ---------- Percorso: date ben visibili (timeline A) ---------- */
+  const WD1 = ['D', 'L', 'M', 'M', 'G', 'V', 'S'];
+  const LV_SHORT = ['', 'Appunti', 'Esercizi', 'Orale'];
+  const HOLI = { '12-25': 'Natale', '01-01': 'Capodanno' };
+  const dayN = k => A.parseD(k).getDate();
+  const wdS = k => A.fmtD(k, { weekday: 'short' }).replace('.', '');
+  const mon3 = k => A.fmtD(k, { month: 'short' }).replace('.', '');
+  const monL = k => A.fmtD(k, { month: 'long' });
+  const dShort = k => `${wdS(k)} ${dayN(k)} ${mon3(k)}`;
+  const dLong = k => A.fmtD(k, { weekday: 'long', day: 'numeric', month: 'long' });
+  const phEnd = p => p.id === 'p6' ? A.addDays(p.from, 6) : p.to;
+  const inDays = n => n === 0 ? 'oggi' : n === 1 ? 'domani' : `tra ${n} giorni`;
+  const activeGoal = () => { const t = A.today(); return A.PHASES.find(p => p.star && t <= p.to) || null; };
+
+  const pathHero = () => {
+    const t = A.today(), p = A.phaseOf(t), tg = A.target(t), left = A.diffDays(t, A.PLAN_END);
+    const chs = A.PHASES.filter(x => x.id !== 'p0' && x.id !== 'p6');
+    const start = chs[0].from, total = A.diffDays(start, A.PLAN_END) + 1;
+    const nDay = Math.max(0, Math.min(total, A.diffDays(start, t) + 1));
+    let line;
+    if (p.id === 'p0') line = `Prologo · il Capitolo 1 inizia <b>${inDays(A.diffDays(t, start))}</b>`;
+    else if (p.id === 'p6') line = 'Epilogo · il lavoro grosso è fatto';
+    else line = `${esc(p.ch)} · <b>giorno ${A.diffDays(p.from, t) + 1} di ${A.diffDays(p.from, p.to) + 1}</b> · ${tg.kind === 'std' ? 'obiettivo' : tg.kind === 'prova' ? 'prova a tempo ·' : 'correzione ·'} ${tg.min} min`;
+    const cd = left > 0 ? `<div class="countdown"><b>${left}</b><span><strong>${left === 1 ? 'giorno' : 'giorni'} all’esame</strong>${dLong(A.PLAN_END)}</span></div>`
+      : left === 0 ? '<div class="countdown"><b>!</b><span><strong>Oggi è l’esame</strong>in bocca al lupo</span></div>' : '';
+    const pos = Math.max(0, Math.min(total, A.diffDays(start, t) + 0.5));
+    const segs = chs.map(x => {
+      const L = A.diffDays(x.from, x.to) + 1, f = Math.max(0, Math.min(L, A.diffDays(x.from, t) + 0.5)) / L;
+      return `<span class="ph-${x.id}" style="flex:${L}"><i style="width:${(f * 100).toFixed(1)}%"></i></span>`;
+    }).join('');
+    return `<section class="path-hero">
+      <div class="ph-top"><div><span class="oggi">Oggi</span><h2>${cap(dLong(t))}</h2><p>${line}</p></div>${cd}</div>
+      <div class="tbar" role="img" aria-label="Giorno ${nDay} di ${total} del piano">${segs}<b class="tnow" style="left:${(pos / total * 100).toFixed(2)}%"></b></div>
+      <div class="tlab"><span>${dShort(start)} · inizio</span><span>${nDay} di ${total} giorni</span><span>${dShort(A.PLAN_END)} · esame</span></div>
+    </section>`;
   };
+
+  const dayStrip = (st, t) => `<div class="dstrip" style="--n:${st.days.length}">${st.days.map(x => {
+    const isT = x.k === t, kind = A.target(x.k).kind, h = HOLI[x.k.slice(5)] || '';
+    const pct = x.st === 'done' ? 100 : x.tg ? Math.min(100, Math.round(x.min / x.tg * 100)) : 0;
+    const sub = isT ? 'oggi' : x.st === 'rest' ? 'riposo' : x.st === 'future' ? (h || (kind === 'prova' ? 'prova' : kind === 'corr' ? 'corr.' : '')) : x.min ? `${x.min}′` : '—';
+    const lab = `${dLong(x.k)}: ${x.st === 'rest' ? 'riposo' : x.st === 'future' ? `obiettivo ${x.tg} minuti` : `${x.min} di ${x.tg} minuti`}${kind === 'prova' ? ', prova a tempo' : kind === 'corr' ? ', correzione' : ''}`;
+    return `<span class="dd ${x.st}${isT ? ' is-today' : ''}${kind !== 'std' ? ' k-' + kind : ''}${h ? ' holi' : ''}" title="${lab}"><i aria-hidden="true">${WD1[A.parseD(x.k).getDay()]}</i><span class="dr" style="--p:${pct}" role="img" aria-label="${lab}"><em>${dayN(x.k)}</em></span><small aria-hidden="true">${sub}</small></span>`;
+  }).join('')}</div>`;
+
+  const dateCol = (a, b, big) => {
+    const one = a === b, same = a.slice(0, 7) === b.slice(0, 7);
+    return `<div class="tl-date${big ? ' big' : ''}"><b>${one ? dayN(a) : `${dayN(a)}${same ? '–' : ' → '}${dayN(b)}`}</b><span>${same ? monL(a) : `${mon3(a)} → ${mon3(b)}`}</span><small>${one ? A.fmtD(a, { weekday: 'long' }) : `${wdS(a)} → ${wdS(b)}`}</small></div>`;
+  };
+
+  const vPiano = () => {
+    const t = A.today(), s = S(), all = A.allTopics();
+    const list = A.PHASES.filter(p => p.id !== 'p6' || t > A.PLAN_END);
+    const items = list.map(p => {
+      const st = A.phaseStats(p), end = phEnd(p), cur = t >= p.from && t <= end, past = st.over;
+      const skipped = p.id === 'p0' && st.total === 0;
+      const canClaim = past && !s.claimed[p.id] && p.id !== 'p0';
+      const claim = canClaim ? `<button class="btn gold" data-act="claim" data-arg="${p.id}">Riscatta la ricompensa del capitolo</button>` : s.claimed[p.id] ? '<p class="note">Ricompensa riscattata.</p>' : '';
+      const num = p.id === 'p0' ? 'P' : p.id === 'p6' ? 'E' : p.ch.replace(/\D/g, '');
+      const chip = cur ? `In corso · giorno ${A.diffDays(p.from, t) + 1} di ${A.diffDays(p.from, end) + 1}` : skipped ? 'Saltato' : past ? 'Concluso' : cap(inDays(A.diffDays(t, p.from)));
+      const score = skipped ? '<b>—</b><span>saltato</span>' : past || cur ? `<b>${st.met}/${st.total}</b><span>giorni a obiettivo</span>` : `<b>${st.total}</b><span>giorni</span>`;
+      const goal = p.star && !past ? `<div class="tl-goal"><span>Argomenti tutti a <b>«${LV_SHORT[p.star]}»</b> entro <b class="due">${dShort(p.to)}</b> · ${all.filter(x => (s.topics[x.id] || 0) >= p.star).length} di ${all.length}</span><a href="#argomenti">Vai agli argomenti →</a></div>` : '';
+      const fase = p.alt ? `${p.fase} · prova a tempo e correzione a giorni alterni` : `${p.fase} · ${p.hours} al giorno`;
+      return `<li class="tl-item ph-${p.id}${cur ? ' cur' : ''}${past ? ' past' : ''}">${dateCol(p.from, end, cur)}
+        <div class="tl-rail" aria-hidden="true"><span class="tl-node">${past ? '✓' : num}</span></div>
+        <details class="tl-card"${cur || canClaim ? ' open' : ''}><summary><div class="tl-head"><span class="pchip">${chip}</span><h3>${esc(p.title)}</h3><p>${esc(p.ch)} · ${esc(fase)}</p></div><div class="score">${score}</div></summary>
+          <div class="body">${skipped ? `<p class="note">${T('Hai iniziato il gioco dopo il Prologo: sei partit[o|a] dal Capitolo 1.')}</p>` : ''}${st.total ? dayStrip(st, t) : ''}${goal}${claim}</div>
+        </details></li>`;
+    });
+    if (t <= A.PLAN_END) {
+      const left = A.diffDays(t, A.PLAN_END);
+      items.push(`<li class="tl-item exam">${dateCol(A.PLAN_END, A.PLAN_END, true)}<div class="tl-rail" aria-hidden="true"><span class="tl-node">★</span></div>
+        <div class="tl-card"><div class="tl-head"><h3>Esame di Algoritmi e Strutture Dati</h3><p>Scritto Moodle e orale · ${left ? inDays(left) : 'è oggi!'}</p></div></div></li>`);
+    } else {
+      items.splice(items.length - 1, 0, `<li class="tl-item exam past">${dateCol(A.PLAN_END, A.PLAN_END)}<div class="tl-rail" aria-hidden="true"><span class="tl-node">✓</span></div><div class="tl-card"><div class="tl-head"><h3>Esame</h3><p>Fatto. Comunque sia andata, ce l’hai messa tutta.</p></div></div></li>`);
+    }
+    return `${pathHero()}
+    <div class="legend"><span><i class="dr lg done"></i>obiettivo raggiunto</span><span><i class="dr lg part" style="--p:50"></i>un po’ di studio</span><span><i class="dr lg rest"></i>riposo</span><span><i class="dr lg today"></i>oggi</span><span><i class="lg-k">prova</i>giorno di prova Moodle</span></div>
+    <ol class="tl">${items.join('')}</ol>`;
+  };
+
+  let topicFilter = null;
   const vArgomenti = () => {
-    const s = S();
-    return `${vhead('Argomenti e boss', 'Una stella: appunti fatti. Due: esercizi fatti. Tre: lo sai spiegare a voce, come all’orale. Porta un gruppo a tre stelle per sconfiggere il suo boss.')}
-      <div class="bosses">${A.GROUPS.map(g => {
-        const hp = A.bossHP(g.id), dead = !!s.claimed['boss_' + g.id];
-        return `<article class="card boss ${dead ? 'dead' : ''}">
-          <div class="ch"><div><p class="kicker">${esc(g.n)}</p><h3>${esc(g.boss)}</h3></div><span class="hp">${dead ? 'Sconfitto' : `${hp.left} PV`}</span></div>
-          ${meter(hp.left, hp.max, 'hpbar')}
-          <ul class="topics">${A.allTopics().filter(x => x.g === g.id).map(x => {
-            const lv = s.topics[x.id] || 0;
-            return `<li><span>${esc(x.n)}<small>${A.STAR_LABELS[lv]}</small></span><span class="stars" role="group" aria-label="Livello di ${esc(x.n)}">${[1, 2, 3].map(n => `<button class="st ${n <= lv ? 'on' : ''}" data-act="star" data-arg="${x.id}:${n}" aria-label="${A.STAR_LABELS[n]}" title="${A.STAR_LABELS[n]}">★</button>`).join('')}</span></li>`;
-          }).join('')}</ul>
-        </article>`;
-      }).join('')}</div>
+    const s = S(), t = A.today(), g0 = activeGoal(), all = A.allTopics(), lvOf = x => s.topics[x.id] || 0;
+    const f = topicFilter === 'todo' && !g0 ? 'all' : topicFilter || (g0 ? 'todo' : 'all');
+    let banner;
+    if (g0) {
+      const got = all.filter(x => lvOf(x) >= g0.star).length, miss = all.length - got, dl = A.diffDays(t, g0.to) + 1;
+      banner = `<section class="goal-hero ph-${g0.id}"><div class="gh-top"><div><span class="pchip">Obiettivo del ${esc(g0.ch)}</span><h2>Tutti gli argomenti a «${LV_SHORT[g0.star]}»</h2>
+        <p>${miss ? `Ne ${miss === 1 ? 'manca' : 'mancano'} ${miss} · circa ${Math.ceil(miss / dl)} al giorno` : 'Obiettivo raggiunto: ottimo lavoro!'}</p></div>
+        <div class="due-box"><small>entro</small><b>${wdS(g0.to)} ${dayN(g0.to)}</b><small>${mon3(g0.to)} · ${dl === 1 ? 'ultimo giorno' : `${dl} giorni`}</small></div></div>
+        <div class="gh-bar">${meter(got, all.length, 'pinkbar thick')}<b>${got} / ${all.length}</b></div></section>`;
+    } else banner = vhead('Argomenti e boss', 'Porta un gruppo a «Orale» su tutti gli argomenti per sconfiggere il suo boss.');
+    const lvls = `<div class="lvls">${[1, 2, 3].map(n => { const p = A.PHASES.find(x => x.star === n); return `<div class="lvl l${n}${g0 && g0.star === n ? ' on' : ''}"><div><span class="lnum">${n}</span><b>${LV_SHORT[n]}</b></div><small><span class="lch">${esc(p.ch)} · </span>entro <b>${dShort(p.to)}</b></small></div>`; }).join('')}</div>`;
+    const ord = A.GROUPS.flatMap(g => all.filter(x => x.g === g.id));
+    const num = x => (String(x.n).match(/^(\d+)/) || [0, '+'])[1];
+    const cnt = n => all.filter(x => lvOf(x) >= n).length;
+    const heat = `<section class="card heat"><div class="ch"><h3>Colpo d’occhio</h3><span class="small">${all.length} argomenti</span></div>
+      <div class="hm" style="--n:${ord.length}" role="img" aria-label="${cnt(1)} argomenti con appunti, ${cnt(2)} con esercizi, ${cnt(3)} che sai spiegare a voce, su ${all.length}">
+        <span></span>${ord.map(x => `<span class="hn" title="${esc(x.n)}">${num(x)}</span>`).join('')}
+        ${[1, 2, 3].map(n => `<span class="hl l${n}">${LV_SHORT[n]}</span>${ord.map(x => `<span class="hc l${n}${lvOf(x) >= n ? ' on' : g0 && g0.star === n ? ' due' : ''}"></span>`).join('')}`).join('')}
+      </div>
+      <div class="hg" style="grid-template-columns:var(--hl) ${A.GROUPS.map(g => `${all.filter(x => x.g === g.id).length}fr`).join(' ')}"><span></span>${A.GROUPS.map(g => `<span class="g-${g.id}" title="${esc(g.n)}">${esc(g.n)}</span>`).join('')}</div></section>`;
+    const fl = [g0 && ['todo', `Da fare entro il ${dayN(g0.to)} ${mon3(g0.to)}`, all.filter(x => lvOf(x) < g0.star).length], ['all', 'Tutti', all.length], ['done', 'Completati', all.filter(x => lvOf(x) === 3).length]].filter(Boolean);
+    const chips = `<div class="chips tfil" role="group" aria-label="Mostra">${fl.map(([k, l, n]) => `<button class="chip${f === k ? ' on' : ''}" data-act="tfilter" data-arg="${k}" aria-pressed="${f === k}">${l} · ${n}</button>`).join('')}</div>`;
+    const show = x => f === 'todo' ? lvOf(x) < g0.star : f === 'done' ? lvOf(x) === 3 : true;
+    const row = x => { const l = lvOf(x); return `<li><span class="tn">${esc(x.n)}<small>${A.STAR_LABELS[l]}</small></span><span class="lsegs" role="group" aria-label="Livello di ${esc(x.n)}">${[1, 2, 3].map(n => `<button class="ls l${n}${n <= l ? ' on' : ''}${g0 && n === g0.star && l < n ? ' next' : ''}" data-act="star" data-arg="${x.id}:${n}" aria-pressed="${n <= l}" title="${A.STAR_LABELS[n]}">${LV_SHORT[n]}</button>`).join('')}</span></li>`; };
+    const groups = A.GROUPS.map(g => {
+      const hp = A.bossHP(g.id), dead = !!s.claimed['boss_' + g.id], vis = all.filter(x => x.g === g.id && show(x));
+      return `<article class="card boss g-${g.id}${dead ? ' dead' : ''}"><div class="boss-h"><span class="gbadge" aria-hidden="true">${esc(g.n.charAt(0))}</span><div class="boss-t">
+        <div class="li-top"><h3>${esc(g.n)}</h3><span class="bname">${esc(g.boss)}</span></div>
+        <div class="hprow">${meter(hp.left, hp.max, 'hpbar')}<span class="hp">${dead ? 'Sconfitto' : `PV ${hp.left}/${hp.max}`}</span></div></div></div>
+        ${vis.length ? `<ul class="topics">${vis.map(row).join('')}</ul>` : `<p class="small">${f === 'todo' ? 'Niente da fare qui per questo traguardo.' : f === 'done' ? 'Ancora nessun argomento completato.' : 'Nessun argomento.'}</p>`}</article>`;
+    }).join('');
+    return `${banner}${lvls}${heat}${chips}<div class="bosses">${groups}</div>
       <h3 class="sub">Aggiungi un argomento del tuo corso</h3>
       <form class="row" data-form="addtopic"><input name="n" required maxlength="60" placeholder="Alberi AVL"><select name="g">${A.GROUPS.map(g => `<option value="${g.id}">${esc(g.n)}</option>`).join('')}</select><button class="btn">Aggiungi</button></form>`;
   };
@@ -1072,6 +1158,7 @@
       else if ((S().topics[id] || 0) === 3) say('proud|Tre stelle: se lo sai spiegare a voce, lo sai davvero.');
       render();
     },
+    tfilter: k => { topicFilter = k; render(); },
     claim: id => {
       const p = A.PHASES.find(x => x.id === id), r = A.claimChapter(p);
       if (r) { sfx('level'); burst(); say([`proud|${p.ch} completato: ${Math.round(r.ratio * 100)}% dei giorni a obiettivo.`].concat(flush())); }
