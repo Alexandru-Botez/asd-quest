@@ -23,7 +23,9 @@
   };
 
   /* ---------- notifiche a comparsa ed eventi ---------- */
-  const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* movimento: «riduci movimento» del sistema o Impostazioni › Animazioni (A.motion in game.js) */
+  const reduceMotion = () => A.motion() === 'off';
+  const fullMotion = () => A.motion() === 'full';
   /* se una finestra è aperta (o si apre subito dopo), l'avviso va dentro la finestra, così non la copre */
   const toast = (html, cls, onMount) => setTimeout(() => {
     const t = document.createElement('div');
@@ -94,7 +96,7 @@
 
   /* coriandoli di petali per i momenti importanti */
   const burst = () => {
-    if (reduceMotion()) return;
+    if (!fullMotion()) return;
     const st = $('#stage');
     for (let i = 0; i < 22; i++) {
       const p = document.createElement('i');
@@ -135,7 +137,7 @@
     host.classList.remove('bump'); void host.offsetWidth; host.classList.add('bump');
   };
   const flyPetals = (from, to, n) => {
-    if (reduceMotion() || !from || !to || typeof from.getBoundingClientRect !== 'function' || typeof to.getBoundingClientRect !== 'function' || typeof document.createElementNS !== 'function' || !document.body) return;
+    if (!fullMotion() || !from || !to || typeof from.getBoundingClientRect !== 'function' || typeof to.getBoundingClientRect !== 'function' || typeof document.createElementNS !== 'function' || !document.body) return;
     const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
     if ((!a.width && !a.height) || (!b.width && !b.height)) return;
     for (let i = 0; i < n; i++) {
@@ -163,7 +165,7 @@
     }
   };
   const sparks = host => {
-    if (!host || reduceMotion()) return;
+    if (!host || !fullMotion()) return;
     for (let i = 0; i < 10; i++) {
       const sp = document.createElement('i');
       sp.className = 'spark'; sp.setAttribute('aria-hidden', 'true');
@@ -772,12 +774,16 @@
     if (t === 'light' || t === 'dark') return t;
     return typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   };
+  let resetParallax = () => {};
+  /* tema e quantità di movimento scelti in Impostazioni › Aspetto (data-theme e data-motion su <html>) */
   const applyTheme = () => {
     const root = document.documentElement, t = S().settings.theme;
     if (root && root.dataset) {
       if (t === 'light' || t === 'dark') root.dataset.theme = t;
       else delete root.dataset.theme;
+      root.dataset.motion = S().settings.motion || 'full';
     }
+    if (!fullMotion()) resetParallax();
     const dark = resolvedTheme() === 'dark';
     const ic = $('#themeIc'), btn = $('#themeBtn');
     if (ic) ic.setAttribute('href', dark ? '#i-moon' : '#i-sun');
@@ -1368,7 +1374,7 @@
           </div>
 
           <div class="set-pane" data-pane="aspetto" role="tabpanel" ${setTab === 'aspetto' ? '' : 'hidden'}>
-            <div class="set-head"><h3>Aspetto</h3><p class="small">Scegli i colori dell’interfaccia. Il cambio è immediato e sincronizzato con l’icona nella barra in alto.</p></div>
+            <div class="set-head"><h3>Aspetto</h3><p class="small">Scegli i colori dell’interfaccia e quanto si muovono Hana e la scena. Il cambio è immediato.</p></div>
             <div class="set-card">
               <span class="flbl">Tema</span>
               <div class="theme-cards" role="group" aria-label="Tema dell'interfaccia">
@@ -1380,6 +1386,16 @@
                   </button>`;
                 }).join('')}
               </div>
+            </div>
+            <div class="set-card">
+              <span class="flbl" id="motionLbl">Animazioni</span>
+              <div class="seg-ctrl" role="group" aria-labelledby="motionLbl">
+                ${[['full', 'Complete', 'Tutto vivo'], ['lite', 'Leggere', 'Respiro e palpebre'], ['off', 'Ferme', 'Niente movimento']].map(([v, l, d]) => {
+                  const on = (st.motion || 'full') === v;
+                  return `<button type="button" class="seg-btn ${on ? 'on' : ''}" data-act="setval" data-arg="motion:${v}" aria-pressed="${on}"><b>${l}</b><small>${d}</small></button>`;
+                }).join('')}
+              </div>
+              <p class="small">«Leggere» toglie particelle, parallasse, salti e sguardo che segue il cursore: Hana respira, sbatte le palpebre e parla.${typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches ? ' <b>Il tuo sistema chiede di ridurre il movimento</b>, quindi ora restano ferme comunque.' : ''}</p>
             </div>
           </div>
 
@@ -1411,7 +1427,8 @@
         : k === 'focus' ? st.focus === +v
         : k === 'brk' ? st.brk === +v
         : k === 'intensity' ? (v === 'intensa' ? st.intensity === 'intensa' : st.intensity !== 'intensa')
-        : k === 'theme' ? (st.theme || 'system') === v : false;
+        : k === 'theme' ? (st.theme || 'system') === v
+        : k === 'motion' ? (st.motion || 'full') === v : false;
       b.classList.toggle('on', on);
       if (b.hasAttribute('aria-pressed')) b.setAttribute('aria-pressed', String(on));
     });
@@ -1451,6 +1468,11 @@
     } else if (key === 'theme') {
       st.theme = ['light', 'dark'].includes(rawVal) ? rawVal : 'system';
       applyTheme();
+    } else if (key === 'motion') {
+      st.motion = A.MOTIONS.includes(rawVal) ? rawVal : 'full';
+      applyTheme();
+      if (A.Hana.applyMotion) A.Hana.applyMotion();
+      A.drawScene($('#scene'));
     }
     A.save();
     requestPersist();
@@ -2141,9 +2163,11 @@
     $('#hana').addEventListener('click', e => {
       if (A.Rel.active) return;
       const hEl = $('#hana');
-      const rect = hEl && typeof hEl.getBoundingClientRect === 'function' ? hEl.getBoundingClientRect() : null;
-      const rx = rect && rect.width > 40 && e && typeof e.clientX === 'number' ? (e.clientX - rect.left) / rect.width : 0.5;
-      const ry = rect && rect.height > 100 && e && typeof e.clientY === 'number' ? (e.clientY - rect.top) / rect.height : 0.5;
+      /* Invio/Spazio arrivano come click con detail 0 e coordinate (0,0): niente zona, è un semplice «parla con Hana» */
+      const ptr = !!(e && e.detail > 0 && typeof e.clientX === 'number' && typeof e.clientY === 'number');
+      const rect = ptr && hEl && typeof hEl.getBoundingClientRect === 'function' ? hEl.getBoundingClientRect() : null;
+      const rx = rect && rect.width > 40 ? (e.clientX - rect.left) / rect.width : 0.5;
+      const ry = rect && rect.height > 100 ? (e.clientY - rect.top) / rect.height : 0.5;
       const isHead = !!(rect && rect.height > 100 && ry < 0.28);
       const isBust = !!(rect && rect.height > 100 && !isHead && ry >= 0.37 && ry <= 0.56 && rx >= 0.25 && rx <= 0.66);
       if (!S().session) {
@@ -2151,7 +2175,7 @@
         else if (isBust) A.Hana.bustTap(e.clientX, e.clientY, (rx - 0.44) * 3.0);
         else {
           if (A.Hana.bounceBust) A.Hana.bounceBust((rx - 0.45) * 1.4, 0.55);
-          if (e && typeof e.clientX === 'number') A.Hana.spawnTouchFx(e.clientX, e.clientY, ['✦']);
+          if (ptr) A.Hana.spawnTouchFx(e.clientX, e.clientY, ['✦']);
         }
         const l = A.Rel.poke(isHead ? 'head' : isBust ? 'bust' : 'body');
         if (l) say(l);
@@ -2168,17 +2192,27 @@
     /* parallasse 2.5D morbida su desktop (si ferma da sola a riposo, zero CPU) */
     const stEl = $('#stage');
     if (stEl && typeof requestAnimationFrame === 'function' && typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-      let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0;
-      const tickPx = () => {
-        cx += (tx - cx) * 0.1; cy += (ty - cy) * 0.1;
+      let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0, lastT = 0;
+      /* smorzamento esponenziale sul tempo reale: stessa velocità a 60 Hz e a 144 Hz (≈ 0,1 per fotogramma a 60 Hz) */
+      const tickPx = now => {
+        const dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 1 / 60;
+        lastT = now;
+        const k = 1 - Math.exp(-dt * 6.3);
+        cx += (tx - cx) * k; cy += (ty - cy) * k;
         stEl.style.setProperty('--px', cx.toFixed(4));
         stEl.style.setProperty('--py', cy.toFixed(4));
         if (Math.abs(tx - cx) > 0.002 || Math.abs(ty - cy) > 0.002) raf = requestAnimationFrame(tickPx);
-        else { cx = tx; cy = ty; stEl.style.setProperty('--px', cx.toFixed(4)); stEl.style.setProperty('--py', cy.toFixed(4)); raf = 0; }
+        else { cx = tx; cy = ty; stEl.style.setProperty('--px', cx.toFixed(4)); stEl.style.setProperty('--py', cy.toFixed(4)); raf = 0; lastT = 0; }
       };
-      const kick = () => { if (!raf && !reduceMotion()) raf = requestAnimationFrame(tickPx); };
+      const kick = () => { if (!raf && fullMotion()) raf = requestAnimationFrame(tickPx); };
+      /* Animazioni ridotte: la scena torna ferma al centro */
+      resetParallax = () => {
+        if (raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf);
+        raf = 0; lastT = 0; tx = ty = cx = cy = 0;
+        stEl.style.setProperty('--px', '0'); stEl.style.setProperty('--py', '0');
+      };
       stEl.addEventListener('pointermove', e => {
-        if (reduceMotion() || typeof stEl.getBoundingClientRect !== 'function') return;
+        if (!fullMotion() || typeof stEl.getBoundingClientRect !== 'function') return;
         const r = stEl.getBoundingClientRect();
         if (!r.width || !r.height) return;
         tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2));
@@ -2188,7 +2222,7 @@
       stEl.addEventListener('pointerleave', () => { tx = 0; ty = 0; kick(); }, { passive: true });
       /* Tier 3: sguardo e testa di Hana seguono il cursore su TUTTA la finestra (rispetto al suo viso) */
       window.addEventListener('pointermove', e => {
-        if (reduceMotion() || !A.Hana || !A.Hana.setPointer) return;
+        if (!fullMotion() || !A.Hana || !A.Hana.setPointer) return;
         const hEl = $('#hana');
         if (!hEl || typeof hEl.getBoundingClientRect !== 'function') return;
         const hr = hEl.getBoundingClientRect();

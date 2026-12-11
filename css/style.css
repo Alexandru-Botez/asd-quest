@@ -156,7 +156,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .hana .h-px,.hana .h-react,.hana .h-body{position:absolute;inset:0}
 .hana .h-px{transform:translate3d(calc(var(--px) * 3px),calc(var(--py) * 1.5px),0) rotate(calc(var(--px) * .45deg));transform-origin:50% 88%;will-change:transform}
 .hana.gl-on .h-px{transform:translate3d(calc(var(--px) * 2px),calc(var(--py) * 1px),0)}
-.hana .h-react{transform-origin:50% 90%}
+.hana .h-px{transition:scale .9s ease-in-out,translate .9s ease-in-out}
+/* focus (sessioni di studio): si avvicina un poco a chi studia */
+.hana[data-expr=focus] .h-px{scale:1.02;translate:0 .6%}
+.hana .h-react{transform-origin:50% 90%;transition:translate .14s ease-out}
 .hana .h-body{transform-origin:50% 94%;animation:b-calm 4.2s ease-in-out infinite}
 .hana .h-gl{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;pointer-events:none;transition:opacity .25s ease}
 .hana.gl-on .h-gl{opacity:1}
@@ -165,8 +168,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .hana .h-base{inset:0;width:100%;height:100%}
 .hana .h-face{transition:opacity .15s ease-out;opacity:1}
 .hana .h-face.enter{opacity:0;transition:none}
-.hana .h-face-prev{transition:opacity .16s ease-out;opacity:1}
-.hana .h-face-prev.out{opacity:0}
+.hana .h-face-prev{opacity:1}
 .hana .h-img[hidden]{display:none}
 .hana .h-fx{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 
@@ -194,24 +196,22 @@ button,input,select,textarea{font:inherit;color:inherit}
 @keyframes b-wink{0%,100%{transform:translateY(0) rotate(.95deg)}50%{transform:translateY(-3px) scaleY(1.01) rotate(-.35deg)}}
 
 /* reazioni corporee one-shot + micro-cadenza del parlato */
-.hana.talking .h-react{animation:h-talk .62s ease-in-out infinite}
-@keyframes h-talk{50%{transform:translateY(-2px) scaleY(1.005)}}
 .hana .h-react.r-nod{animation:r-nod .36s ease-out}
-.hana .h-react.r-joy{animation:r-joy .48s var(--spring)}
-.hana .h-react.r-recoil{animation:r-recoil .44s var(--spring)}
+.hana .h-react.r-joy{animation:r-joy .52s ease-in-out}
+.hana .h-react.r-recoil{animation:r-recoil .46s ease-out}
 .hana .h-react.r-flutter{animation:r-flutter .56s ease-in-out}
 .hana .h-react.r-huff{animation:r-huff .44s ease-out}
 .hana .h-react.r-shiver{animation:r-shiver .44s ease-in-out}
 .hana .h-react.r-droop{animation:r-droop .58s ease-in-out}
-.hana .h-react.r-pat{animation:r-pat .54s var(--spring)}
+.hana .h-react.r-pat{animation:r-pat .56s ease-in-out}
 @keyframes r-nod{35%{transform:translateY(-4px) rotate(.4deg)}}
-@keyframes r-joy{25%{transform:translateY(3px) scale(1.015,.985)}55%{transform:translateY(-10px) scale(.99,1.018)}100%{transform:none}}
-@keyframes r-recoil{25%{transform:translateY(-13px) scale(1.028)}65%{transform:translateY(2px) scale(.995)}100%{transform:none}}
+@keyframes r-joy{22%{transform:translateY(3px) scale(1.015,.985)}52%{transform:translateY(-10px) scale(.99,1.018)}78%{transform:translateY(1.5px) scale(1.006,.994)}100%{transform:none}}
+@keyframes r-recoil{22%{transform:translateY(-13px) scale(1.028)}60%{transform:translateY(2px) scale(.995)}82%{transform:translateY(-.8px)}100%{transform:none}}
 @keyframes r-flutter{25%{transform:translateX(-4px) rotate(-1.6deg) scale(1.012)}65%{transform:translateX(4px) rotate(1.4deg) scale(1.014)}100%{transform:none}}
 @keyframes r-huff{30%{transform:translateX(-7px) rotate(-2.4deg)}65%{transform:translateX(2px) rotate(-.6deg)}100%{transform:none}}
 @keyframes r-shiver{20%,60%{transform:translateX(-3px)}40%,80%{transform:translateX(3px)}100%{transform:none}}
 @keyframes r-droop{45%{transform:translateY(7px) rotate(1.5deg)}100%{transform:none}}
-@keyframes r-pat{25%{transform:translateY(5px) scale(1.02,.978) rotate(-1.4deg)}62%{transform:translateY(-5px) scale(.995,1.014) rotate(1.2deg)}100%{transform:none}}
+@keyframes r-pat{25%{transform:translateY(5px) scale(1.02,.978) rotate(-1.4deg)}60%{transform:translateY(-5px) scale(.995,1.014) rotate(1.2deg)}82%{transform:translateY(1px) rotate(-.3deg)}100%{transform:none}}
 
 /* animazioni degli effetti SVG di umore (stelle, cuori, goccia, Zzz, rossore) */
 .h-fx .fx-s1,.h-fx .fx-s2,.h-fx .fx-s3,.h-fx .fx-s4{transform-box:fill-box;transform-origin:center;animation:fxtwink 2.2s ease-in-out infinite}
@@ -225,13 +225,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 .h-fx .fx-z1,.h-fx .fx-z2,.h-fx .fx-z3{animation:fxzzz 2.8s ease-in-out infinite}
 .h-fx .fx-z2{animation-delay:.5s}.h-fx .fx-z3{animation-delay:1s}
 @keyframes fxzzz{0%,100%{opacity:.4;transform:translateY(14px)}55%{opacity:1;transform:translateY(-10px)}}
-.h-fx .fx-b1,.h-fx .fx-b2,.h-fx .fx-b3{animation:fxblush 3s ease-in-out infinite}
+.h-fx .fx-b1,.h-fx .fx-b2,.h-fx .fx-b3{opacity:.55;animation:fxblush 3s ease-in-out infinite}
 .h-fx .fx-b2{animation-delay:-1s}.h-fx .fx-b3{animation-delay:-2s}
 @keyframes fxblush{0%,100%{opacity:.28}50%{opacity:.78}}
 
 /* fumettini emote & particelle al tocco/headpat */
 .h-emotes{position:absolute;inset:0;pointer-events:none;z-index:4}
-.h-em{position:absolute;right:14%;top:11%;display:grid;place-items:center;min-width:34px;height:34px;padding:0 8px;border-radius:999px;background:var(--panel);border:2.5px solid var(--pink);color:var(--pink);font-size:17px;font-weight:800;box-shadow:0 5px 14px rgba(40,12,35,.28);animation:empop 1.15s var(--spring) forwards}
+.h-em{position:absolute;right:14%;top:11%;display:grid;place-items:center;min-width:34px;height:34px;padding:0 8px;border-radius:999px;background:var(--panel);border:2.5px solid var(--pink);color:var(--pink);font-size:17px;font-weight:800;box-shadow:0 5px 14px rgba(40,12,35,.28);animation:empop 1.15s ease-out forwards}
 .h-em.gold{border-color:var(--gold);color:var(--gold)}
 .h-em.teal{border-color:var(--teal);color:var(--teal)}
 .h-em.warm{background:var(--pink);border-color:#fff;color:#fff}
@@ -240,7 +240,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 @keyframes htap{0%{opacity:0;transform:translate(-50%,0) scale(.5)}22%{opacity:1;transform:translate(-50%,-10px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-44px) scale(.75)}}
 
 /* ---------- atmosfere vive per tutti gli 8 scenari (.amb) ---------- */
-.amb{position:absolute;inset:-16px;z-index:1;pointer-events:none;overflow:hidden;transform:translate3d(calc(var(--px) * 14px),calc(var(--py) * 7px),0);will-change:transform}
+.amb{position:absolute;inset:-16px;z-index:1;pointer-events:none;overflow:hidden;transform:translate3d(calc(var(--px) * -3px),calc(var(--py) * -1.5px),0);will-change:transform}
 /* aula & biblio: raggi di sole e pulviscolo dorato */
 .amb .beam{position:absolute;top:-15%;width:38%;height:130%;background:linear-gradient(180deg,rgba(255,244,205,.24),rgba(255,232,175,.04) 72%,transparent);transform:rotate(-20deg);transform-origin:top center;filter:blur(8px);animation:beampulse 7.5s ease-in-out infinite}
 .amb .beam.b1{left:8%}.amb .beam.b2{left:46%;width:28%;animation-delay:-3.5s;opacity:.7}
@@ -280,6 +280,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 
 /* camera: bagliore caldo della lampada */
 .amb .lamp{position:absolute;right:-8%;top:8%;width:70%;height:70%;border-radius:50%;background:radial-gradient(circle,rgba(255,204,142,.18),transparent 66%);animation:beampulse 6.5s ease-in-out infinite}
+
+/* tempio: le 4 lanterne respirano piano (sfarfallio lento, mai lampi). --lx/--ly = frazioni dell'immagine 1600×900 */
+.amb .lantern{--iw:max(100cqw,177.78cqh);--ih:max(56.25cqw,100cqh);position:absolute;width:15cqh;height:15cqh;margin:-7.5cqh 0 0 -7.5cqh;border-radius:50%;
+  left:calc(16px + 50cqw + (var(--lx) * var(--iw) - 50cqw) * 1.05);top:calc(16px + 50cqh + ((100cqh - var(--ih)) / 2 + var(--ly) * var(--ih) - 50cqh) * 1.05);
+  background:radial-gradient(circle,rgba(255,214,140,.42),rgba(255,150,70,.14) 42%,transparent 70%);mix-blend-mode:screen;animation:lanternflk var(--d,3s) ease-in-out var(--dl,0s) infinite}
+@keyframes lanternflk{0%,100%{opacity:.82}18%{opacity:.64}34%{opacity:.9}52%{opacity:.7}68%{opacity:.95}84%{opacity:.68}}
 
 .confetti{position:absolute;top:38%;width:12px;height:15px;background:#ff9fbd;border-radius:70% 0 70% 0;z-index:6;animation:pop 1.4s ease-out forwards}
 .confetti:nth-child(odd){background:#7fe3d3}
@@ -1051,7 +1057,7 @@ blockquote{margin:0;padding:14px 16px;border-left:5px solid var(--pink);backgrou
   .shrink{display:grid;place-items:center;position:absolute;z-index:5;top:6px;right:6px;width:36px;height:36px;border-radius:50%;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
   .stage.compact{min-height:0;height:64px;padding:8px 52px 8px 68px;justify-content:center}
   .stage.compact .hana{right:auto;left:10px;top:8px;width:48px;height:48px;border-radius:50%;overflow:hidden;background:var(--pinkS);border:2px solid var(--pink);filter:none;aspect-ratio:auto}
-  .stage.compact .hana :is(.h-px,.h-react){transform:none!important;animation:none!important}
+  .stage.compact .hana :is(.h-px,.h-react){transform:none!important;scale:none!important;translate:none!important;animation:none!important}
   .stage.compact .hana .h-body{inset:auto;left:-169%;top:-92%;width:437%;aspect-ratio:1024/1536;animation:none!important;visibility:visible!important;opacity:1!important}
   .stage.compact .hana :is(.h-gl,.h-fx,.h-emotes){display:none!important}
   .stage.compact .dlg{width:100%;margin:0;padding:0;border:0;background:none;box-shadow:none;backdrop-filter:none}
@@ -1082,7 +1088,21 @@ blockquote{margin:0;padding:14px 16px;border-left:5px solid var(--pink);backgrou
 }
 @media(max-width:380px){.hchip.cdc{display:none}}
 
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.amb,.h-emotes,.h-gl,.fly-petal,.spark{display:none!important}.hana.gl-on .h-body{visibility:visible!important}.scene-img,.hana .h-px,.hana .h-react{transform:none!important}.fadeov{opacity:0}}
+/* movimento: «riduci movimento» del sistema e Impostazioni › Aspetto › Animazioni (data-motion su <html>, A.motion in game.js) */
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.amb,.h-emotes,.h-gl,.fly-petal,.spark{display:none!important}.hana.gl-on .h-body{visibility:visible!important}.scene-img,.hana .h-px,.hana .h-react{transform:none!important;scale:none!important;translate:none!important}.fadeov{opacity:0}}
+/* Ferme: come «riduci movimento» */
+:root[data-motion=off] *,:root[data-motion=off] *::before,:root[data-motion=off] *::after{animation:none!important;transition:none!important}
+:root[data-motion=off] :is(.amb,.h-emotes,.h-gl,.fly-petal,.spark,.confetti){display:none!important}
+:root[data-motion=off] .hana.gl-on .h-body{visibility:visible!important}
+:root[data-motion=off] :is(.scene-img,.hana .h-px,.hana .h-react){transform:none!important;scale:none!important;translate:none!important}
+:root[data-motion=off] .fadeov{opacity:0}
+/* Leggere: Hana respira, sbatte le palpebre e parla; restano dissolvenze e transizioni brevi.
+   Via particelle, parallasse, salti, avvicinamento e decorazioni in loop; i fumetti (! ♥) compaiono solo in dissolvenza */
+:root[data-motion=lite] :is(.amb,.h-tap,.confetti,.spark,.fly-petal){display:none!important}
+:root[data-motion=lite] :is(.scene-img,.hana .h-px,.hana .h-react){transform:none!important;scale:none!important;translate:none!important}
+:root[data-motion=lite] .hana .h-react,:root[data-motion=lite] .h-fx *,:root[data-motion=lite] .tess::after,:root[data-motion=lite] :is(.lvup-rays,.lv-ring[data-tier=iri] b,.emb,.dlg.more .next,.topics li.hi,.stamp,.tt.new,.box.lvup,.lvup-rw li){animation:none!important}
+:root[data-motion=lite] .h-em{animation:emfade 1.15s ease-out forwards}
+@keyframes emfade{0%{opacity:0}15%,70%{opacity:1}100%{opacity:0}}
 
 /* ---------- popup: immagine non caricata ---------- */
 .asset-err{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;background:rgba(20,10,25,.55)}

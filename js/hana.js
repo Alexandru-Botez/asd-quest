@@ -49,7 +49,10 @@ window.AQ = window.AQ || {};
 
   const pct = (box, i, total) => (box[i] / total * 100).toFixed(3) + '%';
   const place = box => `left:${pct(box, 0, W)};top:${pct(box, 1, H)};width:${((box[2] - box[0]) / W * 100).toFixed(3)}%`;
-  const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* off: tutto fermo (sistema o Impostazioni); full: anche particelle, salti, parallasse e sguardo che segue il cursore */
+  const motion = () => A.motion ? A.motion() : (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'full');
+  const reduceMotion = () => motion() === 'off';
+  const fullMotion = () => motion() === 'full';
   const outfitOf = o => OUTFIT_IDS.includes(o) ? o : 'divisa';
 
   /* ---------- popup se un'immagine non si carica ---------- */
@@ -88,7 +91,7 @@ window.AQ = window.AQ || {};
     happy:     { speed: 1.95, amp: 1.22, tilt:  0.012, blush: 0.12, eyeL: 0, eyeR: 0, gaze: 0.00, ry: 0.060, eyeTex: 0, mouthTex: 0, mScale: 0.45 },
     proud:     { speed: 1.80, amp: 1.18, tilt:  0.015, blush: 0.08, eyeL: 1, eyeR: 1, gaze: 0.80, ry: 0.056, eyeTex: 0, mouthTex: 0, mScale: 0.95 },
     love:      { speed: 1.48, amp: 1.15, tilt: -0.018, blush: 0.55, eyeL: 1, eyeR: 1, gaze: 1.00, ry: 0.074, eyeTex: 0, mouthTex: 0, mScale: 0.85 },
-    shy:       { speed: 1.58, amp: 1.05, tilt: -0.026, blush: 0.65, eyeL: 1, eyeR: 1, gaze: 0.78, ry: 0.052, eyeTex: 0, mouthTex: 0, mScale: 0.90 },
+    shy:       { speed: 1.22, amp: 1.25, tilt: -0.026, blush: 0.65, eyeL: 1, eyeR: 1, gaze: 0.78, ry: 0.052, eyeTex: 0, mouthTex: 0, mScale: 0.90 },
     heated:    { speed: 1.25, amp: 1.55, tilt:  0.022, blush: 0.85, eyeL: 1, eyeR: 1, gaze: 0.82, ry: 0.054, eyeTex: 0, mouthTex: 0, mScale: 0.90 },
     sleepy:    { speed: 1.05, amp: 1.35, tilt:  0.028, blush: 0.00, eyeL: 1, eyeR: 1, gaze: 0.55, ry: 0.048, eyeTex: 0, mouthTex: 0, mScale: 0.45 },
     pout:      { speed: 1.72, amp: 0.95, tilt: -0.030, blush: 0.18, eyeL: 1, eyeR: 1, gaze: 0.35, ry: 0.062, eyeTex: 0, mouthTex: 0, mScale: 0.70 },
@@ -202,7 +205,7 @@ window.AQ = window.AQ || {};
       vec2 rot = vec2(rel.x * ca - rel.y * sa, rel.x * sa + rel.y * ca);
       rot.x /= asp;
       p = neck + rot;
-      p.y += (-uHead.y * 0.006 - uPat * 0.014 + uTalk * 0.006) * headMask;
+      p.y += (-uHead.y * 0.006 - uPat * 0.014 - uTalk * 0.007) * headMask;
 
       /* 3-plane 3D head-turn parallax: viso (fronte) segue uHead, chioma posteriore contro-bilancia */
       float facePlane = rstep(0.32, 0.23, v) * smoothstep(0.10, 0.19, v) * smoothstep(0.30, 0.41, u) * rstep(0.70, 0.59, u);
@@ -382,7 +385,7 @@ window.AQ = window.AQ || {};
     jiggle: 1.0, prevBreath: 0,
     windT: 0.95, wind: 0.95,
     speed: 1.5, amp: 1, tilt: 0, blush: 0,
-    pat: 0, talk: 0, phase: 0, elapsed: 0, lastT: 0,
+    pat: 0, talk: 0, talkKick: 0, nod: 0, nodT: -1, nextNodAt: 4, phase: 0, elapsed: 0, lastT: 0,
     cw: 0, ch: 0,
 
     init(canvas, host) {
@@ -470,7 +473,7 @@ window.AQ = window.AQ || {};
       }
       if (typeof matchMedia === 'function') {
         const mq = matchMedia('(prefers-reduced-motion: reduce)');
-        if (mq && mq.addEventListener) mq.addEventListener('change', () => { if (reduceMotion()) this.disable(); });
+        if (mq && mq.addEventListener) mq.addEventListener('change', () => { if (reduceMotion()) this.sleep(); else this.resume(); });
       }
       this.ensureTex(HANA + 'eyes-closed.webp');
       this.ensureTex(HANA + 'mouth-talk.webp');
@@ -518,6 +521,7 @@ window.AQ = window.AQ || {};
       if (fromUser !== false) this.lastMoveAt = this.elapsed;
     },
     impulse(ah, hr, rb, by, bx) {
+      if (!fullMotion()) return;
       this.sAhoge.v += ah || 0;
       this.sHair.v += hr || 0;
       this.sRibbon.v += rb || 0;
@@ -525,6 +529,7 @@ window.AQ = window.AQ || {};
       if (bx) this.sBustX.v += bx;
     },
     pulseBust(dirX, str) {
+      if (!fullMotion()) return;
       const k = str == null ? 1 : str;
       const dx = Math.max(-1.5, Math.min(1.5, dirX || 0));
       this.sBustY.v += 11.5 * k;
@@ -533,7 +538,9 @@ window.AQ = window.AQ || {};
       this.sRibbon.v += 3.8 * k;
       this.sHair.v += (dx * 1.6) * k;
     },
-    pulsePat() { this.pat = 1; this.impulse(5.5, 1.8, 3.2, 6.8, 1.6); },
+    pulsePat() { if (!fullMotion()) return; this.pat = 1; this.impulse(5.5, 1.8, 3.2, 6.8, 1.6); },
+    /* cenno della testa sul ritmo della frase (punteggiatura e qualche parola accentata) */
+    beat(s) { this.talkKick = Math.min(1, Math.max(this.talkKick, s || 0.5)); },
     triggerBlink(dbl) {
       const m = MESH_MOOD[this.face] || MESH_MOOD.normal;
       if (!m.eyeL && !m.eyeR) return;
@@ -550,10 +557,16 @@ window.AQ = window.AQ || {};
       this.failed = true; this.active = false; this.pause();
       if (this.host) this.host.classList.remove('gl-on');
     },
+    /* movimento spento: ferma il ciclo e torna all'immagine statica, senza perdere il contesto WebGL */
+    sleep() {
+      this.pause(); this.active = false;
+      if (this.host) this.host.classList.remove('gl-on');
+    },
 
     frame(now) {
       this.raf = 0;
-      if (this.failed || !this.gl || reduceMotion() || (typeof document !== 'undefined' && document.hidden)) return;
+      if (reduceMotion()) { this.sleep(); return; }
+      if (this.failed || !this.gl || (typeof document !== 'undefined' && document.hidden)) return;
       const dt = Math.min(0.04, Math.max(0.004, (now - this.lastT) / 1000));
       this.lastT = now;
       this.elapsed += dt;
@@ -575,7 +588,9 @@ window.AQ = window.AQ || {};
         this.amp += (m.amp - this.amp) * Math.min(1, dt * 4);
         this.tilt += (m.tilt - this.tilt) * Math.min(1, dt * 4.5);
         this.blush += (m.blush - this.blush) * Math.min(1, dt * 4);
-        this.wind += (this.windT - this.wind) * Math.min(1, dt * 2.5);
+        /* Animazioni «Leggere»: solo respiro, palpebre e bocca (niente sguardo che segue, saccadi, cenni; brezza minima) */
+        const lite = !fullMotion();
+        this.wind += ((lite ? this.windT * 0.3 : this.windT) - this.wind) * Math.min(1, dt * 2.5);
         this.phase += dt * this.speed;
         const breath = Math.pow(0.5 - 0.5 * Math.cos(this.phase), 1.35);
         const breathVel = Math.tanh(((breath - this.prevBreath) / Math.max(dt, 0.016)) * 0.55);
@@ -584,22 +599,37 @@ window.AQ = window.AQ || {};
 
         /* micro-sguardi naturali (saccadi) quando il cursore è fermo da > 2.6 s */
         const idle = (this.elapsed - this.lastMoveAt) > 2.6;
-        if (idle && this.elapsed >= this.nextSaccAt) {
+        if (!lite && idle && this.elapsed >= this.nextSaccAt) {
+          const ox = this.saccX, oy = this.saccY;
           const r = Math.random();
           if (r < 0.45) { this.saccX = 0; this.saccY = 0; }
           else if (r < 0.72) { this.saccX = (Math.random() - 0.5) * 0.55; this.saccY = 0.25 + Math.random() * 0.22; }
           else { this.saccX = (Math.random() < 0.5 ? -1 : 1) * (0.28 + Math.random() * 0.24); this.saccY = (Math.random() - 0.5) * 0.22; }
           this.nextSaccAt = this.elapsed + 2.2 + Math.random() * 2.8;
+          /* si sbattono le palpebre spesso proprio mentre si sposta lo sguardo */
+          if (Math.hypot(this.saccX - ox, this.saccY - oy) > 0.3 && this.blinkPhase < 0 && Math.random() < 0.45) this.triggerBlink(false);
         }
-        const aimX = idle ? (this.tx * 0.25 + this.saccX) : this.tx;
-        const aimY = idle ? (this.ty * 0.25 + this.saccY) : this.ty;
+        const aimX = lite ? 0 : idle ? (this.tx * 0.25 + this.saccX) : this.tx;
+        const aimY = lite ? 0 : idle ? (this.ty * 0.25 + this.saccY) : this.ty;
+
+        /* sleepy: cenno assonnato ogni 5-9 s (la testa cala piano, poi si rialza di scatto con un doppio battito) */
+        if (this.face === 'sleepy' && !lite) {
+          if (this.nodT < 0 && this.elapsed >= this.nextNodAt) this.nodT = 0;
+          if (this.nodT >= 0) {
+            this.nodT += dt;
+            const t = this.nodT;
+            if (t < 1.5) this.nod = 0.9 * (t / 1.5) * (t / 1.5);
+            else if (t < 1.9) this.nod = 0.9;
+            else { this.nod = 0; this.nodT = -1; this.nextNodAt = this.elapsed + 5 + Math.random() * 4; this.triggerBlink(true); }
+          }
+        } else if (this.nodT >= 0 || this.nod) { this.nod = 0; this.nodT = -1; this.nextNodAt = this.elapsed + 3; }
 
         /* molle smorzate di 2° ordine: occhi -> testa -> ciuffo/capelli/fiocco + soft-body busto */
         const gx = stepSpring(this.sGazeX, aimX, 95, 16.5, dt, 1.0);
-        const gy = stepSpring(this.sGazeY, aimY, 95, 16.5, dt, 1.0);
+        const gy = stepSpring(this.sGazeY, aimY + this.nod * 0.5, 95, 16.5, dt, 1.0);
         const prevHx = this.sHeadX.p, prevHy = this.sHeadY.p;
         const hx = stepSpring(this.sHeadX, aimX * 0.85, 32, 10.5, dt, 1.0);
-        const hy = stepSpring(this.sHeadY, aimY * 0.75, 32, 10.5, dt, 1.0);
+        const hy = stepSpring(this.sHeadY, aimY * 0.75 + this.nod, 32, 10.5, dt, 1.0);
         const headVel = Math.tanh(((hx - prevHx) / Math.max(dt, 0.016)) * 0.45);
         const headVelY = Math.tanh(((hy - prevHy) / Math.max(dt, 0.016)) * 0.45);
         const ah = stepSpring(this.sAhoge, -headVel * 0.85, 125, 8.5, dt, 1.0);
@@ -632,8 +662,9 @@ window.AQ = window.AQ || {};
 
         if (this.faceMix < 1) this.faceMix = Math.min(1, this.faceMix + dt / 0.16);
         if (this.pat > 0.001) this.pat *= Math.exp(-dt * 4.2); else this.pat = 0;
-        const talkGoal = this.talking ? (0.5 + 0.5 * Math.sin(this.elapsed * 8.5)) : 0;
-        this.talk += (talkGoal - this.talk) * Math.min(1, dt * 9);
+        /* cenni del parlato: impulso sulla punteggiatura che si spegne da solo (niente metronomo fisso) */
+        if (this.talkKick > 0.001) this.talkKick *= Math.exp(-dt * 7); else this.talkKick = 0;
+        this.talk += (this.talkKick - this.talk) * Math.min(1, dt * 16);
 
         const facePrevT = this.ensureTex(HANA + 'face-' + this.facePrev + '.webp') || faceT;
         const eyesT = this.tex.get(HANA + 'eyes-closed.webp') || this.blank;
@@ -758,12 +789,14 @@ window.AQ = window.AQ || {};
         const now = Date.now();
         if (now - this.lastEmoteAt > 1100) { this.emote(AUTO_EMOTE[name][0], AUTO_EMOTE[name][1]); this.lastEmoteAt = now; }
       }
+      /* un battito di palpebre al cambio d'espressione: è naturale e copre la dissolvenza tra i due visi */
+      if (!force && prev !== name) this.blink(false);
       if (A.ui && A.ui.syncAva) A.ui.syncAva();
     },
     setPointer(x, y, fromUser) { LiveMesh.setPointer(x, y, fromUser); },
     /* reazioni corporee differenziate per emozione + impulsi sulle molle di ciuffo/capelli/fiocco */
     react(kind) {
-      if (!this.el || reduceMotion()) return;
+      if (!this.el || !fullMotion()) return;
       if (kind !== 'pat' && this.patUntil && Date.now() < this.patUntil) return;
       const r = this.el.querySelector('.h-react');
       if (!r) return;
@@ -797,6 +830,7 @@ window.AQ = window.AQ || {};
     /* carezza sulla testa (headpat) e particelle dal punto toccato */
     pat(clientX, clientY) {
       if (!this.el || reduceMotion()) return;
+      if (!fullMotion()) { this.emote('♥', 'pink'); return; }
       this.patUntil = Date.now() + 580;
       LiveMesh.pulsePat();
       this.react('pat');
@@ -805,11 +839,12 @@ window.AQ = window.AQ || {};
     },
     /* impulso fisico del busto su tocco diretto o reazione */
     bounceBust(dirX, strength) {
-      if (reduceMotion()) return;
+      if (!fullMotion()) return;
       LiveMesh.pulseBust(dirX, strength);
     },
     bustTap(clientX, clientY, dirX) {
       if (!this.el || reduceMotion()) return;
+      if (!fullMotion()) { this.emote('!', 'pink'); return; }
       this.patUntil = 0;
       LiveMesh.pulseBust(dirX, 1.05);
       this.react('flutter');
@@ -818,7 +853,7 @@ window.AQ = window.AQ || {};
       this.spawnTouchFx(clientX, clientY, ['♥', '✦']);
     },
     spawnTouchFx(clientX, clientY, syms) {
-      if (!this.el || reduceMotion() || typeof this.el.getBoundingClientRect !== 'function') return;
+      if (!this.el || !fullMotion() || typeof this.el.getBoundingClientRect !== 'function') return;
       const host = this.el.querySelector('.h-emotes');
       if (!host) return;
       const rect = this.el.getBoundingClientRect();
@@ -907,6 +942,28 @@ window.AQ = window.AQ || {};
       setTimeout(go, 2000);
     },
     bounce() { this.react(); },
+    /* cenno sul ritmo della frase: nel WebGL abbassa la testa, altrimenti un piccolo abbassamento di tutta la figura */
+    beat(s) {
+      if (!this.el || !fullMotion()) return;
+      if (LiveMesh.active) { LiveMesh.beat(s); return; }
+      const r = this.el.querySelector('.h-react');
+      if (!r || !r.style) return;
+      r.style.translate = `0 ${(1.2 + 2 * (s || 0.5)).toFixed(1)}px`;
+      clearTimeout(this.beatT);
+      this.beatT = setTimeout(() => { r.style.translate = ''; }, 140);
+    },
+    /* Impostazioni › Animazioni cambiata (o «riduci movimento» del sistema): adegua il WebGL e gli effetti in scena */
+    applyMotion() {
+      const m = motion();
+      if (m === 'off') LiveMesh.sleep();
+      else if (LiveMesh.gl) LiveMesh.resume();
+      else if (this.el && !LiveMesh.failed) LiveMesh.init(this.el.querySelector('.h-gl'), this.el);
+      if (m !== 'full') {
+        LiveMesh.setPointer(0, 0, false);
+        const host = this.el && this.el.querySelector('.h-emotes');
+        if (host) host.querySelectorAll('.h-tap').forEach(p => p.remove());
+      }
+    },
     /* miniatura per la pagina Hana: il vestito intero, ritagliato in CSS dal busto in su */
     thumb: o => `<img src="${HANA}body-${outfitOf(o)}.webp" alt="" draggable="false">`
   };
@@ -932,7 +989,10 @@ window.AQ = window.AQ || {};
       + '<span class="fw fw1" style="--x:24%;--y:22%;--c:#ff8db4"></span><span class="fw fw2" style="--x:72%;--y:16%;--c:#ffd166"></span><span class="fw fw3" style="--x:48%;--y:28%;--c:#6ae8d8"></span>',
     bar: () => rep(4, i => `<i class="steam" style="--x:${18 + i * 20}%;--d:${5.5 + i * 0.9}s;--dl:${-(i * 1.4).toFixed(1)}s"></i>`)
       + rep(8, i => `<i class="bokeh" style="--x:${(8 + i * 11.5) % 92}%;--y:${16 + (i * 17) % 62}%;--d:${9 + (i % 4) * 2}s;--dl:${-(i * 1.2).toFixed(1)}s;--s:${14 + (i % 4) * 7}px"></i>`),
-    tempio: () => rep(10, i => `<i class="ember" style="--x:${(7 + i * 9.3) % 92}%;--d:${7 + (i % 4) * 1.8}s;--dl:${-(i * 1.1).toFixed(1)}s;--s:${4 + (i % 3) * 2}px"></i>`)
+    /* lanterne: posizioni in frazioni dell'immagine 1600×900 (l'aggancio all'inquadratura è in CSS) */
+    tempio: () => [[0.054, 0.573, 3.1], [0.238, 0.623, 2.6], [0.326, 0.613, 3.7], [0.4275, 0.60, 2.9]]
+      .map(([x, y, d], i) => `<i class="lantern" style="--lx:${x};--ly:${y};--d:${d}s;--dl:${-(i * 0.7).toFixed(1)}s"></i>`).join('')
+      + rep(10, i =>`<i class="ember" style="--x:${(7 + i * 9.3) % 92}%;--d:${7 + (i % 4) * 1.8}s;--dl:${-(i * 1.1).toFixed(1)}s;--s:${4 + (i % 3) * 2}px"></i>`)
       + rep(4, i => `<i class="petal far" style="--x:${14 + i * 22}%;--d:${13 + i * 1.5}s;--dl:${-(i * 2.3).toFixed(1)}s"></i>`),
     camera: () => '<span class="lamp"></span>' + rep(8, i => `<i class="mote warm" style="--x:${(10 + i * 11) % 90}%;--y:${18 + (i * 15) % 64}%;--d:${11 + (i % 4) * 2}s;--dl:${-(i * 1.5).toFixed(1)}s;--s:${3 + (i % 3) * 2}px"></i>`)
   };
@@ -977,6 +1037,7 @@ window.AQ = window.AQ || {};
     say(lines, opts = {}) {
       this.q = (Array.isArray(lines) ? lines : [lines]).map(x => A.parseLine(x));
       this.choices = opts.choices || null; this.onEnd = opts.onEnd || null; this.after = opts.after || null;
+      this.firstLine = true;
       this.ch.innerHTML = '';
       this.show();
     },
@@ -985,8 +1046,13 @@ window.AQ = window.AQ || {};
     show() {
       const l = this.q.shift();
       if (!l) return;
+      /* reazione col corpo solo quando l'emozione cambia (o un cenno sulla prima battuta):
+         tre frasi «happy» di fila non devono essere tre salti uguali */
+      const prevE = A.Hana.expr, first = this.firstLine;
+      this.firstLine = false;
       if (l.e) A.Hana.set(l.e);
-      A.Hana.react(REACT[l.e || A.Hana.expr] || 'nod');
+      if (l.e && l.e !== prevE) A.Hana.react(REACT[l.e] || 'nod');
+      else if (first) A.Hana.react('nod');
       this.full = this.fill(l.t);
       this.box.classList.toggle('more', this.q.length > 0 || !!this.after);
       clearTimeout(this.timer);
@@ -1006,6 +1072,12 @@ window.AQ = window.AQ || {};
         i++;
         this.text.textContent = this.full.slice(0, i);
         A.Hana.mouthStep(ch);
+        /* cenni sul ritmo: fine frase, virgole, e ogni tanto l'inizio di una parola */
+        if (ch === '.' && prevCh === '.' && nextCh !== '.') A.Hana.beat(0.45);
+        else if (ch === '…') A.Hana.beat(0.45);
+        else if (/[.!?]/.test(ch) && nextCh !== '.') A.Hana.beat(1);
+        else if (/[,;:—–]/.test(ch)) A.Hana.beat(0.55);
+        else if (ch === ' ' && Math.random() < 0.18) A.Hana.beat(0.3);
         if (i >= len) { this.done(); return; }
         let delay;
         if (ch === '…') delay = 320;

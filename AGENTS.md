@@ -58,7 +58,7 @@ Per dettagli tecnici completi (schema `localStorage`, DSL di scene e lettere, ev
 5. **UI & Accessibilità (vedi `docs/DESIGN-UI.md`):**
    - usare `light-dark(...)` e variabili CSS già definite in `:root` (deve funzionare sia in chiaro sia in scuro);
    - aree toccabili minime `44px`;
-   - rispettare `@media (prefers-reduced-motion: reduce)`;
+   - rispettare il movimento: `@media (prefers-reduced-motion: reduce)` e la scelta Impostazioni › Aspetto › Animazioni (`data-motion` su `<html>`: `full` / `lite` / `off`; in JS `AQ.motion()`, dove «riduci movimento» del sistema vale sempre `off`). Effetti decorativi (particelle, salti, parallasse, coriandoli) solo con `AQ.motion() === 'full'`;
    - un solo pulsante principale (`.btn` verde acqua) per scheda.
 
 ### Italiano, genere e contenuti narrativi

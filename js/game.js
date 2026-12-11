@@ -13,6 +13,16 @@ window.AQ = window.AQ || {};
   A.diffDays = (a, b) => Math.round((A.parseD(b) - A.parseD(a)) / 864e5);
   A.fmtD = (s, opt) => A.parseD(s).toLocaleDateString('it-IT', opt || { day: 'numeric', month: 'short' });
 
+  /* ---------- quantità di movimento (Impostazioni › Aspetto › Animazioni) ----------
+     full = tutto; lite = Hana respira e sbatte le palpebre, niente particelle, parallasse e salti;
+     off = tutto fermo. «Riduci movimento» del sistema vince sempre e vale come off. */
+  A.MOTIONS = ['full', 'lite', 'off'];
+  A.motion = () => {
+    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return 'off';
+    const m = A.S && A.S.settings && A.S.settings.motion;
+    return m === 'lite' || m === 'off' ? m : 'full';
+  };
+
   /* ---------- stato e sistema di salvataggio ---------- */
   A.KEY = 'asdquest.v1';
   A.BAK_KEY = 'asdquest.v1.bak';
@@ -26,7 +36,7 @@ window.AQ = window.AQ || {};
     owned: { bg: ['aula'] }, bg: 'aula', outfit: 'divisa',
     wins: [], plans: [], woops: [], thoughts: [], steps: { task: '', list: [] },
     tools: {}, seen: {}, letters: { unlocked: {}, read: {}, replies: {}, fav: {}, surprises: [], sealedSeen: {} }, claimed: {},
-    settings: { sound: true, focus: 25, brk: 5, bundle: '', exam: '', quiet: false, intensity: 'dolce', spicy: false, theme: 'system' },
+    settings: { sound: true, focus: 25, brk: 5, bundle: '', exam: '', quiet: false, intensity: 'dolce', spicy: false, theme: 'system', motion: 'full' },
     /* relazione con Hana: tono (c = complice, t = tenero), scene viste, scelte, risposte, eventi */
     rel: { c: 0, t: 0, stage: 0, seen: {}, flags: {}, answers: {}, ev: {}, nick: '', lastOpen: null, qDay: null, dateDay: null, lastDate: null, examDone: null, ended: null, pout: null },
     session: null, stats: { min: 0, sessions: 0, quiz: 0, worry: 0, moodle: 0, night: 0, gifts: 0, firstBoss: '', maratona: 0 }
@@ -107,6 +117,7 @@ window.AQ = window.AQ || {};
     s.settings.intensity = s.settings.intensity === 'intensa' ? 'intensa' : 'dolce';
     s.settings.spicy = !!s.settings.spicy;
     if (!['system', 'light', 'dark'].includes(s.settings.theme)) s.settings.theme = 'system';
+    if (!A.MOTIONS.includes(s.settings.motion)) s.settings.motion = 'full';
     if (!s.settings.spicy && s.outfit === 'night') s.outfit = 'divisa';
     if (legacyLv) A.TITLES.forEach(t => { if (!s.titles.includes(t.lv) && A.titleReady(t, s)) s.titles.push(t.lv); });
     s.titles.sort((a, b) => a - b);

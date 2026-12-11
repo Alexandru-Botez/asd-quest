@@ -45,6 +45,7 @@ function makeEl(id = '') {
     setAttribute: (k, v) => { attrs[k] = String(v); },
     getAttribute: k => attrs[k],
     addEventListener: (ev, fn) => { (listeners[ev] = listeners[ev] || []).push(fn); },
+    _on: listeners,
     appendChild: () => {},
     insertBefore: () => {},
     remove: () => {},
@@ -462,7 +463,7 @@ assert(A.Hana.mesh.tx === 0.5 && A.Hana.mesh.ty === -0.3, 'Puntatore WebGL LiveM
 assert(typeof A.Hana.mesh.triggerBlink === 'function' && typeof A.Hana.mesh.impulse === 'function' && !!A.Hana.mesh.sGazeX && !!A.Hana.mesh.sAhoge && !!A.Hana.mesh.sRibbon, 'Motore Tier 3 (molle fisiche, eye-tracking, blink universale) attivo');
 assert(!!A.Hana.mesh.sBustY && !!A.Hana.mesh.sBustX && !!A.Hana.mesh.sBustR && typeof A.Hana.mesh.pulseBust === 'function' && typeof A.Hana.bustTap === 'function', 'Fisica soft-body a molle del busto (sBustY/sBustX/sBustR + bustTap) attiva');
 A.Hana.mesh.sBustY.v = 0; A.Hana.mesh.sBustX.v = 0;
-A.Hana.mesh.pulseBust(0.8, 1);
+{ const mm = sandbox.matchMedia; sandbox.matchMedia = () => ({ matches: false }); A.Hana.mesh.pulseBust(0.8, 1); sandbox.matchMedia = mm; }
 assert(A.Hana.mesh.sBustY.v > 5 && A.Hana.mesh.sBustX.v > 1, 'pulseBust applica impulso elastico verticale e laterale al busto');
 A.Hana.set('normal', true);
 const prevMM = sandbox.matchMedia;
@@ -561,6 +562,60 @@ Object.entries(expectedAmb).forEach(([scId, cls]) => {
   assert(mig.titles.join() === '1,2,3,7' && A.title(mig) === 'Domatore di AVL', 'Salvataggio vecchio: titoli già meritati assegnati in silenzio');
   const bad = A.sanitizeState(Object.assign(A.fresh(), { titles: [4, 'x', 7, 7], lvPaid: 999 }));
   assert(bad.titles.join() === '1,7' && bad.lvPaid === 1, 'Titoli e lvPaid ripuliti da valori non validi');
+}
+
+/* ---------- 15. Animazioni: correzioni Tier 1 e Impostazioni › Aspetto › Animazioni ---------- */
+{
+  const mmSys = sandbox.matchMedia;
+  const noReduce = () => { sandbox.matchMedia = () => ({ matches: false }); };
+  const prevMotion = A.S.settings.motion;
+  assert(A.fresh().settings.motion === 'full', 'Animazioni: profilo nuovo con animazioni complete');
+  assert(A.sanitizeState(Object.assign(A.fresh(), { settings: { motion: 'turbo' } })).settings.motion === 'full', 'Animazioni: valore non valido → complete');
+  assert(A.sanitizeState(Object.assign(A.fresh(), { settings: { motion: 'lite' } })).settings.motion === 'lite', 'Animazioni: «Leggere» conservata al caricamento');
+  noReduce();
+  A.S.settings.motion = 'lite';
+  assert(A.motion() === 'lite', 'A.motion segue la scelta in Impostazioni');
+  sandbox.matchMedia = mmSys;
+  assert(A.motion() === 'off', 'A.motion: «riduci movimento» del sistema vince sempre');
+  noReduce();
+  const m = A.Hana.mesh;
+  m.sBustY.v = 0; m.pat = 0; m.pulseBust(0.8, 1); m.pulsePat();
+  assert(m.sBustY.v === 0 && m.pat === 0, 'Leggere: nessun impulso fisico su busto e testa');
+  A.S.settings.motion = 'off';
+  assert(A.motion() === 'off', 'Ferme: A.motion off anche senza impostazione di sistema');
+  A.S.settings.motion = 'full';
+  m.talkKick = 0; m.beat(1);
+  assert(m.talkKick === 1, 'Cenni del parlato: impulso sulla punteggiatura (niente metronomo)');
+  /* tre battute con la stessa emozione: un solo salto */
+  A.Hana.set('normal', true);
+  const reacts = [], oR = A.Hana.react;
+  A.Hana.react = k => { reacts.push(k); };
+  A.Dlg.say(['happy|Uno.', 'happy|Due.', 'happy|Tre.']);
+  for (let i = 0; i < 6; i++) A.Dlg.next();
+  A.Hana.react = oR;
+  assert(reacts.join() === 'joy', `Tre battute «happy» di fila: un solo salto di gioia (${reacts.join()})`);
+  /* Invio su Hana (click con detail 0 e coordinate 0,0): niente carezza automatica */
+  const hanaClick = (getEl('hana')._on.click || [])[0];
+  const zones = [], oPoke = A.Rel.poke, oPat = A.Hana.pat, oSess = A.S.session, oActive = A.Rel.active;
+  let patted = 0;
+  A.Rel.poke = z => { zones.push(z); return null; };
+  A.Hana.pat = () => { patted++; };
+  A.S.session = null; A.Rel.active = false;
+  if (hanaClick) hanaClick({ detail: 0, clientX: 0, clientY: 0 });
+  A.Rel.poke = oPoke; A.Hana.pat = oPat; A.S.session = oSess; A.Rel.active = oActive;
+  assert(!!hanaClick && zones.join() === 'body' && patted === 0, `Tastiera su Hana: zona «corpo», nessuna carezza (${zones.join()})`);
+  /* tempio: lanterne */
+  A.drawScene(getEl('scene'), 'tempio');
+  assert(getEl('amb').innerHTML.includes('class="lantern"') && (getEl('amb').innerHTML.match(/class="lantern"/g) || []).length === 4, 'Tempio: 4 lanterne con bagliore');
+  /* Impostazioni › Aspetto: scelta Animazioni */
+  A.ui.openSettings('aspetto');
+  const setHtml = getEl('modalBox').innerHTML;
+  assert(['full', 'lite', 'off'].every(v => setHtml.includes(`data-arg="motion:${v}"`)), 'Impostazioni › Aspetto: Animazioni Complete / Leggere / Ferme');
+  sandbox.matchMedia = mmSys;
+  A.S.settings.motion = prevMotion;
+  const css = fs.readFileSync(path.join(ROOT, 'css/style.css'), 'utf8');
+  assert(css.includes(':root[data-motion=off]') && css.includes(':root[data-motion=lite]'), 'CSS: regole per Animazioni Ferme e Leggere');
+  assert(!/\.hana\.talking \.h-react\{animation/.test(css), 'CSS: niente oscillazione fissa a metronomo mentre Hana parla');
 }
 
 console.log(`ASD Quest verify: ${pass} passed, ${fail} failed`);
