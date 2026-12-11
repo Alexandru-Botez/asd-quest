@@ -92,6 +92,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 @keyframes hflick{0%,100%{transform:scale(1) rotate(-2deg)}50%{transform:scale(1.08,1.12) rotate(2deg)}}
 .st-ice .flame{color:var(--ice)}
 .st-ice .flame::after{content:"";position:absolute;right:-4px;bottom:-2px;width:10px;height:10px;background:var(--ice);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:lvpop .6s var(--spring)}
+@keyframes lvpop{0%{transform:scale(1)}35%{transform:scale(1.35)}100%{transform:scale(1)}}
 
 .hchip.cdc{background:var(--goldS);border-color:var(--gold);color:var(--goldT);gap:3px}
 .hchip.cdc small{color:var(--goldT)}
