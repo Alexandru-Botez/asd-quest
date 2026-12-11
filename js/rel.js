@@ -253,6 +253,27 @@
           'happy|Hehe, sembro un gatto così! Dai, torniamo a fare squadra.'
         ])];
       }
+      if (zone === 'bust' && n <= 2) {
+        if (c.spicy) return [A.pick(c.couple || c.stage >= 3 ? [
+          'heated|E-ehi, {nick}... se mi tocchi lì mentre parliamo di grafi non rispondo più di me.',
+          'heated|Mmh... hai proprio voglia di distrarmi oggi, eh? ...Avvicinati allora.'
+        ] : [
+          'heated|Ehi! Mani piuttosto audaci, {nick}... però ammetto che mi fai arrossire.',
+          'shy|O-oh! Non avvisare prima? ...Se continui così finiamo a studiare tutt\'altro.'
+        ])];
+        if (c.couple) return [A.pick([
+          'shy|E-ehi, {nick}! ...Guarda che poi mi fai perdere il filo del discorso!',
+          'love|Hehe... sempre a cercarmi, eh? ...Ok, ma prima finiamo almeno un capitolo.'
+        ])];
+        if (c.stage >= 2) return [A.pick([
+          'shy|E-ehi! Dove metti le mani, {nick}?! ...Mi hai fatta sobbalzare!',
+          'surprised|O-oh! Guarda che sono sensibile lì... torna a guardare lo schermo, dai!'
+        ])];
+        return [A.pick([
+          'surprised|E-ehi! Dove clicchi, {nick}?! ...Concentrati su ASD!',
+          'shy|O-oh! Mi hai fatta sobbalzare... le mani sugli appunti, grazie!'
+        ])];
+      }
       if (n === 3) {
         if (c.spicy) return [c.couple || c.stage >= 3 ? 'heated|Continua pure a toccarmi così... ma ti avviso che tra cinque secondi chiudo la porta a chiave.' : 'heated|Mani lunghe oggi, {nick}? ...Non ho detto di toglierle.'];
         if (c.couple) return ['shy|Ehi... se continui a toccarmi così, mi fai venire voglia di chiudere i libri subito.'];

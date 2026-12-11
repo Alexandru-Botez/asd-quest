@@ -2142,14 +2142,26 @@
       if (A.Rel.active) return;
       const hEl = $('#hana');
       const rect = hEl && typeof hEl.getBoundingClientRect === 'function' ? hEl.getBoundingClientRect() : null;
-      const isHead = !!(rect && rect.height > 100 && e && typeof e.clientY === 'number' && ((e.clientY - rect.top) / rect.height) < 0.28);
+      const rx = rect && rect.width > 40 && e && typeof e.clientX === 'number' ? (e.clientX - rect.left) / rect.width : 0.5;
+      const ry = rect && rect.height > 100 && e && typeof e.clientY === 'number' ? (e.clientY - rect.top) / rect.height : 0.5;
+      const isHead = !!(rect && rect.height > 100 && ry < 0.28);
+      const isBust = !!(rect && rect.height > 100 && !isHead && ry >= 0.37 && ry <= 0.56 && rx >= 0.25 && rx <= 0.66);
       if (!S().session) {
         if (isHead) A.Hana.pat(e.clientX, e.clientY);
-        else if (e && typeof e.clientX === 'number') A.Hana.spawnTouchFx(e.clientX, e.clientY, ['✦']);
-        const l = A.Rel.poke(isHead ? 'head' : 'body');
+        else if (isBust) A.Hana.bustTap(e.clientX, e.clientY, (rx - 0.44) * 3.0);
+        else {
+          if (A.Hana.bounceBust) A.Hana.bounceBust((rx - 0.45) * 1.4, 0.55);
+          if (e && typeof e.clientX === 'number') A.Hana.spawnTouchFx(e.clientX, e.clientY, ['✦']);
+        }
+        const l = A.Rel.poke(isHead ? 'head' : isBust ? 'bust' : 'body');
         if (l) say(l);
       } else if (S().session.mode !== 'exam') {
         if (isHead) A.Hana.pat(e.clientX, e.clientY);
+        else if (isBust) {
+          A.Hana.bustTap(e.clientX, e.clientY, (rx - 0.44) * 3.0);
+          say('shy|E-ehi, siamo in sessione! Mani a posto finché non suona il timer!');
+          return;
+        }
         say('focus|Shh, siamo in sessione! Ne parliamo in pausa.');
       }
     });
@@ -2171,10 +2183,22 @@
         if (!r.width || !r.height) return;
         tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2));
         ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2));
-        if (A.Hana && A.Hana.setPointer) A.Hana.setPointer(tx, ty);
         kick();
       }, { passive: true });
-      stEl.addEventListener('pointerleave', () => { tx = 0; ty = 0; if (A.Hana && A.Hana.setPointer) A.Hana.setPointer(0, 0); kick(); }, { passive: true });
+      stEl.addEventListener('pointerleave', () => { tx = 0; ty = 0; kick(); }, { passive: true });
+      /* Tier 3: sguardo e testa di Hana seguono il cursore su TUTTA la finestra (rispetto al suo viso) */
+      window.addEventListener('pointermove', e => {
+        if (reduceMotion() || !A.Hana || !A.Hana.setPointer) return;
+        const hEl = $('#hana');
+        if (!hEl || typeof hEl.getBoundingClientRect !== 'function') return;
+        const hr = hEl.getBoundingClientRect();
+        if (!hr.width || hr.height < 120) return;
+        const fx = hr.left + hr.width * 0.50, fy = hr.top + hr.height * 0.22;
+        const gx = Math.tanh((e.clientX - fx) / Math.max(320, (window.innerWidth || 1280) * 0.42));
+        const gy = Math.tanh((e.clientY - fy) / Math.max(240, (window.innerHeight || 800) * 0.40));
+        A.Hana.setPointer(gx, gy, true);
+      }, { passive: true });
+      document.addEventListener('pointerleave', () => { if (A.Hana && A.Hana.setPointer) A.Hana.setPointer(0, 0, false); }, { passive: true });
     }
     /* un'altra scheda ha salvato: ricarica lo stato invece di sovrascriverlo */
     window.addEventListener('storage', e => {

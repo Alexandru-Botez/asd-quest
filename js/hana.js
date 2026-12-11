@@ -81,26 +81,38 @@ window.AQ = window.AQ || {};
     }, true);
   }
 
-  /* ---------- Tier 2: WebGL Live-Illustration Mesh (zero dipendenze, fallback DOM trasparente) ---------- */
+  /* ---------- Tier 3: GPU Sub-Layer Rig (eye-tracking, testa 3D, molle, blink e labiale su tutte le 14 espressioni) ---------- */
   const MESH_MOOD = {
-    normal:    { speed: 1.50, amp: 1.00, tilt:  0.000, blush: 0.00 },
-    calm:      { speed: 1.32, amp: 0.90, tilt:  0.004, blush: 0.00 },
-    happy:     { speed: 1.95, amp: 1.22, tilt:  0.012, blush: 0.12 },
-    proud:     { speed: 1.80, amp: 1.18, tilt:  0.015, blush: 0.08 },
-    love:      { speed: 1.48, amp: 1.15, tilt: -0.018, blush: 0.55 },
-    shy:       { speed: 1.58, amp: 1.05, tilt: -0.026, blush: 0.65 },
-    heated:    { speed: 1.25, amp: 1.55, tilt:  0.022, blush: 0.85 },
-    sleepy:    { speed: 1.05, amp: 1.35, tilt:  0.028, blush: 0.00 },
-    pout:      { speed: 1.72, amp: 0.95, tilt: -0.030, blush: 0.18 },
-    worried:   { speed: 1.85, amp: 0.92, tilt: -0.016, blush: 0.00 },
-    teary:     { speed: 1.60, amp: 0.88, tilt: -0.020, blush: 0.12 },
-    surprised: { speed: 2.15, amp: 1.25, tilt:  0.006, blush: 0.06 },
-    focus:     { speed: 1.18, amp: 0.65, tilt:  0.002, blush: 0.00 },
-    wink:      { speed: 1.70, amp: 1.08, tilt:  0.022, blush: 0.18 }
+    normal:    { speed: 1.50, amp: 1.00, tilt:  0.000, blush: 0.00, eyeL: 1, eyeR: 1, gaze: 1.00, ry: 0.072, eyeTex: 1, mouthTex: 1, mScale: 1.00 },
+    calm:      { speed: 1.32, amp: 0.90, tilt:  0.004, blush: 0.00, eyeL: 0, eyeR: 0, gaze: 0.00, ry: 0.060, eyeTex: 0, mouthTex: 1, mScale: 1.00 },
+    happy:     { speed: 1.95, amp: 1.22, tilt:  0.012, blush: 0.12, eyeL: 0, eyeR: 0, gaze: 0.00, ry: 0.060, eyeTex: 0, mouthTex: 0, mScale: 0.45 },
+    proud:     { speed: 1.80, amp: 1.18, tilt:  0.015, blush: 0.08, eyeL: 1, eyeR: 1, gaze: 0.80, ry: 0.056, eyeTex: 0, mouthTex: 0, mScale: 0.95 },
+    love:      { speed: 1.48, amp: 1.15, tilt: -0.018, blush: 0.55, eyeL: 1, eyeR: 1, gaze: 1.00, ry: 0.074, eyeTex: 0, mouthTex: 0, mScale: 0.85 },
+    shy:       { speed: 1.58, amp: 1.05, tilt: -0.026, blush: 0.65, eyeL: 1, eyeR: 1, gaze: 0.78, ry: 0.052, eyeTex: 0, mouthTex: 0, mScale: 0.90 },
+    heated:    { speed: 1.25, amp: 1.55, tilt:  0.022, blush: 0.85, eyeL: 1, eyeR: 1, gaze: 0.82, ry: 0.054, eyeTex: 0, mouthTex: 0, mScale: 0.90 },
+    sleepy:    { speed: 1.05, amp: 1.35, tilt:  0.028, blush: 0.00, eyeL: 1, eyeR: 1, gaze: 0.55, ry: 0.048, eyeTex: 0, mouthTex: 0, mScale: 0.45 },
+    pout:      { speed: 1.72, amp: 0.95, tilt: -0.030, blush: 0.18, eyeL: 1, eyeR: 1, gaze: 0.35, ry: 0.062, eyeTex: 0, mouthTex: 0, mScale: 0.70 },
+    worried:   { speed: 1.85, amp: 0.92, tilt: -0.016, blush: 0.00, eyeL: 1, eyeR: 1, gaze: 0.90, ry: 0.068, eyeTex: 0, mouthTex: 0, mScale: 0.80 },
+    teary:     { speed: 1.60, amp: 0.88, tilt: -0.020, blush: 0.12, eyeL: 1, eyeR: 1, gaze: 0.95, ry: 0.074, eyeTex: 0, mouthTex: 0, mScale: 0.85 },
+    surprised: { speed: 2.15, amp: 1.25, tilt:  0.006, blush: 0.06, eyeL: 1, eyeR: 1, gaze: 1.05, ry: 0.102, eyeTex: 0, mouthTex: 0, mScale: 0.45 },
+    focus:     { speed: 1.18, amp: 0.65, tilt:  0.002, blush: 0.00, eyeL: 1, eyeR: 1, gaze: 0.90, ry: 0.066, eyeTex: 0, mouthTex: 0, mScale: 0.95 },
+    wink:      { speed: 1.70, amp: 1.08, tilt:  0.022, blush: 0.18, eyeL: 0, eyeR: 1, gaze: 1.00, ry: 0.074, eyeTex: 0, mouthTex: 0, mScale: 0.45 }
   };
   const SCENE_WIND = {
     aula: 0.95, biblio: 0.62, camera: 0.68, bar: 0.74,
     tempio: 1.35, fuochi: 1.30, sakura: 1.55, inverno: 1.65
+  };
+  /* elasticità del tessuto per ciascuno degli 8 vestiti (raso e maglia aderente più reattivi, kimono/toga più composti) */
+  const OUTFIT_JIGGLE = {
+    divisa: 1.00, felpa: 0.85, cardigan: 0.95, winter: 0.78,
+    date: 1.18, kimono: 0.68, toga: 0.65, night: 1.28
+  };
+  /* tempo base per carattere (ms) calibrato sull'emozione di Hana */
+  const TALK_MS = {
+    surprised: 24, happy: 27, proud: 28, wink: 28,
+    normal: 33, focus: 34, pout: 34,
+    calm: 39, love: 40, worried: 38, teary: 42,
+    shy: 43, heated: 44, sleepy: 50
   };
   const imgCache = new Map();
   const loadImg = (src, cb) => {
@@ -117,19 +129,31 @@ window.AQ = window.AQ || {};
     if (rec.ok && cb) cb(rec.img);
     else if (!rec.err && cb) rec.cbs.push(cb);
   };
+  const mkSpring = () => ({ p: 0, v: 0 });
+  const stepSpring = (sp, target, k, d, dt, cap) => {
+    const a = (target - sp.p) * k - sp.v * d;
+    sp.v += a * dt;
+    sp.p += sp.v * dt;
+    if (cap && Math.abs(sp.p) > cap) { sp.p = Math.sign(sp.p) * cap; sp.v *= 0.35; }
+    return sp.p;
+  };
 
   const VS_SRC = `
     attribute vec2 aUv;
     varying vec2 vUv;
     uniform float uTime;
-    uniform vec2 uMouse;
-    uniform vec2 uVel;
+    uniform vec2 uHead;
+    uniform float uAhoge;
+    uniform float uHair;
+    uniform float uRibbon;
+    uniform vec3 uBust;
     uniform float uBreath;
     uniform float uBreathAmp;
     uniform float uWind;
     uniform float uTilt;
     uniform float uPat;
     uniform float uTalk;
+    float rstep(float hi, float lo, float x) { return 1.0 - smoothstep(lo, hi, x); }
     void main() {
       vUv = aUv;
       float u = aUv.x;
@@ -137,18 +161,30 @@ window.AQ = window.AQ || {};
       float asp = 1024.0 / 1536.0;
       vec2 p = vec2((u - 0.5) * 2.0, (0.5 - v) * 2.0);
 
-      float upperMask = smoothstep(0.66, 0.28, v);
+      /* 1. Respiro organico di torace e spalle ancorato alla vita */
+      float upperMask = rstep(0.66, 0.28, v);
       p.y += uBreath * 0.009 * uBreathAmp * upperMask;
-
-      vec2 chestD = vec2((u - 0.47) / 0.20, (v - 0.45) / 0.13);
+      vec2 chestD = vec2((u - 0.45) / 0.20, (v - 0.46) / 0.13);
       float chestMask = exp(-dot(chestD, chestD) * 1.5);
-      p.x += (u - 0.47) * uBreath * 0.016 * uBreathAmp * chestMask;
-      p.y += (0.45 - v) * uBreath * 0.014 * uBreathAmp * chestMask;
+      p.x += (u - 0.45) * uBreath * 0.014 * uBreathAmp * chestMask;
+      p.y += (0.46 - v) * uBreath * 0.012 * uBreathAmp * chestMask;
 
-      /* rotazione rigida morbida dal bacino (nessuno shear laterale sul busto o sulle braccia) */
-      float bodyMask = smoothstep(0.86, 0.46, v);
+      /* 1b. Fisica soft-body a molla del busto (due lobi con leggero sfasamento, squash-and-stretch morbido, braccia protette) */
+      vec2 bLD = vec2((u - 0.375) / 0.118, (v - 0.475) / 0.070);
+      vec2 bRD = vec2((u - 0.510) / 0.108, (v - 0.480) / 0.068);
+      float bustGuard = smoothstep(0.38, 0.42, v) * rstep(0.58, 0.525, v) * smoothstep(0.25, 0.30, u) * rstep(0.62, 0.57, u);
+      float mL = exp(-dot(bLD, bLD) * 1.40) * bustGuard;
+      float mR = exp(-dot(bRD, bRD) * 1.40) * bustGuard;
+      float mBust = clamp(mL + mR * 0.92, 0.0, 1.0);
+      p.y += (uBust.y * mL + uBust.z * mR) * 0.033;
+      p.x += uBust.x * mBust * 0.021;
+      p.x += (u - 0.375) * (-uBust.y) * 0.052 * mL + (u - 0.510) * (-uBust.z) * 0.052 * mR;
+      p.y += (0.475 - v) * uBust.y * 0.045 * mL + (0.480 - v) * uBust.z * 0.045 * mR;
+
+      /* 2. Rotazione rigida morbida dal bacino (zero shear su braccia e busto) */
+      float bodyMask = rstep(0.86, 0.46, v);
       vec2 hip = vec2(0.0, (0.5 - 0.88) * 2.0);
-      float bAng = (sin(uTime * 0.82) * 0.005 - uMouse.x * 0.007) * bodyMask;
+      float bAng = (sin(uTime * 0.82) * 0.005 - uHead.x * 0.007) * bodyMask;
       float cb = cos(bAng), sb = sin(bAng);
       vec2 brel = p - hip;
       brel.x *= asp;
@@ -156,36 +192,49 @@ window.AQ = window.AQ || {};
       brot.x /= asp;
       p = hip + brot;
 
-      /* inclinazione naturale della testa dal collo (nessuno spostamento orizzontale che deforma il collo) */
-      float headMask = smoothstep(0.35, 0.25, v);
+      /* 3. Testa: inclinazione dal collo + parallasse 3D Live2D su 3 piani (viso avanti, capelli dietro opposti) */
+      float headMask = rstep(0.35, 0.25, v);
       vec2 neck = vec2(0.0, (0.5 - 0.31) * 2.0);
-      float angle = (uTilt + sin(uTime * 0.72) * 0.010 - uMouse.x * 0.014 + uPat * 0.042) * headMask;
+      float angle = (uTilt + sin(uTime * 0.72) * 0.010 - uHead.x * 0.016 + uPat * 0.044) * headMask;
       float ca = cos(angle), sa = sin(angle);
       vec2 rel = p - neck;
       rel.x *= asp;
       vec2 rot = vec2(rel.x * ca - rel.y * sa, rel.x * sa + rel.y * ca);
       rot.x /= asp;
       p = neck + rot;
-      p.y += (-uMouse.y * 0.005 - uPat * 0.014 + uTalk * 0.006) * headMask;
+      p.y += (-uHead.y * 0.006 - uPat * 0.014 + uTalk * 0.006) * headMask;
 
-      /* ciuffo (ahoge) elastico e reattivo ma sempre contenuto */
-      float ahogeMask = smoothstep(0.115, 0.065, v) * smoothstep(0.28, 0.38, u) * smoothstep(0.58, 0.48, u);
-      float ahogeWave = sin(uTime * 3.1) * 0.012 * uWind + sin(uTime * 5.8) * 0.004 + uPat * sin(uTime * 16.0) * 0.020 - uVel.x * 0.016;
+      /* 3-plane 3D head-turn parallax: viso (fronte) segue uHead, chioma posteriore contro-bilancia */
+      float facePlane = rstep(0.32, 0.23, v) * smoothstep(0.10, 0.19, v) * smoothstep(0.30, 0.41, u) * rstep(0.70, 0.59, u);
+      p.x += uHead.x * 0.011 * facePlane;
+      p.y += -uHead.y * 0.006 * facePlane;
+      float faceDist = length(vec2(u - 0.50, (v - 0.22) * 1.45));
+      float backHead = smoothstep(0.16, 0.26, faceDist) * rstep(0.44, 0.30, v) * smoothstep(0.06, 0.14, v) * smoothstep(0.16, 0.28, u) * rstep(0.84, 0.72, u);
+      p.x -= uHead.x * 0.007 * backHead;
+
+      /* 4. Fiocco / colletto con fisica a molla leggera */
+      float ribMask = smoothstep(0.30, 0.34, v) * rstep(0.43, 0.39, v) * smoothstep(0.36, 0.43, u) * rstep(0.58, 0.51, u);
+      p.y += uRibbon * 0.0065 * ribMask;
+      p.x += uRibbon * 0.003 * ribMask;
+
+      /* 5. Ciuffo (ahoge) guidato da molla fisica + vento */
+      float ahogeMask = rstep(0.115, 0.065, v) * smoothstep(0.28, 0.38, u) * rstep(0.58, 0.48, u);
+      float ahogeWave = sin(uTime * 3.1) * 0.012 * uWind + sin(uTime * 5.8) * 0.004 + uAhoge * 0.022;
       p.x += ahogeWave * ahogeMask;
-      p.y += (cos(uTime * 3.1) * 0.005 + uPat * 0.010) * ahogeMask;
+      p.y += (cos(uTime * 3.1) * 0.005 + abs(uAhoge) * 0.008) * ahogeMask;
 
-      /* capelli lunghi a destra (solo oltre il braccio u > 0.68) e ciocche alte a sinistra (sopra la spalla v < 0.38) */
-      float hairR = smoothstep(0.68, 0.77, u) * smoothstep(0.18, 0.32, v) * smoothstep(0.75, 0.62, v);
-      float waveR = sin(uTime * 1.9 - v * 7.2) * 0.010 * uWind + sin(uTime * 3.0 - v * 11.5 + 1.1) * 0.003 * uWind - uVel.x * 0.012;
+      /* 6. Capelli lunghi esterni (fuori dalle braccia) con pendolo a molla + brezza */
+      float hairR = smoothstep(0.68, 0.77, u) * smoothstep(0.18, 0.32, v) * rstep(0.75, 0.62, v);
+      float waveR = sin(uTime * 1.9 - v * 7.2) * 0.010 * uWind + sin(uTime * 3.0 - v * 11.5 + 1.1) * 0.003 * uWind + uHair * 0.015;
       p.x += waveR * hairR;
       p.y += cos(uTime * 1.9 - v * 6.0) * 0.0025 * uWind * hairR;
 
-      float hairL = smoothstep(0.36, 0.28, u) * smoothstep(0.14, 0.22, v) * smoothstep(0.40, 0.30, v);
-      float waveL = sin(uTime * 1.8 - v * 7.0 + 0.7) * 0.007 * uWind - uVel.x * 0.007;
+      float hairL = rstep(0.36, 0.28, u) * smoothstep(0.14, 0.22, v) * rstep(0.40, 0.30, v);
+      float waveL = sin(uTime * 1.8 - v * 7.0 + 0.7) * 0.007 * uWind + uHair * 0.009;
       p.x += waveL * hairL;
 
-      /* leggera brezza sul fondo della gonna/vestito (al centro, braccia e mani ferme) */
-      float skirtMask = smoothstep(0.68, 0.80, v) * smoothstep(0.89, 0.81, v) * smoothstep(0.28, 0.36, u) * smoothstep(0.70, 0.62, u);
+      /* 7. Brezza leggera sull'orlo della gonna (al centro, braccia e mani ferme) */
+      float skirtMask = smoothstep(0.68, 0.80, v) * rstep(0.89, 0.81, v) * smoothstep(0.28, 0.36, u) * rstep(0.70, 0.62, u);
       p.x += sin(uTime * 1.45 - u * 4.5) * 0.005 * uWind * skirtMask;
 
       gl_Position = vec4(p, 0.0, 1.0);
@@ -198,31 +247,118 @@ window.AQ = window.AQ || {};
     uniform sampler2D uFace;
     uniform sampler2D uEyes;
     uniform sampler2D uMouth;
+    uniform float uShimmer;
     uniform float uFaceMix;
     uniform float uBlink;
     uniform float uMouthOn;
     uniform float uBlush;
+    uniform vec2 uGaze;
+    uniform vec2 uEyeMask;
+    uniform float uEyeRy;
+    uniform float uUseEyeTex;
+    uniform float uUseMouthTex;
+    uniform float uMouthScale;
     uniform vec4 uFaceBox;
     uniform vec4 uEyesBox;
     uniform vec4 uMouthBox;
+
     vec4 pm(vec4 c) { return vec4(c.rgb * c.a, c.a); }
     vec4 over(vec4 dst, vec4 src) { return src + dst * (1.0 - src.a); }
     bool inside(vec2 uv, vec4 b) { return uv.x >= b.x && uv.x <= b.z && uv.y >= b.y && uv.y <= b.w; }
+    float rstep(float hi, float lo, float x) { return 1.0 - smoothstep(lo, hi, x); }
+
+    /* eye-tracking pupille verdi + riflesso vivo + battito palpebre universale dentro la sclera */
+    vec4 applyEye(vec2 fuv, vec4 cur, vec2 ctr, vec2 rad, vec2 gaze, float blinkAmt, float procBlink) {
+      vec2 rel = (fuv - ctr) / rad;
+      float d = length(rel);
+      if (d > 1.12) return cur;
+
+      float notSkin = 1.0 - smoothstep(0.045, 0.12, cur.r - cur.g);
+      float isEm = smoothstep(0.01, 0.045, cur.g - cur.r);
+      float lum = max(cur.r, max(cur.g, cur.b));
+      float notLash = max(smoothstep(0.18, 0.34, lum), isEm);
+      float interior = rstep(1.02, 0.74, d) * notSkin * notLash;
+
+      vec4 outCol = cur;
+      if (interior > 0.01 && (abs(gaze.x) > 0.002 || abs(gaze.y) > 0.002)) {
+        vec2 gOff = gaze * vec2(0.032, 0.017);
+        vec4 sh = texture2D(uFace, clamp(fuv - gOff, 0.002, 0.998));
+        float shSkin = smoothstep(0.055, 0.13, sh.r - sh.g);
+        float shEm = smoothstep(0.01, 0.045, sh.g - sh.r);
+        float shLum = max(sh.r, max(sh.g, sh.b));
+        float shLash = (1.0 - smoothstep(0.16, 0.30, shLum)) * (1.0 - shEm);
+        float bad = clamp(max(shSkin, shLash), 0.0, 1.0);
+        vec3 safeSclera = mix(vec3(0.78, 0.80, 0.86), vec3(0.95, 0.95, 0.97), smoothstep(-0.65, 0.25, rel.y));
+        vec3 moved = mix(sh.rgb, safeSclera, bad * 0.92);
+        outCol.rgb = mix(cur.rgb, moved, interior);
+      }
+
+      /* riflesso cristallino vivo sulla pupilla (segue la luce e brilla piano) */
+      if (interior > 0.15 && blinkAmt < 0.7) {
+        vec2 glPos = ctr + gaze * vec2(0.028, 0.014) + vec2(-0.015, -0.011);
+        float gd = length((fuv - glPos) / vec2(0.015, 0.014));
+        float glint = rstep(1.0, 0.1, gd) * interior * (1.0 - blinkAmt) * 0.26 * uShimmer;
+        outCol.rgb = clamp(outCol.rgb + vec3(0.95, 1.0, 0.98) * glint, 0.0, 1.0);
+      }
+
+      /* battito di palpebre procedurale per tutte le espressioni senza eyes-closed.webp */
+      if (procBlink > 0.5 && blinkAmt > 0.01) {
+        float lidMask = rstep(1.04, 0.58, d) * notSkin;
+        float topY = ctr.y - rad.y * 0.95;
+        float closeY = ctr.y + rad.y * 0.42;
+        float lidEdge = mix(topY, closeY, blinkAmt);
+        float cover = rstep(lidEdge + 0.016, lidEdge - 0.010, fuv.y) * lidMask;
+        float dl = (fuv.y - lidEdge) / 0.013;
+        float lashLine = exp(-dl * dl) * rstep(0.96, 0.30, abs(rel.x)) * lidMask * smoothstep(0.08, 0.35, blinkAmt);
+        vec3 lidSkin = vec3(0.96, 0.81, 0.75);
+        vec3 lashDark = vec3(0.17, 0.10, 0.12);
+        outCol.rgb = mix(outCol.rgb, lidSkin, cover * 0.94);
+        outCol.rgb = mix(outCol.rgb, lashDark, lashLine * 0.88);
+      }
+      return outCol;
+    }
+
+    /* labiale morbido universale per tutte le espressioni che non usano mouth-talk.webp */
+    vec4 applyMouth(vec2 fuv, vec4 cur, float mAmt, float mScale) {
+      vec2 mCtr = vec2(0.548, 0.815);
+      vec2 mRad = vec2(0.110, 0.068);
+      vec2 mRel = (fuv - mCtr) / mRad;
+      float md = length(mRel);
+      if (md > 1.05 || mAmt < 0.02) return cur;
+      float mw = rstep(1.0, 0.25, md);
+      float open = mAmt * mScale;
+      vec2 muv = fuv;
+      muv.y = mCtr.y + (fuv.y - mCtr.y) / (1.0 + open * 0.24 * mw);
+      vec4 s = texture2D(uFace, clamp(muv, 0.002, 0.998));
+      /* piccola fessura rosea naturale al centro delle labbra sulle vocali aperte */
+      float slitD = length((fuv - (mCtr + vec2(0.0, 0.004))) / vec2(0.048 * (0.65 + 0.35 * open), max(0.004, 0.020 * open)));
+      float slit = rstep(1.0, 0.25, slitD) * smoothstep(0.18, 0.85, open) * smoothstep(0.55, 0.92, mScale);
+      s.rgb = mix(s.rgb, vec3(0.72, 0.35, 0.40), slit * 0.65);
+      return vec4(mix(cur.rgb, s.rgb, mw), cur.a);
+    }
+
     void main() {
       vec4 col = pm(texture2D(uBody, vUv));
       if (inside(vUv, uFaceBox)) {
         vec2 fuv = (vUv - uFaceBox.xy) / (uFaceBox.zw - uFaceBox.xy);
-        vec4 fNew = pm(texture2D(uFace, fuv));
+        vec4 fRaw = texture2D(uFace, fuv);
+        float procBlink = 1.0 - uUseEyeTex;
+        if (uEyeMask.x > 0.5) fRaw = applyEye(fuv, fRaw, vec2(0.268, 0.492), vec2(0.132, uEyeRy), uGaze, uBlink, procBlink);
+        if (uEyeMask.y > 0.5) fRaw = applyEye(fuv, fRaw, vec2(0.742, 0.436), vec2(0.142, uEyeRy * 1.06), uGaze, uBlink, procBlink);
+        if (uUseMouthTex < 0.5 && uMouthOn > 0.02) fRaw = applyMouth(fuv, fRaw, uMouthOn, uMouthScale);
+        vec4 fNew = pm(fRaw);
         vec4 fCol = uFaceMix < 0.999 ? mix(pm(texture2D(uFacePrev, fuv)), fNew, uFaceMix) : fNew;
         col = over(col, fCol);
       }
-      if (uBlink > 0.5 && inside(vUv, uEyesBox)) {
+      if (uUseEyeTex > 0.5 && uBlink > 0.01 && inside(vUv, uEyesBox)) {
         vec2 euv = (vUv - uEyesBox.xy) / (uEyesBox.zw - uEyesBox.xy);
-        col = over(col, pm(texture2D(uEyes, euv)));
+        float wipe = rstep(uBlink + 0.16, uBlink - 0.16, euv.y) * smoothstep(0.0, 0.28, uBlink);
+        vec4 ec = pm(texture2D(uEyes, euv)) * wipe;
+        col = over(col, ec);
       }
-      if (uMouthOn > 0.5 && inside(vUv, uMouthBox)) {
+      if (uUseMouthTex > 0.5 && uMouthOn > 0.02 && inside(vUv, uMouthBox)) {
         vec2 muv = (vUv - uMouthBox.xy) / (uMouthBox.zw - uMouthBox.xy);
-        col = over(col, pm(texture2D(uMouth, muv)));
+        col = over(col, pm(texture2D(uMouth, muv)) * clamp(uMouthOn, 0.0, 1.0));
       }
       if (uBlush > 0.01 && col.a > 0.01) {
         vec2 ch = vec2((vUv.x - 0.50) / 0.16, (vUv.y - 0.245) / 0.055);
@@ -236,8 +372,14 @@ window.AQ = window.AQ || {};
     canvas: null, gl: null, prog: null, u: null, idxCount: 0,
     tex: new Map(), blank: null, active: false, failed: false, raf: 0,
     outfit: 'divisa', face: 'normal', facePrev: 'normal', faceMix: 1,
-    blink: 0, mouth: 0, talking: false,
-    tx: 0, ty: 0, mx: 0, my: 0, vx: 0, vy: 0,
+    blink: 0, blinkPhase: -1, blinkDbl: false,
+    mouth: 0, mouthT: 0, talking: false,
+    tx: 0, ty: 0, lastMoveAt: 0, saccX: 0, saccY: 0, nextSaccAt: 3.5,
+    sGazeX: mkSpring(), sGazeY: mkSpring(),
+    sHeadX: mkSpring(), sHeadY: mkSpring(),
+    sAhoge: mkSpring(), sHair: mkSpring(), sRibbon: mkSpring(),
+    sBustY: mkSpring(), sBustX: mkSpring(), sBustR: mkSpring(),
+    jiggle: 1.0, prevBreath: 0,
     windT: 0.95, wind: 0.95,
     speed: 1.5, amp: 1, tilt: 0, blush: 0,
     pat: 0, talk: 0, phase: 0, elapsed: 0, lastT: 0,
@@ -254,19 +396,25 @@ window.AQ = window.AQ || {};
       const compile = (type, src) => {
         const s = gl.createShader(type);
         gl.shaderSource(s, src); gl.compileShader(s);
-        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { gl.deleteShader(s); return null; }
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+          if (typeof console !== 'undefined' && console.warn) console.warn('Hana shader:', gl.getShaderInfoLog(s));
+          gl.deleteShader(s); return null;
+        }
         return s;
       };
       const vs = compile(gl.VERTEX_SHADER, VS_SRC), fs = compile(gl.FRAGMENT_SHADER, FS_SRC);
       if (!vs || !fs) { this.disable(); return false; }
       const prog = gl.createProgram();
       gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { this.disable(); return false; }
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        if (typeof console !== 'undefined' && console.warn) console.warn('Hana link:', gl.getProgramInfoLog(prog));
+        this.disable(); return false;
+      }
       this.prog = prog;
       gl.useProgram(prog);
 
-      /* griglia 28x42 in coordinate UV (0..1) per deformazioni fluide su capelli, petto, collo e gonna */
-      const cols = 28, rows = 42;
+      /* griglia 32x48 in coordinate UV (0..1) per deformazioni fluide su testa 3D, busto soft-body, capelli e gonna */
+      const cols = 32, rows = 48;
       const verts = new Float32Array((cols + 1) * (rows + 1) * 2);
       let vi = 0;
       for (let r = 0; r <= rows; r++) {
@@ -289,7 +437,6 @@ window.AQ = window.AQ || {};
       const ibo = gl.createBuffer();
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
 
-      /* texture vuota 1x1 trasparente per evitare warning WebGL durante il precaricamento */
       const blank = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, blank);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -301,10 +448,12 @@ window.AQ = window.AQ || {};
 
       const ul = n => gl.getUniformLocation(prog, n);
       this.u = {
-        time: ul('uTime'), mouse: ul('uMouse'), vel: ul('uVel'), breath: ul('uBreath'),
-        breathAmp: ul('uBreathAmp'), wind: ul('uWind'), tilt: ul('uTilt'), pat: ul('uPat'), talk: ul('uTalk'),
+        time: ul('uTime'), head: ul('uHead'), ahoge: ul('uAhoge'), hair: ul('uHair'), ribbon: ul('uRibbon'), bust: ul('uBust'),
+        breath: ul('uBreath'), breathAmp: ul('uBreathAmp'), wind: ul('uWind'), tilt: ul('uTilt'), pat: ul('uPat'), talk: ul('uTalk'),
         body: ul('uBody'), facePrev: ul('uFacePrev'), face: ul('uFace'), eyes: ul('uEyes'), mouth: ul('uMouth'),
-        faceMix: ul('uFaceMix'), blink: ul('uBlink'), mouthOn: ul('uMouthOn'), blush: ul('uBlush'),
+        shimmer: ul('uShimmer'), faceMix: ul('uFaceMix'), blink: ul('uBlink'), mouthOn: ul('uMouthOn'), blush: ul('uBlush'),
+        gaze: ul('uGaze'), eyeMask: ul('uEyeMask'), eyeRy: ul('uEyeRy'),
+        useEyeTex: ul('uUseEyeTex'), useMouthTex: ul('uUseMouthTex'), mouthScale: ul('uMouthScale'),
         faceBox: ul('uFaceBox'), eyesBox: ul('uEyesBox'), mouthBox: ul('uMouthBox')
       };
       gl.uniform1i(this.u.body, 0); gl.uniform1i(this.u.facePrev, 1); gl.uniform1i(this.u.face, 2);
@@ -363,8 +512,34 @@ window.AQ = window.AQ || {};
       if (this.facePrev !== e) this.ensureTex(HANA + 'face-' + this.facePrev + '.webp');
     },
     setWind(sceneId) { this.windT = SCENE_WIND[sceneId] || 0.95; },
-    setPointer(x, y) { this.tx = x; this.ty = y; },
-    pulsePat() { this.pat = 1; },
+    setPointer(x, y, fromUser) {
+      this.tx = Math.max(-1, Math.min(1, x || 0));
+      this.ty = Math.max(-1, Math.min(1, y || 0));
+      if (fromUser !== false) this.lastMoveAt = this.elapsed;
+    },
+    impulse(ah, hr, rb, by, bx) {
+      this.sAhoge.v += ah || 0;
+      this.sHair.v += hr || 0;
+      this.sRibbon.v += rb || 0;
+      if (by) { this.sBustY.v += by; this.sBustR.v += by * 0.72; }
+      if (bx) this.sBustX.v += bx;
+    },
+    pulseBust(dirX, str) {
+      const k = str == null ? 1 : str;
+      const dx = Math.max(-1.5, Math.min(1.5, dirX || 0));
+      this.sBustY.v += 11.5 * k;
+      this.sBustR.v += 8.2 * k;
+      this.sBustX.v += (dx ? dx * 6.5 : 3.2) * k;
+      this.sRibbon.v += 3.8 * k;
+      this.sHair.v += (dx * 1.6) * k;
+    },
+    pulsePat() { this.pat = 1; this.impulse(5.5, 1.8, 3.2, 6.8, 1.6); },
+    triggerBlink(dbl) {
+      const m = MESH_MOOD[this.face] || MESH_MOOD.normal;
+      if (!m.eyeL && !m.eyeR) return;
+      this.blinkPhase = 0;
+      this.blinkDbl = !!dbl;
+    },
     pause() { if (this.raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(this.raf); this.raf = 0; },
     resume() {
       if (this.failed || !this.gl || this.raf || reduceMotion() || (typeof document !== 'undefined' && document.hidden)) return;
@@ -379,7 +554,7 @@ window.AQ = window.AQ || {};
     frame(now) {
       this.raf = 0;
       if (this.failed || !this.gl || reduceMotion() || (typeof document !== 'undefined' && document.hidden)) return;
-      const dt = Math.min(0.05, Math.max(0.004, (now - this.lastT) / 1000));
+      const dt = Math.min(0.04, Math.max(0.004, (now - this.lastT) / 1000));
       this.lastT = now;
       this.elapsed += dt;
 
@@ -395,7 +570,6 @@ window.AQ = window.AQ || {};
       const bodyT = this.ensureTex(HANA + 'body-' + this.outfit + '.webp');
       const faceT = this.ensureTex(HANA + 'face-' + this.face + '.webp');
       if (bodyT && faceT && rw > 4 && rh > 4) {
-        const k = Math.min(1, dt * 3.8);
         const m = MESH_MOOD[this.face] || MESH_MOOD.normal;
         this.speed += (m.speed - this.speed) * Math.min(1, dt * 4);
         this.amp += (m.amp - this.amp) * Math.min(1, dt * 4);
@@ -404,21 +578,62 @@ window.AQ = window.AQ || {};
         this.wind += (this.windT - this.wind) * Math.min(1, dt * 2.5);
         this.phase += dt * this.speed;
         const breath = Math.pow(0.5 - 0.5 * Math.cos(this.phase), 1.35);
+        const breathVel = Math.tanh(((breath - this.prevBreath) / Math.max(dt, 0.016)) * 0.55);
+        this.prevBreath = breath;
+        this.jiggle += ((OUTFIT_JIGGLE[this.outfit] || 1.0) - this.jiggle) * Math.min(1, dt * 6);
 
-        const prevMx = this.mx, prevMy = this.my;
-        this.mx += (this.tx - this.mx) * k;
-        this.my += (this.ty - this.my) * k;
-        const rawVx = (this.mx - prevMx) / Math.max(dt, 0.016);
-        const rawVy = (this.my - prevMy) / Math.max(dt, 0.016);
-        const instVx = Math.tanh(rawVx * 0.35);
-        const instVy = Math.tanh(rawVy * 0.35);
-        this.vx += (instVx - this.vx) * Math.min(1, dt * 4.5);
-        this.vy += (instVy - this.vy) * Math.min(1, dt * 4.5);
+        /* micro-sguardi naturali (saccadi) quando il cursore è fermo da > 2.6 s */
+        const idle = (this.elapsed - this.lastMoveAt) > 2.6;
+        if (idle && this.elapsed >= this.nextSaccAt) {
+          const r = Math.random();
+          if (r < 0.45) { this.saccX = 0; this.saccY = 0; }
+          else if (r < 0.72) { this.saccX = (Math.random() - 0.5) * 0.55; this.saccY = 0.25 + Math.random() * 0.22; }
+          else { this.saccX = (Math.random() < 0.5 ? -1 : 1) * (0.28 + Math.random() * 0.24); this.saccY = (Math.random() - 0.5) * 0.22; }
+          this.nextSaccAt = this.elapsed + 2.2 + Math.random() * 2.8;
+        }
+        const aimX = idle ? (this.tx * 0.25 + this.saccX) : this.tx;
+        const aimY = idle ? (this.ty * 0.25 + this.saccY) : this.ty;
+
+        /* molle smorzate di 2° ordine: occhi -> testa -> ciuffo/capelli/fiocco + soft-body busto */
+        const gx = stepSpring(this.sGazeX, aimX, 95, 16.5, dt, 1.0);
+        const gy = stepSpring(this.sGazeY, aimY, 95, 16.5, dt, 1.0);
+        const prevHx = this.sHeadX.p, prevHy = this.sHeadY.p;
+        const hx = stepSpring(this.sHeadX, aimX * 0.85, 32, 10.5, dt, 1.0);
+        const hy = stepSpring(this.sHeadY, aimY * 0.75, 32, 10.5, dt, 1.0);
+        const headVel = Math.tanh(((hx - prevHx) / Math.max(dt, 0.016)) * 0.45);
+        const headVelY = Math.tanh(((hy - prevHy) / Math.max(dt, 0.016)) * 0.45);
+        const ah = stepSpring(this.sAhoge, -headVel * 0.85, 125, 8.5, dt, 1.0);
+        const hr = stepSpring(this.sHair, -headVel * 0.75, 42, 7.8, dt, 1.0);
+        const by = stepSpring(this.sBustY, -breathVel * 0.40 * this.amp - headVelY * 0.85 - Math.abs(headVel) * 0.24, 108, 4.4, dt, 1.0);
+        const bx = stepSpring(this.sBustX, -headVel * 0.90, 82, 4.6, dt, 1.0);
+        const byR = stepSpring(this.sBustR, by, 98, 4.8, dt, 1.0);
+        const rb = stepSpring(this.sRibbon, (breath - 0.45) * 0.65 + by * 0.35, 88, 9.0, dt, 1.0);
+
+        /* curva continua del battito di palpebre (0 -> 1 -> 0 in ~215ms) */
+        if (this.blinkPhase >= 0) {
+          this.blinkPhase += dt;
+          const p = this.blinkPhase;
+          if (p < 0.075) this.blink = p / 0.075;
+          else if (p < 0.115) this.blink = 1;
+          else if (p < 0.215) this.blink = 1 - (p - 0.115) / 0.10;
+          else if (this.blinkDbl && p < 0.30) this.blink = 0;
+          else if (this.blinkDbl && p < 0.37) this.blink = (p - 0.30) / 0.07;
+          else if (this.blinkDbl && p < 0.40) this.blink = 1;
+          else if (this.blinkDbl && p < 0.49) this.blink = 1 - (p - 0.40) / 0.09;
+          else { this.blink = 0; this.blinkPhase = -1; this.blinkDbl = false; }
+        } else {
+          this.blink = 0;
+        }
+
+        /* labiale morbido con curva sillabica naturale */
+        const mRate = this.mouthT > this.mouth ? 18 : 11;
+        this.mouth += (this.mouthT - this.mouth) * Math.min(1, dt * mRate);
+        if (this.mouth < 0.005) this.mouth = 0;
 
         if (this.faceMix < 1) this.faceMix = Math.min(1, this.faceMix + dt / 0.16);
         if (this.pat > 0.001) this.pat *= Math.exp(-dt * 4.2); else this.pat = 0;
-        const talkGoal = this.talking ? (0.5 + 0.5 * Math.sin(this.elapsed * 14)) : 0;
-        this.talk += (talkGoal - this.talk) * Math.min(1, dt * 12);
+        const talkGoal = this.talking ? (0.5 + 0.5 * Math.sin(this.elapsed * 8.5)) : 0;
+        this.talk += (talkGoal - this.talk) * Math.min(1, dt * 9);
 
         const facePrevT = this.ensureTex(HANA + 'face-' + this.facePrev + '.webp') || faceT;
         const eyesT = this.tex.get(HANA + 'eyes-closed.webp') || this.blank;
@@ -432,9 +647,13 @@ window.AQ = window.AQ || {};
         gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, mouthT);
 
         const u = this.u;
-        gl.uniform1f(u.time, this.elapsed);
-        gl.uniform2f(u.mouse, this.mx, this.my);
-        gl.uniform2f(u.vel, this.vx, this.vy);
+        gl.uniform1f(u.time, this.elapsed % 6283.185);
+        gl.uniform1f(u.shimmer, 0.75 + 0.25 * Math.sin(this.elapsed * 2.8));
+        gl.uniform2f(u.head, hx, hy);
+        gl.uniform1f(u.ahoge, ah);
+        gl.uniform1f(u.hair, hr);
+        gl.uniform1f(u.ribbon, rb);
+        gl.uniform3f(u.bust, bx * this.jiggle, by * this.jiggle, byR * this.jiggle);
         gl.uniform1f(u.breath, breath);
         gl.uniform1f(u.breathAmp, this.amp);
         gl.uniform1f(u.wind, this.wind);
@@ -445,6 +664,12 @@ window.AQ = window.AQ || {};
         gl.uniform1f(u.blink, this.blink);
         gl.uniform1f(u.mouthOn, this.mouth);
         gl.uniform1f(u.blush, this.blush);
+        gl.uniform2f(u.gaze, gx * m.gaze, gy * m.gaze);
+        gl.uniform2f(u.eyeMask, m.eyeL, m.eyeR);
+        gl.uniform1f(u.eyeRy, m.ry);
+        gl.uniform1f(u.useEyeTex, m.eyeTex);
+        gl.uniform1f(u.useMouthTex, m.mouthTex);
+        gl.uniform1f(u.mouthScale, m.mScale);
 
         gl.drawElements(gl.TRIANGLES, this.idxCount, gl.UNSIGNED_SHORT, 0);
         if (!this.active) {
@@ -457,7 +682,7 @@ window.AQ = window.AQ || {};
   };
 
   A.Hana = {
-    el: null, expr: 'normal', outfit: 'divisa', talkT: null, reactT: null, fadeT: null, lastEmoteAt: 0, tmp: null, mountedDom: false,
+    el: null, expr: 'normal', outfit: 'divisa', talkT: null, reactT: null, fadeT: null, mouthCloseT: null, mouthNextAt: 0, lastEmoteAt: 0, tmp: null, mountedDom: false,
     mesh: LiveMesh,
     mount(el) {
       this.el = el; this.mountedDom = false;
@@ -503,7 +728,8 @@ window.AQ = window.AQ || {};
       if (!this.el || (!force && name === prev)) { this.expr = name; if (A.ui && A.ui.syncAva) A.ui.syncAva(); return; }
       this.expr = name;
       LiveMesh.setExpr(name, !!force);
-      LiveMesh.blink = 0; LiveMesh.mouth = 0;
+      clearTimeout(this.mouthCloseT); this.mouthCloseT = null;
+      LiveMesh.blink = 0; LiveMesh.blinkPhase = -1; LiveMesh.mouthT = 0;
       const face = this.el.querySelector('.h-face'), prevEl = this.el.querySelector('.h-face-prev'), fx = this.el.querySelector('.h-fxg');
       clearTimeout(this.fadeT);
       if (face) {
@@ -534,14 +760,22 @@ window.AQ = window.AQ || {};
       }
       if (A.ui && A.ui.syncAva) A.ui.syncAva();
     },
-    setPointer(x, y) { LiveMesh.setPointer(x, y); },
-    /* reazioni corporee differenziate per emozione (non un solo salto uguale) */
+    setPointer(x, y, fromUser) { LiveMesh.setPointer(x, y, fromUser); },
+    /* reazioni corporee differenziate per emozione + impulsi sulle molle di ciuffo/capelli/fiocco */
     react(kind) {
       if (!this.el || reduceMotion()) return;
       if (kind !== 'pat' && this.patUntil && Date.now() < this.patUntil) return;
       const r = this.el.querySelector('.h-react');
       if (!r) return;
-      const cls = 'r-' + (kind || REACT[this.expr] || 'nod');
+      const k = kind || REACT[this.expr] || 'nod';
+      if (k === 'joy') LiveMesh.impulse(4.5, 1.4, 3.5, 9.2, 2.0);
+      else if (k === 'recoil') LiveMesh.impulse(-6.0, -2.0, 4.5, 11.0, -2.4);
+      else if (k === 'huff') LiveMesh.impulse(-4.0, -2.2, 1.5, 7.2, -3.8);
+      else if (k === 'flutter') LiveMesh.impulse(2.8, 1.2, 2.0, 6.2, 4.6);
+      else if (k === 'shiver') LiveMesh.impulse(1.4, 0.8, 1.2, 3.6, 3.2);
+      else if (k === 'droop') LiveMesh.impulse(-1.2, -0.5, -0.8, -3.0, 0.8);
+      else if (k === 'nod') LiveMesh.impulse(1.4, 0.5, 1.0, 3.2, 0.8);
+      const cls = 'r-' + k;
       clearTimeout(this.reactT);
       r.className = 'h-react';
       void r.offsetWidth;
@@ -569,6 +803,20 @@ window.AQ = window.AQ || {};
       this.emote('♥', 'pink');
       this.spawnTouchFx(clientX, clientY, ['♥', '✦', '♥']);
     },
+    /* impulso fisico del busto su tocco diretto o reazione */
+    bounceBust(dirX, strength) {
+      if (reduceMotion()) return;
+      LiveMesh.pulseBust(dirX, strength);
+    },
+    bustTap(clientX, clientY, dirX) {
+      if (!this.el || reduceMotion()) return;
+      this.patUntil = 0;
+      LiveMesh.pulseBust(dirX, 1.05);
+      this.react('flutter');
+      this.patUntil = Date.now() + 480;
+      this.emote('!', 'pink');
+      this.spawnTouchFx(clientX, clientY, ['♥', '✦']);
+    },
     spawnTouchFx(clientX, clientY, syms) {
       if (!this.el || reduceMotion() || typeof this.el.getBoundingClientRect !== 'function') return;
       const host = this.el.querySelector('.h-emotes');
@@ -587,11 +835,13 @@ window.AQ = window.AQ || {};
         setTimeout(() => p.remove(), 980);
       });
     },
-    /* bocca sincronizzata con le vocali e ritmo della voce durante la macchina da scrivere */
+    /* bocca sincronizzata a ritmo sillabico naturale (~5-6 sillabe/s) su TUTTE le 14 espressioni */
     talk(on) {
       clearInterval(this.talkT); this.talkT = null;
+      clearTimeout(this.mouthCloseT); this.mouthCloseT = null;
+      this.mouthNextAt = 0;
       LiveMesh.talking = !!on && !reduceMotion();
-      if (!on) LiveMesh.mouth = 0;
+      if (!on) LiveMesh.mouthT = 0;
       if (this.el) this.el.classList.toggle('talking', !!on && !reduceMotion());
       const m = this.el && this.el.querySelector('.h-mouth');
       if (!m) return;
@@ -599,25 +849,53 @@ window.AQ = window.AQ || {};
     },
     mouthStep(chunk, openTick) {
       const m = this.el && this.el.querySelector('.h-mouth');
-      if (reduceMotion() || !TALK.includes(this.expr)) { LiveMesh.mouth = 0; if (m) m.hidden = true; return; }
-      if (!chunk || /^[\s.,;:!?…—–-]+$/.test(chunk)) { LiveMesh.mouth = 0; if (m) m.hidden = true; return; }
-      const open = /[aeiouàèéìòù]/i.test(chunk) && openTick;
-      LiveMesh.mouth = open ? 1 : 0;
-      if (m) m.hidden = !open;
+      const now = Date.now();
+      if (reduceMotion() || !chunk || /^[.,;:!?…—–-]+$/.test(chunk)) {
+        clearTimeout(this.mouthCloseT); this.mouthCloseT = null;
+        LiveMesh.mouthT = 0;
+        if (m) m.hidden = true;
+        this.mouthNextAt = now + 95;
+        return;
+      }
+      if (openTick === false) {
+        clearTimeout(this.mouthCloseT); this.mouthCloseT = null;
+        LiveMesh.mouthT = 0;
+        if (m) m.hidden = true;
+        return;
+      }
+      if (/^\s+$/.test(chunk)) {
+        if (now >= this.mouthNextAt - 45) {
+          clearTimeout(this.mouthCloseT); this.mouthCloseT = null;
+          LiveMesh.mouthT = 0;
+          if (m) m.hidden = true;
+        }
+        return;
+      }
+      const wide = /[aouàòù]/i.test(chunk);
+      const mid = /[eièéì]/i.test(chunk);
+      if (!wide && !mid) return;
+      if (openTick !== true && now < this.mouthNextAt) return;
+      const amp = wide ? 1.0 : 0.62;
+      LiveMesh.mouthT = amp;
+      if (m) m.hidden = !TALK.includes(this.expr);
+      const hold = wide ? 105 : 88;
+      this.mouthNextAt = now + (wide ? 165 : 148);
+      clearTimeout(this.mouthCloseT);
+      this.mouthCloseT = setTimeout(() => {
+        LiveMesh.mouthT = 0;
+        if (m) m.hidden = true;
+      }, hold);
     },
     blink(dbl) {
+      if (reduceMotion()) return;
+      LiveMesh.triggerBlink(dbl);
       const e = this.el && this.el.querySelector('.h-eyes');
-      if (!BLINK.includes(this.expr) || reduceMotion()) return;
-      LiveMesh.blink = 1;
-      if (e) e.hidden = false;
+      if (!e || !BLINK.includes(this.expr)) return;
+      e.hidden = false;
       setTimeout(() => {
-        LiveMesh.blink = 0;
-        if (e) e.hidden = true;
+        e.hidden = true;
         if (dbl) setTimeout(() => {
-          if (BLINK.includes(this.expr)) {
-            LiveMesh.blink = 1; if (e) e.hidden = false;
-            setTimeout(() => { LiveMesh.blink = 0; if (e) e.hidden = true; }, 115);
-          }
+          if (BLINK.includes(this.expr)) { e.hidden = false; setTimeout(() => { e.hidden = true; }, 115); }
         }, 110);
       }, 125);
     },
@@ -713,25 +991,32 @@ window.AQ = window.AQ || {};
       this.box.classList.toggle('more', this.q.length > 0 || !!this.after);
       clearTimeout(this.timer);
       if (reduceMotion()) { this.text.textContent = this.full; this.done(); return; }
-      let i = 0, tickN = 0;
+      const len = this.full.length;
+      const exprBase = TALK_MS[A.Hana.expr] || 33;
+      const base = Math.round(exprBase * (len > 105 ? Math.max(0.76, 105 / len) : 1));
+      let i = 0;
       this.typing = true; this.text.textContent = '';
       this.box.classList.add('speaking');
       A.Hana.talk(true);
       const step = () => {
         if (!this.typing) return;
         const ch = this.full.charAt(i);
-        const isPause = /[.,;:!?…—]/.test(ch);
-        const adv = isPause ? 1 : 2;
-        const chunk = this.full.slice(i, i + adv);
-        i = Math.min(this.full.length, i + adv);
+        const nextCh = this.full.charAt(i + 1);
+        const prevCh = i > 0 ? this.full.charAt(i - 1) : '';
+        i++;
         this.text.textContent = this.full.slice(0, i);
-        tickN++;
-        A.Hana.mouthStep(chunk, tickN % 2 === 1);
-        if (i >= this.full.length) { this.done(); return; }
-        const delay = /[.!?…]/.test(ch) ? 185 : /[,;:—]/.test(ch) ? 95 : 26;
+        A.Hana.mouthStep(ch);
+        if (i >= len) { this.done(); return; }
+        let delay;
+        if (ch === '…') delay = 320;
+        else if (ch === '.' && (nextCh === '.' || prevCh === '.')) delay = 135;
+        else if (/[.!?]/.test(ch)) delay = nextCh === ' ' ? 295 : 230;
+        else if (/[,;:—–]/.test(ch)) delay = 155;
+        else if (ch === ' ') delay = Math.round(base * 1.35);
+        else delay = Math.round(base * (0.88 + Math.random() * 0.24));
         this.timer = setTimeout(step, delay);
       };
-      this.timer = setTimeout(step, 24);
+      this.timer = setTimeout(step, 32);
     },
     done() {
       clearTimeout(this.timer); this.typing = false; this.text.textContent = this.full;

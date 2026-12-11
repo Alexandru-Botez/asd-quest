@@ -194,7 +194,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 @keyframes b-wink{0%,100%{transform:translateY(0) rotate(.95deg)}50%{transform:translateY(-3px) scaleY(1.01) rotate(-.35deg)}}
 
 /* reazioni corporee one-shot + micro-cadenza del parlato */
-.hana.talking .h-react{animation:h-talk .42s ease-in-out infinite}
+.hana.talking .h-react{animation:h-talk .62s ease-in-out infinite}
 @keyframes h-talk{50%{transform:translateY(-2px) scaleY(1.005)}}
 .hana .h-react.r-nod{animation:r-nod .36s ease-out}
 .hana .h-react.r-joy{animation:r-joy .48s var(--spring)}
