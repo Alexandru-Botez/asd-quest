@@ -23,14 +23,14 @@ BASE = 'Hana-tre-quarti.png'
 BODIES = {
     'divisa': 'Hana-tre-quarti.png', 'felpa': 'Hana-felpa-menta.png', 'cardigan': 'Hana-cardigan-crema.png',
     'winter': 'Hana-inverno.png', 'date': 'Hana-rosa-antico.png', 'kimono': 'Hana-kimono-rosso.png',
-    'toga': 'Hana-laurea.png',
+    'toga': 'Hana-laurea.png', 'night': 'Hana-raso-vino.png',
 }
 FACES = {
     'normal': 'Hana-tre-quarti.png', 'happy': 'Hana-felicissima.png', 'proud': 'Hana-complice.png',
     'calm': 'Hana-occhi-chiusi.png', 'surprised': 'Hana-sorpresa.png', 'worried': 'Hana-preoccupata-v2.png',
     'focus': 'Hana-concentrata.png', 'wink': 'Hana-occhiolino.png', 'sleepy': 'Hana-assonnata.png',
     'love': 'Hana-commossa.png', 'pout': 'Hana-imbronciata.png', 'shy': 'Hana-imbarazzata.png',
-    'teary': 'Hana-commossa-v2.png',
+    'teary': 'Hana-commossa-v2.png', 'heated': 'Hana-sguardo-intenso.png',
 }
 SCENES = {
     'aula': 'aula-universitaria-al-tramonto.png', 'biblio': 'biblioteca-universitaria-al-crepuscolo.png',

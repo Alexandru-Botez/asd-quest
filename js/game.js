@@ -23,7 +23,7 @@ window.AQ = window.AQ || {};
     owned: { bg: ['aula'] }, bg: 'aula', outfit: 'divisa',
     wins: [], plans: [], woops: [], thoughts: [], steps: { task: '', list: [] },
     tools: {}, seen: {}, letters: { unlocked: {}, read: {}, replies: {}, fav: {}, surprises: [], sealedSeen: {} }, claimed: {},
-    settings: { sound: true, focus: 25, brk: 5, bundle: '', exam: '', quiet: false, intensity: 'dolce', theme: 'system' },
+    settings: { sound: true, focus: 25, brk: 5, bundle: '', exam: '', quiet: false, intensity: 'dolce', spicy: false, theme: 'system' },
     /* relazione con Hana: tono (c = complice, t = tenero), scene viste, scelte, risposte, eventi */
     rel: { c: 0, t: 0, stage: 0, seen: {}, flags: {}, answers: {}, ev: {}, nick: '', lastOpen: null, qDay: null, dateDay: null, lastDate: null, examDone: null, ended: null, pout: null },
     session: null, stats: { min: 0, sessions: 0, quiz: 0, worry: 0, moodle: 0, night: 0, gifts: 0, firstBoss: '', maratona: 0 }
@@ -50,6 +50,8 @@ window.AQ = window.AQ || {};
     ['unlocked', 'read', 'replies', 'fav', 'sealedSeen'].forEach(k => { if (!s.letters[k] || typeof s.letters[k] !== 'object') s.letters[k] = {}; });
     if (!Array.isArray(s.letters.surprises)) s.letters.surprises = [];
     if (!['system', 'light', 'dark'].includes(s.settings.theme)) s.settings.theme = 'system';
+    s.settings.spicy = !!s.settings.spicy;
+    if (!s.settings.spicy && s.outfit === 'night') s.outfit = 'divisa';
     return s;
   };
   A.save = () => { try { localStorage.setItem(A.KEY, JSON.stringify(A.S)); } catch (e) { /* archiviazione non disponibile */ } };
@@ -418,7 +420,7 @@ window.AQ = window.AQ || {};
 
   /* ---------- vestiti e sfondi ---------- */
   const inEvent = e => e && A.today() >= e[0] && A.today() <= e[1];
-  A.outfitOpen = o => A.bondTier() >= o.tier || inEvent(o.event) || (o.after && A.today() > o.after);
+  A.outfitOpen = o => (!o.spicy || !!A.S.settings.spicy) && (A.bondTier() >= o.tier || inEvent(o.event) || (o.after && A.today() > o.after));
   A.sceneOpen = sc => sc.cost === 0 || A.S.owned.bg.includes(sc.id) || inEvent(sc.event);
   A.buy = (kind, id) => {
     if (kind === 'bg') {

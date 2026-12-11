@@ -14,8 +14,10 @@
     return {
       s, r, stage, today: A.today(), hour: A.now().getHours(), tone: r.c > r.t ? 'c' : 't',
       couple: r.ended === 'couple', ended: r.ended, flags: r.flags, ans: r.answers, mood: d.mood,
-      /* la modalità intensa si spegne nei giorni di ansia o sopraffazione */
+      /* la modalità intensa e il tono piccante si spengono nei giorni di ansia o sopraffazione */
       intense: s.settings.intensity === 'intensa' && d.mood !== 'ansia' && d.mood !== 'troppo',
+      spicy: !!s.settings.spicy && d.mood !== 'ansia' && d.mood !== 'troppo',
+      spicyRaw: !!s.settings.spicy,
       exam: A.examDay(), passed: A.examPassed(), last: A.Rel.last || {}
     };
   };
@@ -38,6 +40,12 @@
     const o = document.createElement('div'); o.className = 'fadeov'; st.appendChild(o);
     setTimeout(() => o.remove(), 3500);
   };
+  const warm = () => {
+    const st = $('stage');
+    if (!st || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const o = document.createElement('div'); o.className = 'warmov'; st.appendChild(o);
+    setTimeout(() => o.remove(), 4200);
+  };
   const apply = x => {
     if (x.tone === 'c') R().c++;
     if (x.tone === 't') R().t++;
@@ -52,7 +60,16 @@
     /* ----- saluti e fine sessione adattati a tappa, tono e relazione ----- */
     greetLine(h) {
       const c = ctx(), L = A.LINES;
-      if (h < 5 || h >= 23) return A.pick(c.couple ? L.greet_night_couple : L.greet_night);
+      if (h < 5 || h >= 23) {
+        if (c.spicy && (c.couple || c.stage >= 2)) return 'heated|{nick}, a quest\'ora tarda non riesco proprio a fare la seria... chiudi gli appunti e vieni a farmi compagnia, senza libri.';
+        return A.pick(c.couple ? L.greet_night_couple : L.greet_night);
+      }
+      if (c.spicy) {
+        if (c.couple) return A.pick(c.intense ? L.greet_spicy_couple_i : L.greet_spicy_couple_d);
+        if (c.stage >= 4) return A.pick(L.greet_spicy_high);
+        if (c.stage >= 2) return A.pick(L.greet_spicy_mid);
+        return A.pick(L.greet_spicy_early);
+      }
       if (c.couple) return A.pick(c.tone === 'c' ? L.greet_couple_c : L.greet_couple_t);
       const part = h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
       if (c.stage >= 2) return A.pick(L[`greet_${part}_${c.tone}`] || L[`greet_${part}`]);
@@ -61,12 +78,18 @@
     sessionEndLine(min, mode) {
       const c = ctx(), L = A.LINES;
       if (mode === 'exam') return A.pick(c.couple || c.stage >= 3 ? L.exam_end_high : L.exam_end);
+      if (c.spicy) {
+        if (c.couple) return A.pick(L.session_end_spicy_couple);
+        if (c.stage >= 3) return A.pick(L.session_end_spicy_high);
+        return A.pick(L.session_end_spicy_early);
+      }
       if (c.couple) return A.pick(L.session_end_couple);
       if (c.stage >= 2) return A.pick(c.tone === 'c' ? L.session_end_c : L.session_end_t);
       return A.pick(L.session_end);
     },
     midLine() {
       const c = ctx(), L = A.LINES;
+      if (c.spicy && Math.random() < 0.55) return A.pick(L.session_mid_spicy);
       if ((c.couple || c.stage >= 3) && Math.random() < 0.45) return A.pick(L.session_mid_high);
       return A.pick(L.session_mid);
     },
@@ -76,8 +99,8 @@
       if (this.active) return;
       const replay = !!opts.replay;
       this.active = sc.id; vars();
-      if (sc.bg) A.drawScene($('scene'), sc.bg);
-      if (sc.outfit) A.Hana.wear(sc.outfit);
+      if (sc.bg) A.drawScene($('scene'), typeof sc.bg === 'function' ? sc.bg(ctx()) : sc.bg);
+      if (sc.outfit) A.Hana.wear(typeof sc.outfit === 'function' ? sc.outfit(ctx()) : sc.outfit);
       if (A.ui) A.ui.toast(`<b>♥ ${sc.t}</b><span>${replay ? 'Dal diario' : sc.date ? 'Appuntamento' : 'Scena della storia'}</span>`, 'pink');
       const beats = typeof sc.beats === 'function' ? sc.beats(ctx()) : sc.beats;
       let i = 0;
@@ -85,13 +108,19 @@
         if (i >= beats.length) { finish(); return; }
         const b = beats[i++], c = ctx();
         if (b.if && !b.if(c)) { next(); return; }
+        if (b.bg) A.drawScene($('scene'), typeof b.bg === 'function' ? b.bg(c) : b.bg);
+        if (b.outfit) A.Hana.wear(typeof b.outfit === 'function' ? b.outfit(c) : b.outfit);
         if (b.fx === 'fade') fade();
+        if (b.fx === 'warm') warm();
         const lines = resolve(b.lines, c);
         const ch = (b.ch || []).filter(x => !x.if || x.if(c));
         if (ch.length) {
           say(lines, { choices: ch.map(x => ({ label: A.T(x.l), fn: () => {
             if (!replay) { apply(x); A.save(); vars(); }
+            if (x.bg) A.drawScene($('scene'), typeof x.bg === 'function' ? x.bg(ctx()) : x.bg);
+            if (x.outfit) A.Hana.wear(typeof x.outfit === 'function' ? x.outfit(ctx()) : x.outfit);
             if (x.fx === 'fade') fade();
+            if (x.fx === 'warm') warm();
             const l2 = resolve(x.lines, ctx());
             if (l2.length) say(l2, { after: next }); else next();
           } })) });
@@ -133,17 +162,21 @@
       if (!this.canDate()) return false;
       const c = ctx(), r = R();
       const kind = c.couple ? 'coppia' : A.target(c.today).kind === 'prova' ? 'ripasso' : 'amici';
-      let pool = A.DATES.filter(x => x.kind === kind && (!x.ok || x.ok(c)));
+      let pool = A.DATES.filter(x => x.kind === kind && (!x.spicy || c.spicy) && (!x.ok || x.ok(c)));
       let dt = null;
       /* se a Natale hai regalato i biglietti della mostra, al primo appuntamento di coppia disponibile la mostra ha priorità */
       if (kind === 'coppia' && c.flags.gift === 'mostra' && !r.flags.mostraSeen) {
         dt = pool.find(x => x.id === 'c_mostra') || null;
       }
+      if (!dt && c.spicy) {
+        const freshSpicy = pool.filter(x => x.spicy && x.id !== r.lastDate && !r.ev['dt_' + x.id]);
+        if (freshSpicy.length) dt = A.pick(freshSpicy);
+      }
       if (!dt) {
         if (pool.length > 1) pool = pool.filter(x => x.id !== r.lastDate);
         dt = A.pick(pool);
       }
-      r.dateDay = c.today; r.lastDate = dt.id; A.checkAch(); A.save();
+      r.dateDay = c.today; r.lastDate = dt.id; r.ev['dt_' + dt.id] = c.today; A.checkAch(); A.save();
       this.play({ id: 'date_' + dt.id, t: dt.t, bg: dt.bg, outfit: dt.outfit, beats: dt.beats, end: dt.end, bond: 6, date: true }, { done });
       return true;
     },
@@ -180,7 +213,7 @@
     event(at) {
       const c = ctx(), r = R();
       const ok = A.EVENTS.filter(e => e.at === at && c.stage >= (e.min || 0) && (e.max == null || c.stage <= e.max)
-        && (!e.couple || c.couple) && (!e.intense || c.intense)
+        && (!e.couple || c.couple) && (!e.intense || c.intense) && (!e.spicy || c.spicy)
         && (!e.h || (c.hour >= e.h[0] && c.hour < e.h[1]))
         && (!e.need || r.answers[e.need] != null)
         && (!e.ok || e.ok(c))
@@ -200,11 +233,13 @@
       vars();
       if (R().pout === c.today && c.intense) { R().pout = null; A.save(); return ['pout|Non pensare di cavartela così...', "shy|...ok, forse un po' sì. Vieni qui."]; }
       if (n === 3) {
+        if (c.spicy) return [c.couple || c.stage >= 3 ? 'heated|Continua pure a toccarmi così... ma ti avviso che tra cinque secondi chiudo la porta a chiave.' : 'heated|Mani lunghe oggi, {nick}? ...Non ho detto di toglierle.'];
         if (c.couple) return ['shy|Ehi... se continui a toccarmi così, mi fai venire voglia di chiudere i libri subito.'];
         if (c.stage >= 4) return ['shy|Mmh... così mi fai venire i brividi. Smettila. O no, aspetta...'];
         return ['shy|Ehi... così mi fai il solletico.'];
       }
       if (n === 5) {
+        if (c.spicy) return [c.couple || c.stage >= 3 ? 'heated|Basta provocarmi, {nick}. Adesso ti prendo per il colletto e non ti lascio respirare finché non mi chiedi tregua.' : 'heated|Ok, l\'hai voluto tu: smetti di fare finta di studiare e vieni più vicino.'];
         if (c.couple) return ['love|Basta, ti sei cercat[o|a] i guai. Adesso ti bacio finché non arrossisci tu.'];
         if (c.stage >= 4) return ['pout|Guarda che dopo l\'esame te la faccio pagare con gli interessi, {nick}.'];
         return c.stage >= 2 ? ['pout|Guarda che ti mordo.'] : ['surprised|Ok, ok, ci sono! Sono qui!'];
@@ -212,6 +247,14 @@
       if (n > 5) return null;
       const ev = this.event('poke');
       if (ev) return ev;
+      if (c.spicy) return [A.pick(c.couple || c.stage >= 3 ? [
+        'heated|Mi tocchi così solo per farmi perdere la concentrazione, vero {nick}? Sta funzionando benissimo.',
+        'heated|Sì? Se continui a cercarmi così, oggi gli appunti restano chiusi.',
+        'proud|Attent[o|a] a come mi guardi, {nick}: stasera non ho nessuna voglia di fare la brava.'
+      ] : [
+        'heated|Ehi, {nick}... mi piace quando sei così dirett[o|a].',
+        'proud|Stai cercando attenzione? Dimmi cosa vuoi davvero — senza giri di parole.'
+      ])];
       if (c.couple) return [A.pick([
         'love|Sì, {nick}? Se vuoi un bacio basta chiedere.',
         'shy|Mi piace quando cerchi la mia attenzione così.',
@@ -283,6 +326,11 @@
         return c.couple
           ? ['pout|Le ' + c.hour + ' di notte... chi ti tiene svegli[o|a]? Se non sono io, non vale.', 'shy|Chiudi tutto e vieni a letto. È un ordine. Con promessa di coccole.']
           : ['pout|Le ' + c.hour + ' di notte... chi ti tiene svegli[o|a]? Spero solo i grafi.', 'shy|Adesso a dormire. È un ordine. Affettuoso, ma un ordine.'];
+      }
+      if (c.spicy && mode !== 'break' && min >= 20 && c.hour >= 20 && Math.random() < 0.55) {
+        return c.couple
+          ? ['heated|La stanza è silenziosa, la sessione è finita e io indosso qualcosa di troppo leggero per parlare di algoritmi...', 'heated|Vieni qui, {nick}. Adesso spegniamo lo schermo.']
+          : ['heated|Dopo una sessione così la sera tardi mi fai venire pensieri decisamente poco accademici, {nick}.', 'proud|Fai una pausa breve... o lasciati distrarre un momento da me.'];
       }
       if (c.couple && mode !== 'break' && min >= 25 && c.hour >= 21 && Math.random() < 0.5) {
         return ['shy|Sai che studiare con te la sera tardi sta diventando pericoloso per il mio autocontrollo?', 'love|Finisci il giro, poi posiamo tutto e ci prendiamo la nostra serata.'];

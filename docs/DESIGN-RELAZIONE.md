@@ -8,7 +8,7 @@ Documento di design aggiornato dopo la revisione del gioco e il redesign del sis
 - La **confessione arriva dopo l'esame**, cioè dopo l'ultima prova (la data impostata nelle Opzioni, dalle 18:00 oppure premendo «Ho fatto l'esame»). A Capodanno c'è solo una quasi-confessione.
 - **Nessun rivale**, per ora. La gelosia è solo giocosa e riguarda abitudini, non persone.
 - Puoi **rifiutare** la confessione: diventa un finale di amicizia profonda, senza penalità.
-- Opzione **«Hana: dolce / intensa»**. La modalità intensa aggiunge broncio giocoso, mancanza, gelosia giocosa e un lato più diretto nelle tappe alte.
+- Opzione **«Hana: dolce / intensa»** + interruttore indipendente **«Tono piccante (18+)»** (Formula B, combinabile sia con *Dolce* sia con *Intensa*): attiva dialoghi e provocazioni più diretti fin dall'inizio (crescenti con l'affinità), la nuova espressione `heated`, la `Sottoveste in raso` (`night`), 3 appuntamenti serali dedicati, varianti nelle scene chiave e 2 contenuti extra nella Posta. Nei giorni di `ansia`/`troppo` si mette in pausa da sola.
 - **Tono:** flirt crescente, doppi sensi, baci, coccole, desiderio e tensione sensuale esplicita nelle tappe avanzate (*Confidente* → *Qualcosa di più* → *Insieme*, inclusi momenti in cui Hana si sente chiaramente eccitata o distratta dal desiderio); le scene più intime si chiudono con una dissolvenza. Niente descrizioni pornografiche esplicite.
 - **Limiti fissi**, anche in modalità intensa:
   - mai broncio o gelosia nei giorni in cui al check-in dici di essere in ansia o sopraffatt[o|a];

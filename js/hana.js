@@ -12,7 +12,7 @@ window.AQ = window.AQ || {};
   const FACE_BOX = [392, 238, 628, 440], EYES_BOX = [398, 284, 622, 364], MOUTH_BOX = [486, 384, 556, 424];
   /* espressioni con occhi e bocca identici alla base: solo su queste palpebre e bocca si animano */
   const BLINK = ['normal'], TALK = ['normal', 'calm'];
-  const OUTFIT_IDS = ['divisa', 'felpa', 'cardigan', 'winter', 'date', 'kimono', 'toga'];
+  const OUTFIT_IDS = ['divisa', 'felpa', 'cardigan', 'winter', 'date', 'kimono', 'toga', 'night'];
 
   /* ---------- effetti sopra Hana (coordinate 1024×1536) ---------- */
   const star = (x, y, s) => `<path transform="translate(${x},${y}) scale(${s})" d="M0,-14 Q2.5,-2.5 14,0 Q2.5,2.5 0,14 Q-2.5,2.5 -14,0 Q-2.5,-2.5 0,-14 Z" fill="url(#starG)" stroke="#f0b443" stroke-width="1.2"/>`;
@@ -27,7 +27,7 @@ window.AQ = window.AQ || {};
   /* ritaglio del viso ed effetto per ogni espressione */
   const EXPR = {
     normal: '', happy: 'sparkles', proud: 'sparkles', calm: '', surprised: '', worried: 'sweat',
-    focus: '', wink: '', sleepy: 'zzz', love: 'heart', pout: '', shy: '', teary: ''
+    focus: '', wink: '', sleepy: 'zzz', love: 'heart', pout: '', shy: '', teary: '', heated: ''
   };
 
   const pct = (box, i, total) => (box[i] / total * 100).toFixed(3) + '%';

@@ -111,6 +111,7 @@ Definito in `AQ.fresh()` dentro `js/game.js`:
     sound: true, focus: 25, brk: 5,
     bundle: '', exam: '', quiet: false,
     intensity: 'dolce',     // 'dolce' | 'intensa'
+    spicy: false,           // true = Tono piccante (18+), combinabile con dolce/intensa
     theme: 'system'         // 'system' | 'light' | 'dark' (applicato come data-theme su <html>)
   },
   rel: {

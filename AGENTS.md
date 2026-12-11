@@ -67,9 +67,9 @@ Per dettagli tecnici completi (schema `localStorage`, DSL di scene e lettere, ev
    - `[m|f|n]` → quando la forma neutra richiede un testo dedicato, es. `[un compagno|una compagna|un/a compagno/a]`.
    - Usa `{nick}` (fallback automatico a `{name}`) nei dialoghi e nelle lettere dopo l'onboarding; usa `{herNick}` per il soprannome di Hana.
 7. **Espressioni, scenari e vestiti validi:**
-   - Espressioni (`"expr|testo"`): `normal`, `happy`, `proud`, `calm`, `surprised`, `worried`, `focus`, `wink`, `sleepy`, `love`, `pout`, `shy`, `teary`.
+   - Espressioni (`"expr|testo"`): `normal`, `happy`, `proud`, `calm`, `surprised`, `worried`, `focus`, `wink`, `sleepy`, `love`, `pout`, `shy`, `teary`, `heated`.
    - Scenari (`bg`/`scene`): `aula`, `biblio`, `camera`, `tempio`, `sakura` (nel negozio); `bar`, `fuochi` (tempio con i fuochi), `inverno` (parco d'inverno) solo per scene e appuntamenti.
-   - Vestiti (`outfit`): `divisa`, `felpa`, `cardigan`, `winter`, `date`, `kimono`, `toga`.
+   - Vestiti (`outfit`): `divisa`, `felpa`, `cardigan`, `winter`, `date`, `kimono`, `toga`, `night` (`night` visibile quando è attivo `settings.spicy`).
    - **Immagini di Hana:** tutte condividono l'inquadratura 1024×1536 della base; per sostituirne una rigenera `assets/` con `python tools/build_assets.py <cartella PNG>`. Non c'è grafica di riserva: se un'immagine non si carica compare un popup d'errore.
 8. **Tono e limiti etici di Hana (vedi `docs/DESIGN-RELAZIONE.md`):**
    - Hana è una studentessa universitaria adulta di **20 anni** (terzo anno di Informatica).

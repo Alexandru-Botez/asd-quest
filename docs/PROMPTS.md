@@ -72,6 +72,7 @@ Prendi esattamente l'immagine base di Hana e cambia SOLO l'espressione del viso:
 | `tease.png` | sorrisetto malizioso e complice: un sopracciglio alzato, occhi socchiusi, mezzo sorriso di lato | Tono complice, sfide, flirt |
 | `teary.png` | commossa: occhi lucidi con una lacrima trattenuta, sorriso emozionato, guance rosse | Confidenze (R2), confessione (R10) |
 | `wink.png` | fa l'occhiolino con l'occhio destro, sorriso aperto e allegro | Facoltativa |
+| `heated.png` (`Hana-sguardo-intenso.png`) | sguardo intenso e sensuale: occhi socchiusi e caldi, rossore marcato, labbra leggermente dischiuse | Tono piccante (18+), scene intime |
 
 ## 4. Vestiti
 
@@ -87,6 +88,7 @@ Prendi esattamente l'immagine base di Hana e cambia SOLO i vestiti in: [VESTITO]
 | `winter.png` | cappotto invernale color cammello aperto sopra un maglione bianco, sciarpa lunga rosa, guanti bianchi | Parco d'inverno, confessione e primo appuntamento (R10, R11) |
 | `kimono.png` | kimono rosso con un motivo di fiori di ciliegio rosa chiaro, colletto bianco incrociato a V e una fascia obi dorata in vita | Capodanno al tempio (R7) |
 | `toga.png` | toga di laurea nera con una stola dorata sulle spalle e il cappello da laureata nero con la nappina dorata (lascia visibile il fermaglio) | Ricompensa finale |
+| `night.png` (`Hana-raso-vino.png`) | sottoveste corta e aderente in raso lucido color vino scuro con spalline sottilissime, scollo a V profondo bordato di pizzo fine e orlo a metà coscia | Tono piccante (18+), serate in camera |
 
 ## 5. Sfondi (in una chat nuova)
 

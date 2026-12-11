@@ -79,6 +79,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 @keyframes pop{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--dx),240px) rotate(var(--r));opacity:0}}
 .fadeov{position:absolute;inset:0;z-index:3;background:#120814;opacity:0;pointer-events:none;animation:fadeov 3.4s ease-in-out forwards}
 @keyframes fadeov{0%{opacity:0}35%,62%{opacity:.94}100%{opacity:0}}
+.warmov{position:absolute;inset:0;z-index:3;background:radial-gradient(circle at 50% 42%,rgba(229,88,138,.12),rgba(42,10,30,.58) 82%);opacity:0;pointer-events:none;animation:warmov 4s ease-in-out forwards}
+@keyframes warmov{0%{opacity:0}25%,72%{opacity:1}100%{opacity:0}}
 
 /* fumetto: in basso nella colonna, copre al massimo il busto */
 .dlg{position:absolute;z-index:4;left:16px;right:16px;bottom:16px;max-height:46%;overflow:auto;padding:22px 34px 18px 18px;background:color-mix(in srgb,var(--panel) 94%,transparent);border:3px solid var(--pink);border-radius:var(--r2);box-shadow:0 5px 0 rgba(229,88,138,.35);cursor:pointer;backdrop-filter:blur(4px);overflow:visible}

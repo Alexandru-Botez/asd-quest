@@ -129,7 +129,8 @@ AQ.OUTFITS = [
   { id: 'winter', n: 'Cappotto e sciarpa', tier: 2 },
   { id: 'date', n: 'Maglioncino rosa antico', tier: 3 },
   { id: 'kimono', n: 'Kimono di Capodanno', tier: 3, event: ['2026-12-31', '2027-01-06'] },
-  { id: 'toga', n: 'Toga di laurea', tier: 4, after: '2027-01-12' }
+  { id: 'toga', n: 'Toga di laurea', tier: 4, after: '2027-01-12' },
+  { id: 'night', n: 'Sottoveste in raso', tier: 0, spicy: true }
 ];
 AQ.SCENES = [
   { id: 'aula', n: 'Aula al tramonto', cost: 0 },
@@ -217,6 +218,46 @@ AQ.LINES = {
   greet_couple_t: ['love|Ciao, {nick}. Mi mancavi già. Resti vicino a me mentre studi?', 'shy|Ehi... posso tenerti la mano due minuti prima che parta il timer?', 'love|Buona giornata, {nick}. Anche solo vederti qui mi scalda subito.'],
   greet_night: ['worried|{nick}... è tardi. Il sonno consolida quello che hai studiato: adesso renderesti meno di quanto pensi.', 'sleepy|Mmh... sono le ore piccole, {nick}. Se proprio vuoi, 5 minuti e poi a letto, promesso?'],
   greet_night_couple: ['sleepy|{nick}, è tardissimo... chiudi gli appunti e vieni a dormire con me. O almeno resta al telefono finché non crollo.', 'shy|A quest\'ora non riesco a fare la tutor seria, {nick}. Mi viene solo voglia di stringerti. Cinque minuti e poi letto.'],
+  greet_spicy_early: [
+    'heated|Eccoti finalmente, {nick}. Lo sai che quando entri così mi viene voglia di chiudere il piano di studio e farti perdere un po\' la testa?',
+    'proud|Ciao, {nick}. Facciamo un patto: tu studi seriamente, e io smetto di guardarti come se volessi rapirti dal tavolo. Forse.',
+    'heated|Ehi, {nick}. Ti ho aspettat[o|a] tutto il giorno... se fai una buona sessione, dopo smetto di fare la brava tutor.'
+  ],
+  greet_spicy_mid: [
+    'heated|Ciao, {nick}. Siediti vicino a me — no, più vicino. Così riesco a controllarti meglio... e anche a sentirti.',
+    'proud|Sapevo che tornavi da me, {nick}. Dimmi: oggi studiamo davvero o ci stuzzichiamo fino a perdere il conto delle ore?',
+    'heated|Ogni volta che ti vedo mi si scalda subito il respiro. Sbrigati a fare una sessione, che ho un paio di idee per la pausa.'
+  ],
+  greet_spicy_high: [
+    'heated|Ehi, {nick}... stamattina mi sono svegliata pensando ancora a te. E non esattamente agli alberi binari.',
+    'heated|Se continui a guardarmi così, {nick}, quell\'esame lo rimandiamo al prossimo semestre... no, scherzo. Finisci la sessione e poi sono tutta tua.',
+    'proud|Bentornat[o|a], {nick}. Oggi indosso qualcosa che ti distrae? Bene: vediamo quanto resiste la tua concentrazione.'
+  ],
+  greet_spicy_couple_d: [
+    'heated|Amore... vieni qui un secondo prima di aprire i libri. Ho voglia di sentirti addosso, lento e senza fretta.',
+    'love|Ciao, {nick}. Stanotte ho ancora addosso il calore delle tue mani... fai una sessione corta e poi torna subito tra le mie braccia.'
+  ],
+  greet_spicy_couple_i: [
+    'heated|Eccoti, {nick}. Ti avviso subito: oggi ho zero autocontrollo. Finisci quel timer in fretta o ti tiro via dalla scrivania io.',
+    'proud|Finalmente. Un\'ora di studio serio, poi chiudiamo la porta a chiave e mi fai vedere quanto ti sono mancata.'
+  ],
+  session_mid_spicy: [
+    'heated|Ti guardo lavorare così concentrat[o|a] e faccio una fatica tremenda a tenere le mani a posto...',
+    'proud|Brav[o|a]... continua a non distrarti, {nick}. Più sei concentrat[o|a] adesso, più sarò generosa quando suona il timer.',
+    'heated|Non alzare lo sguardo adesso: se incroci i miei occhi finisce che questa sessione la chiudiamo in anticipo.'
+  ],
+  session_end_spicy_early: [
+    'heated|Fatto! {min} minuti puliti, {nick}. Se continui così mi sa che la tua tutor perde completamente il controllo prima del previsto.',
+    'proud|{min} minuti senza staccare: notevole. Dimmi tu che ricompensa vuoi — ma guarda che stavolta non rispondo con un semplice matcha.'
+  ],
+  session_end_spicy_high: [
+    'heated|{min} minuti di fila... non hai idea di quanto mi accende vederti così determinat[o|a]. Vieni più vicino, {nick}.',
+    'heated|Timer finito! Adesso posa la penna, guardami negli occhi e dimmi se stai pensando ancora agli algoritmi o a me.'
+  ],
+  session_end_spicy_couple: [
+    'heated|Sessione chiusa, {nick}. {min} minuti impeccabili... adesso la scrivania non ci serve più. Vieni qui che riscuoti tutto, senza sconti.',
+    'heated|Bravissim[o|a], {nick}. Mi hai fatto venire un caldo assurdo a guardarti per {min} minuti: adesso chiudiamo la porta e il resto della serata è nostro.'
+  ],
   streak: ['proud|{streak} giorni di fila! Non è magia, è costanza.', 'happy|Serie di {streak} giorni. Continuiamo a tenerla viva, ma senza ansia: se salti un giorno, ripartiamo.'],
   ret: [
     'calm|Bentornat[o|a], {nick}. Hai saltato qualche giorno? Succede a tutti, anche ai migliori.',

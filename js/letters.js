@@ -37,6 +37,7 @@ window.AQ = window.AQ || {};
     };
     const wins = bestWins(base.s);
     return Object.assign({}, base, {
+      spicyRaw: !!(base.s.settings && base.s.settings.spicy),
       boss: bossName(base.s),
       wins,
       win1: wins[0] ? wins[0].t : '',
@@ -482,6 +483,43 @@ window.AQ = window.AQ || {};
         '~~Non riesco a smettere di pensare a come mi hai guardat[o|a] oggi e a quanto vorrei baciarti subito invece di parlare di complessità~~',
         '...Ok, l\'ho cancellato malissimo e si legge tutto lo stesso. Non fare quella faccia quando ci vediamo. (O forse sì.)'
       ]
+    },
+
+    /* === F. POSTA DEDICATA TONO PICCANTE (18+) === */
+    {
+      id: 'sp_midnight', fmt: 'letter', cat: 'story', spicy: true,
+      t: 'Scritta dopo mezzanotte, senza fare la brava',
+      lockedTitle: 'Busta notturna (18+)',
+      hint: 'Con «Tono piccante (18+)» attivo, raggiungi la tappa «Compagna di studio».',
+      meta: 'Camera mia, lucine basse · ore 00:42',
+      sign: 'Senza filtri, Hana',
+      ok: c => c.spicyRaw && c.stage >= 1,
+      body: c => [
+        '{nick},',
+        'è quasi l\'una, ho spento il portatile da venti minuti e invece di dormire sono qui a scriverti perché ho ancora addosso la tensione di oggi.',
+        c.couple || c.stage >= 3
+          ? 'Te lo dico senza arrossire dietro a una scusa: quando siamo nella stessa stanza mi accendi con uno sguardo solo. Mi piace sentirti vicin[o|a], mi piace provocarti finché non cedi, e mi piace ancora di più l\'idea di cosa succede appena chiudiamo a chiave la porta.'
+          : 'Non ho mai avuto troppa pazienza per i giri di parole: fin dai primi giorni mi fai venire voglia di smettere di fare solo la tutor diligente. Quando ti concentri così mi distraggo io a guardarti... e immagino una pausa molto diversa dal solito.',
+        'Domani ci rimettiamo seri sui libri — promesso. Ma prima di addormentarti, sappi che stasera sto indossando il raso scuro e sto pensando esattamente a te.'
+      ],
+      replies: [
+        { id: 'c', tone: 'c', l: 'Allora domani facciamo in fretta a chiudere i libri', text: 'Dopo una lettera così mi chiedi pure di dormire tranquill[o|a]? Domani chiudiamo gli appunti in tempo record.', react: 'heated|Ottima risposta, {nick}. Metti la sveglia presto... e preparati a riscuotere.' },
+        { id: 't', tone: 't', l: 'Vorrei essere lì con te adesso', text: 'Vorrei non essere a distanza stanotte: vorrei essere proprio lì, a tenerti stretta.', react: 'heated|(Si porta due dita alle labbra, lo sguardo caldo.) ...Lo vorrei anch\'io, {nick}. Più di quanto immagini.' }
+      ]
+    },
+    {
+      id: 'sp_note', fmt: 'note', cat: 'story', spicy: true,
+      t: 'Solo per stasera',
+      lockedTitle: 'Bigliettino di mezzanotte (18+)',
+      hint: 'Con «Tono piccante (18+)» attivo, raggiungi la tappa «Amica».',
+      meta: 'Lasciato sul cuscino · ore 23:15',
+      sign: '— La tua Hana',
+      ok: c => c.spicyRaw && c.stage >= 2,
+      body: () => [
+        'Regola segreta per stasera, {nick}:',
+        '1. Niente telefono sul comodino.\n2. Niente discorsi su alberi o grafi dopo le dieci.\n3. La sottoveste color vino vale come segnale ufficiale che la sessione di studio è finita.',
+        'Ci vediamo dopo il timer.'
+      ]
     }
   ];
 
@@ -533,13 +571,17 @@ window.AQ = window.AQ || {};
       A.save();
       return !!st.fav[id];
     },
+    visiblePool() {
+      const sp = !!(S().settings && S().settings.spicy);
+      return A.LETTERS.filter(l => !l.spicy || sp);
+    },
     unlockedList() {
       const st = ensureStore();
-      return A.LETTERS.filter(l => st.unlocked[l.id]);
+      return this.visiblePool().filter(l => st.unlocked[l.id]);
     },
     unreadCount() {
       const st = ensureStore();
-      return A.LETTERS.filter(l => {
+      return this.visiblePool().filter(l => {
         if (!st.unlocked[l.id] || st.read[l.id]) return false;
         if (this.isSealed(l) && st.sealedSeen[l.id]) return false;
         return true;

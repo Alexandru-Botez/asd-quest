@@ -8,7 +8,7 @@ window.AQ = window.AQ || {};
 
   /* ---------- scene della storia, in ordine di priorità ---------- */
   A.STORY = [
-    { id: 'R10', t: "All'uscita", at: ['open', 'after'], bg: 'sakura', outfit: 'cardigan', bond: 20,
+    { id: 'R10', t: "All'uscita", at: ['open', 'after'], bg: 'inverno', outfit: 'winter', bond: 20,
       ok: c => c.passed,
       beats: c => [
         { lines: [
@@ -18,7 +18,7 @@ window.AQ = window.AQ || {};
           ch: [
             { l: 'Bene, credo davvero', set: { exam: 'bene' }, lines: ['happy|Lo sapevo! Lo sapevo che ce l\'avresti fatta!', 'proud|Ogni giorno che hai aperto il quaderno si è appena ripagato con gli interessi.'] },
             { l: 'Non lo so, è stata tosta', set: { exam: 'boh' }, lines: ["calm|È normalissimo uscire così: vuol dire che hai spremuto ogni neurone che avevi.", "happy|Adesso non devi pensarci più per almeno ventiquattr'ore. È un ordine."] },
-            { l: 'Male, ho paura di non averlo passato', set: { exam: 'male' }, lines: ["calm|Vieni qui. (Ti stringe forte un braccio.) Un voto non cancella un mese di lavoro: io l'ho visto, giorno per giorno.", "normal|Se servirà, il prossimo appello lo spazziamo via insieme. Ma adesso non è di ASD che ti voglio parlare."] }
+            { l: 'Male, ho paura di non averlo passato', set: { exam: 'male' }, lines: ["calm|Vieni qui. (Ti stringe forte un braccio.) Un voto non cancella un mese di lavoro: io l'ho visto, giorno per giorno.", "normal|Se servirà, il prossimo appello lo spazziamo via insieme. Ma adesso non è di questo che ti voglio parlare."] }
           ] },
         /* ramo alto (Confidente / Qualcosa di più): confessione piena e appassionata */
         { if: x => x.stage >= 3,
@@ -29,8 +29,12 @@ window.AQ = window.AQ || {};
               : x.flags.promise
               ? "shy|A Capodanno, sotto i fuochi, ti avevo promesso una cosa. E io le promesse le mantengo."
               : "shy|C'è una cosa che mi tengo dentro da settimane. Se non la dico adesso, mi scoppia il petto.",
-            "shy|Ho passato l'ultimo mese a fare la brava tutor, a spiegarti alberi e grafi... mentre ogni volta che ti sedevi vicino a me mi si scaldava la faccia e perdevo il filo di quello che stavo dicendo.",
-            "love|{nick}... mi piaci. Non come compagn[o|a] di studio. Mi piaci da morire. E sinceramente? Non ho più nessuna voglia di trattenermi.",
+            x => x.spicy
+              ? "heated|Ho passato l'ultimo mese a fare la brava tutor mentre ogni volta che ti sedevi vicino a me mi veniva voglia di buttare via gli appunti, prenderti per mano e portarti in camera mia."
+              : "shy|Ho passato l'ultimo mese a fare la brava tutor, a spiegarti alberi e grafi... mentre ogni volta che ti sedevi vicino a me mi si scaldava la faccia e perdevo il filo di quello che stavo dicendo.",
+            x => x.spicy
+              ? "heated|{nick}... mi piaci da impazzire. Non voglio solo studiare con te: ti voglio, davvero, e adesso che l'esame è finito non ho nessuna intenzione di fare la timida."
+              : "teary|{nick}... mi piaci. Non come compagn[o|a] di studio. Mi piaci da morire. E sinceramente? Non ho più nessuna voglia di trattenermi.",
             "shy|(Deglutisce, rossa fino alle orecchie, ma non abbassa gli occhi.) Ecco. L'ho detto. Adesso tocca a te."
           ],
           ch: [
@@ -74,7 +78,7 @@ window.AQ = window.AQ || {};
           ] }
       ] },
 
-    { id: 'R11', t: 'Primo appuntamento', at: ['open'], bg: 'sakura', outfit: 'cardigan', bond: 20,
+    { id: 'R11', t: 'Primo appuntamento', at: ['open'], bg: 'inverno', outfit: 'winter', bond: 20,
       ok: c => c.flags.answer === 'si' && c.r.seen.R10 && c.r.seen.R10 < c.today,
       beats: [
         { lines: [
@@ -84,20 +88,20 @@ window.AQ = window.AQ || {};
           ] },
         { lines: [
             "love|(Vi fermate sotto il ciliegio grande. Hana si gira verso di te, ti accarezza la guancia, si alza in punta di piedi e ti bacia. All'inizio è breve e un po' timido; poi non si stacca, ti stringe il cappotto e il secondo bacio è lento, caldo, senza fiato.)",
-            "shy|...Ok. Era da settimane che avevo voglia di farlo. E adesso ho le ginocchia molli.",
-            "wink|(Sorride, gli occhi lucidi e un po' affamati.) E adesso dove mi porti, {nick}?"
+            c => c.spicy ? "heated|...Ok. Era da settimane che morivo dalla voglia di farlo. E adesso ho ancora più caldo di prima." : "shy|...Ok. Era da settimane che avevo voglia di farlo. E adesso ho le ginocchia molli.",
+            c => c.spicy ? "heated|(Ti guarda da sotto le ciglia, le labbra ancora rosse e un sorriso che non lascia dubbi.) E adesso dove mi porti, {nick}?" : "wink|(Sorride, gli occhi lucidi e un po' affamati.) E adesso dove mi porti, {nick}?"
           ],
           ch: [
-            { l: 'Al bar per il matcha... e poi a casa', tone: 't', lines: [
+            { l: 'Al bar per il matcha... e poi a casa', tone: 't', bg: 'bar', outfit: 'date', lines: [
               "love|Il nostro tavolino nell'angolo, dove facevamo finta di ripassare soltanto.",
               "shy|...E poi a casa tua, al caldo, senza nessuna fretta di tornare. Perfetto."
             ] },
-            { l: 'Saltiamo il bar. Vieni con me adesso.', tone: 'c', fx: 'fade', lines: [
-              'surprised|Ah sì? Così dirett[o|a]... (Diventa rossa fino al collo, poi ti guarda con un sorriso che non lascia dubbi.)',
-              "shy|...Non me lo faccio ripetere due volte. Cammina più veloce, {nick}.",
+            { l: 'Saltiamo il bar. Vieni con me adesso.', tone: 'c', bg: 'camera', outfit: c => c.spicy ? 'night' : 'felpa', fx: 'fade', lines: [
+              c => c.spicy ? 'heated|Finalmente l\'hai detto... (Ti stringe forte la mano con gli occhi accesi.) Allora cammina più veloce, {nick}.' : 'surprised|Ah sì? Così dirett[o|a]... (Diventa rossa fino al collo, poi ti guarda con un sorriso che non lascia dubbi.)',
+              c => c.spicy ? 'heated|(In camera toglie subito il cappotto. Le lucine calde illuminano il raso scuro mentre ti attira sul letto senza più alcuna fretta.) Stasera siamo solo noi due.' : "shy|...Non me lo faccio ripetere due volte. Cammina più veloce, {nick}.",
               "love|(Il bar resta vuoto. La serata continua al caldo, tra baci molto meno timidi e le luci soffuse della camera.)"
             ] },
-            { l: 'Alla mostra di fotografia che ti ho regalato', tone: 't', if: c => c.flags.gift === 'mostra', set: { mostraSeen: true }, lines: [
+            { l: 'Alla mostra di fotografia che ti ho regalato', tone: 't', outfit: 'date', if: c => c.flags.gift === 'mostra', set: { mostraSeen: true }, lines: [
               "surprised|Te lo sei ricordat[o|a]! I biglietti di Natale li ho tenuti nel portafoglio dal 24 dicembre!",
               "love|(Ti bacia di nuovo, ridendo.) Tra le foto, al buio delle sale, non prometto di guardare solo le pareti."
             ] }
@@ -172,12 +176,12 @@ window.AQ = window.AQ || {};
             { l: 'Passare ASD senza impazzire', tone: 'c', lines: ['wink|Classico e onesto! Il mio desiderio è... diciamo molto collegato al tuo.'] },
             { l: "Che quest'anno sia più leggero", tone: 't', lines: ['calm|Più leggero... sì. Lo sarà. Metà del peso me lo prendo io, promesso.'] }
           ] },
-        { lines: [c => c.stage >= 3 ? [
+        { bg: 'fuochi', lines: [c => c.stage >= 3 ? [
           "shy|(Si ferma sotto il torii e si avvicina finché non senti il profumo del suo scialle. Ti prende una mano tra le sue.)",
-          "shy|{nick}, senti... c'è una cosa che mi gira in testa da giorni. Quando mi stai così vicino non riesco a pensare a nient'altro.",
+          c.spicy ? "heated|{nick}, senti... quando mi stai così vicino non riesco a pensare a nessun esame. Ho voglia di tirarti sotto questo scialle e baciarti finché non ci manca il fiato." : "shy|{nick}, senti... c'è una cosa che mi gira in testa da giorni. Quando mi stai così vicino non riesco a pensare a nient'altro.",
           'love|Da quando studiamo insieme, io—',
           'surprised|(BOOM! Il cielo esplode d\'oro e di rosso.) ...I fuochi! È mezzanotte!',
-          'shy|(Ti guarda con le labbra socchiuse e gli occhi illuminati dalle scintille, poi si morde piano il labbro.) ...',
+          c.spicy ? 'heated|(Ti guarda con gli occhi accesi dalle scintille e si avvicina al tuo orecchio, a voce bassissima.) ...' : 'shy|(Ti guarda con le labbra socchiuse e gli occhi illuminati dalle scintille, poi si morde piano il labbro.) ...',
           "calm|Te lo dico dopo l'esame. Promesso. Altrimenti adesso ti bacio qui e non studiamo più fino a febbraio. Buon anno, {nick}."
         ] : ['happy|Guarda, i fuochi! È mezzanotte!', 'love|Sono davvero felice di essere qui con te, {nick}. Buon anno!']] }
       ],
@@ -218,7 +222,7 @@ window.AQ = window.AQ || {};
         { lines: [
             'love|Vieni qui.',
             '(Ti butta le braccia al collo con tutta l\'adrenalina addosso. Senti il suo cuore che corre fortissimo contro il tuo. Alza il viso, rossa e senza fiato: le sue labbra sono a un soffio dalle tue...)',
-            'shy|{nick}... sei troppo vicin[o|a]. Se non mi fermo adesso, non mi fermo più.'
+            c => c.spicy ? 'heated|{nick}... sento il tuo respiro sulle labbra. Se mi baci adesso, ti giuro che non mi stacco più.' : 'shy|{nick}... sei troppo vicin[o|a]. Se non mi fermo adesso, non mi fermo più.'
           ],
           ch: [
             { l: 'La stringi ancora più forte e le baci la fronte', tone: 't', lines: [
@@ -264,7 +268,7 @@ window.AQ = window.AQ || {};
         { lines: [
             'normal|Benvenut[o|a] nel mio regno! Il martedì e il giovedì faccio il turno qui in biblioteca. Con la lampada verde e il silenzio sembra quasi un rifugio segreto.',
             "calm|C'è una cosa che non ti ho mai detto. Io ASD l'ho passato... ma al secondo tentativo.",
-            "worried|Al primo appello sono andata nel panico e ho consegnato in bianco l'esercizio sui grafi. Poi sono corsa in bagno e ho pianto per venti minuti."
+            "teary|Al primo appello sono andata nel panico e ho consegnato in bianco l'esercizio sui grafi. Poi sono corsa in bagno e ho pianto per venti minuti."
           ],
           ch: [
             { l: "Anch'io ho una paura matta di fallire", tone: 't', lines: [
@@ -383,7 +387,7 @@ window.AQ = window.AQ || {};
       beats: [
         { lines: [
             'surprised|Aspetta... hai appena detto quello che penso che tu abbia detto?',
-            'shy|(Diventa rossa fino al collo e si copre la bocca con una mano.) ...Anche io. Da un bel po\'. E non hai idea di quanto faccia fatica a concentrarmi quando sei qui vicino.',
+            c => c.spicy ? 'heated|(Si morde il labbro, guardandoti con un calore che toglie il fiato.) ...Anche io. E non hai idea di quanto mi faccia impazzire averti accanto ogni giorno e dovermi trattenere.' : 'shy|(Diventa rossa fino al collo e si copre la bocca con una mano.) ...Anche io. Da un bel po\'. E non hai idea di quanto faccia fatica a concentrarmi quando sei qui vicino.',
             "calm|Ma prima l'esame, {nick}. Se ci lasciamo andare adesso non apriamo più un libro nessuno dei due, lo so benissimo.",
             'love|(Ti sfiora la guancia con la punta delle dita, uno sguardo caldo e impaziente.) Promettimi che me lo richiedi appena esci da quell\'aula. Io non penserò ad altro.'
           ] }
@@ -394,7 +398,7 @@ window.AQ = window.AQ || {};
 
   /* ---------- appuntamenti interattivi: amici, ripasso, coppia ---------- */
   A.DATES = [
-    { id: 'bar1', kind: 'amici', t: 'Matcha al bar', bg: 'biblio', beats: [{ lines: [
+    { id: 'bar1', kind: 'amici', t: 'Matcha al bar', bg: 'bar', outfit: 'date', beats: [{ lines: [
       'happy|Due matcha, per favore! Uno per me e uno per la persona più costante che conosco.',
       c => c.ans.q_drink === 'caffè' || c.ans.q_drink === 'energy drink'
         ? `normal|Anzi, per te un ${c.ans.q_drink === 'caffè' ? 'caffè' : 'succo: niente energy drink con me'}. Me l'avevi detto tu.`
@@ -405,7 +409,7 @@ window.AQ = window.AQ || {};
       { l: 'Anche a me piace stare qui con te', tone: 't', lines: ['shy|(Abbassa lo sguardo nella tazza, sorridendo fino alle orecchie.) ...Bevi prima che si raffreddi, dai.'] }
     ] }] },
 
-    { id: 'bar2', kind: 'amici', t: 'Tavolino nell\'angolo', bg: 'biblio', outfit: 'cardigan', beats: [{ lines: [
+    { id: 'bar2', kind: 'amici', t: 'Tavolino nell\'angolo', bg: 'bar', outfit: 'date', beats: [{ lines: [
       'calm|Fuori piove e il tavolino nell\'angolo era libero. Sembra fatto apposta per noi.',
       c => c.stage >= 3
         ? 'shy|(Sotto il tavolo le vostre ginocchia si toccano. Hana sussulta appena, ma non sposta la gamba.) ...Fa caldo qui dentro, vero?'
@@ -476,7 +480,7 @@ window.AQ = window.AQ || {};
     ] }] },
 
     /* ---------- appuntamenti di coppia: romantici, passionali e sensuali ---------- */
-    { id: 'c_bar', kind: 'coppia', t: 'Il nostro tavolino', bg: 'biblio', outfit: 'cardigan', beats: [{ lines: [
+    { id: 'c_bar', kind: 'coppia', t: 'Il nostro tavolino', bg: 'bar', outfit: 'date', beats: [{ lines: [
       'love|Il nostro tavolino. Il cameriere ormai ci guarda e sorride prima ancora che ordiniamo.',
       'wink|Stamattina mi ha chiesto se siamo fidanzati. Gli ho detto di sì e poi sono diventata viola per cinque minuti buoni.',
       'love|(Ti ruba un sorso di matcha, poi si sporge sul tavolino e ti bacia piano, lasciandoti il sapore dolce sulle labbra.)'
@@ -502,11 +506,13 @@ window.AQ = window.AQ || {};
         ] }
     ] },
 
-    { id: 'c_notte', kind: 'coppia', t: 'Resta qui stanotte', bg: 'camera', outfit: 'felpa', beats: [
-      { lines: [
-          'shy|(Le lucine calde della camera sono le uniche accese. Hana indossa solo la felpa O(1) larga, si siede sul letto e ti tende la mano.)',
+    { id: 'c_notte', kind: 'coppia', t: 'Resta qui stanotte', bg: 'camera', outfit: c => c.spicy ? 'night' : 'felpa', beats: [
+      { fx: 'warm', lines: [
+          c => c.spicy
+            ? 'heated|(Le lucine calde della camera sono le uniche accese. Hana indossa la sottoveste in raso scuro, si siede sul bordo del letto e ti tende la mano con uno sguardo che brucia.)'
+            : 'shy|(Le lucine calde della camera sono le uniche accese. Hana indossa solo la felpa O(1) larga, si siede sul letto e ti tende la mano.)',
           'shy|Non guardare l\'orologio. Stasera non devi tornare a casa... resta qui con me.',
-          'love|(Quando ti avvicini ti tira giù accanto a sé. Ha il respiro accelerato e le guance accese.) Ogni volta che mi tocchi così mi si spegne completamente il cervello, {nick}...'
+          'heated|(Quando ti avvicini ti tira giù accanto a sé. Ha il respiro accelerato e le guance accese.) Ogni volta che mi tocchi così mi si spegne completamente il cervello, {nick}...'
         ],
         ch: [
           { l: 'Le scosti i capelli dal collo e la baci lentamente', tone: 't', fx: 'fade', lines: [
@@ -558,7 +564,7 @@ window.AQ = window.AQ || {};
       { l: '«Chi ti dice che non stia rapendo io te?»', tone: 'c', lines: ['wink|Oh, se è un rapimento allora collaboro volentieri. Portami dove vuoi.'] }
     ] }] },
 
-    { id: 'c_mostra', kind: 'coppia', t: 'Alla mostra di fotografia', bg: 'biblio', outfit: 'cardigan',
+    { id: 'c_mostra', kind: 'coppia', t: 'Alla mostra di fotografia', bg: 'biblio', outfit: 'date',
       ok: c => c.flags.gift === 'mostra',
       beats: [{ lines: [
         'happy|Finalmente usiamo i tuoi biglietti di Natale! Guarda queste luci nelle sale... sembra tutto sospeso.',
@@ -567,7 +573,65 @@ window.AQ = window.AQ || {};
         { l: 'La baci nel buio della sala', tone: 'c', lines: ['love|(Ricambia subito, ridendo piano contro le tue labbra.) Se c\'è una telecamera di sicurezza, adesso siamo famosi.'] },
         { l: '«Un giorno una mostra la facciamo con le tue foto di ciliegi»', tone: 't', lines: ['love|Solo se la foto di copertina la scegli tu. Grazie per questo regalo, {nick}.'] }
       ] }],
-      end: c => { c.r.flags.mostraSeen = true; } }
+      end: c => { c.r.flags.mostraSeen = true; } },
+
+    /* ---------- 3 nuovi appuntamenti dedicati al Tono piccante (18+) ---------- */
+    { id: 'sp_scommessa', kind: 'amici', spicy: true, t: 'Scommessa senza libri', bg: 'camera', outfit: c => c.stage >= 2 ? 'night' : 'date', beats: [
+      { fx: 'warm', lines: [
+          'proud|Obiettivo del giorno chiuso! Adesso niente esercizi: facciamo un gioco diverso, una scommessa a turno.',
+          c => c.stage >= 2
+            ? 'heated|(Si siede sul bordo del letto nella sottoveste in raso e incrocia le gambe, guardandoti dritt[o|a] negli occhi.) Regola semplice: chi distoglie lo sguardo o arrossisce per primo deve esaudire un desiderio dell\'altro.'
+            : 'heated|(Si sporge verso di te sopra il tavolo, sfiorandoti piano il polso.) Regola semplice: chi distoglie lo sguardo per primo paga pegno. E stavolta il pegno non è un matcha.'
+        ],
+        ch: [
+          { l: 'Accetto e mi avvicino ancora di più', tone: 'c', lines: [
+            'heated|(Non arretra di un millimetro; senti il suo respiro caldo vicino alle labbra.) ...Oh, ti piace giocare pesante, {nick}.',
+            c => c.stage >= 3 ? 'heated|Mi sa che abbiamo perso tutti e due. Vieni qui e riscuoti il mio pegno.' : 'proud|Adesso il battito accelerato ce l\'abbiamo in due. Mi piace come ragioni.'
+          ] },
+          { l: '«Dimmi già qual è il tuo desiderio, Hana»', tone: 't', lines: [
+            'heated|(Ti sfiora la guancia con la punta delle dita, la voce bassissima.) Che tu smetta di fare [il bravo studente|la brava studentessa|lo studente modello] per cinque minuti e mi guardi come stai facendo adesso.',
+            'shy|...Ecco. Ho appena rovinato la mia stessa concentrazione per tutto domani.'
+          ] }
+        ] }
+    ] },
+
+    { id: 'sp_biblio', kind: 'amici', spicy: true, t: 'Biblioteca chiusa — oltre l\'orario', bg: 'biblio', outfit: 'date',
+      ok: c => c.stage >= 2,
+      beats: [
+        { fx: 'warm', lines: [
+            'proud|Le luci centrali sono spente, la biblioteca è chiusa a chiave e siamo rimasti solo noi due tra gli scaffali in fondo.',
+            'heated|(Si appoggia allo scaffale davanti a te e ti afferra delicatamente per il polso, tirandoti vicino finché quasi vi sfiorate.) Lo sai che il silenzio qui dentro fa sentire anche il respiro?',
+            'heated|Smettila di fingere che siamo rimasti fino a quest\'ora per il Cormen, {nick}...'
+          ],
+          ch: [
+            { l: 'Le scosti una ciocca dal viso e resti a un soffio', tone: 't', lines: [
+              'heated|(Chiude gli occhi per mezzo secondo, le labbra socchiuse, stringendoti la giacca.) ...Se mi avvicino ancora un centimetro non rispondo più di niente.',
+              'shy|Maledetto esame... non hai idea di cosa ti farò appena è finito.'
+            ] },
+            { l: '«E chi ha detto che volevo studiare?»', tone: 'c', lines: [
+              'heated|(Le sfugge una risata bassa e calda contro il tuo collo.) Finalmente parli chiaro, {nick}.',
+              'proud|Cinque minuti così, al buio tra gli scaffali... e poi ti riaccompagno, prima che perdiamo davvero la testa.'
+            ] }
+          ] }
+      ] },
+
+    { id: 'sp_notte', kind: 'coppia', spicy: true, t: 'Dopo le undici in camera', bg: 'camera', outfit: 'night', beats: [
+      { fx: 'warm', lines: [
+          'heated|(Sono passate le undici. Nella camera restano accese solo le lucine calde sul muro; Hana è in piedi davanti a te nella sottoveste in raso color vino, i capelli sciolti sulle spalle scoperte.)',
+          'heated|Ho chiuso la porta a chiave e ho spento le notifiche. Ti ho guardat[o|a] studiare tutto il pomeriggio e adesso non ho più un briciolo di pazienza.',
+          'heated|(Ti si avvicina piano, ti fa scivolare una mano dietro la nuca e ti guarda negli occhi con il respiro corto.) Vieni qui, {nick}. Dimmi cosa vuoi fare prima.'
+        ],
+        ch: [
+          { l: 'La prendi per i fianchi e la baci lentamente sul collo', tone: 't', fx: 'fade', lines: [
+            'heated|(Sospira piano contro la tua spalla, stringendoti forte a sé mentre il raso scivola sotto le tue mani.) ...Sì. Proprio così, senza fretta...',
+            'love|(La lampada della scrivania si spegne. Restano solo le lucine calde, i vostri respiri vicinissimi e una notte intera davanti.)'
+          ] },
+          { l: 'La tiri subito sul letto: «Stasera comando io»', tone: 'c', fx: 'fade', lines: [
+            'heated|(Un sorriso acceso e senza fiato mentre si lascia cadere sul letto trascinandoti con sé.) Era esattamente quello che volevo sentirti dire, {nick}.',
+            'love|(I baci si fanno profondi e impazienti; fuori dalla finestra la città dorme, ma qui dentro la serata è appena iniziata.)'
+          ] }
+        ] }
+    ] }
   ];
 
   /* ---------- domande del giorno: 0 leggere, 1 personali, 2 intime ---------- */
@@ -680,6 +744,18 @@ window.AQ = window.AQ || {};
     { id: 'c_voglia', at: 'poke', couple: true, cd: 4, lines: ['shy|Chiudi quel quaderno cinque minuti. Ho voglia di baciarti e stasera non ho nessuna intenzione di fare la brava.'] },
     { id: 'c_attraente', at: 'open', couple: true, cd: 5, lines: ['love|Quando sei così concentrat[o|a] sei pericolosamente attraente, lo sai vero? Finisci in fretta che ti aspetto.'] },
     { id: 'c_colletto', at: 'poke', couple: true, intense: true, cd: 4, lines: ['shy|(Ti afferra piano per il colletto e ti attira a sé, senza fiato.) Se continui a stuzzicarmi così non ti lascio tornare ai libri per tutta la serata. Avvisat[o|a].'] },
-    { id: 'c_buongiorno', at: 'open', couple: true, cd: 2, h: [5, 12], lines: ["love|Buongiorno, amore. ...Sì, l'ho detto. E ho ancora voglia di restare a letto con te."] }
+    { id: 'c_buongiorno', at: 'open', couple: true, cd: 2, h: [5, 12], lines: ["love|Buongiorno, amore. ...Sì, l'ho detto. E ho ancora voglia di restare a letto con te."] },
+
+    /* ---------- eventi dedicati Tono piccante (18+): diretti fin da subito, crescenti con l'affinità ---------- */
+    { id: 'sp_poke_early1', at: 'poke', spicy: true, w: 2, cd: 2, lines: ['heated|Continua pure a guardarmi così, {nick}... ma poi non lamentarti se perdi il filo degli esercizi.'] },
+    { id: 'sp_poke_early2', at: 'poke', spicy: true, w: 2, cd: 3, lines: ['proud|Ti distrai facilmente o sono io che ti faccio quest\'effetto? ...Spero la seconda.'] },
+    { id: 'sp_open_early', at: 'open', spicy: true, w: 2, cd: 4, lines: ['heated|Ho pensato a un patto per oggi: se completi l\'obiettivo, smetto di fare la tutor perbene e ti concedo un desiderio.'] },
+    { id: 'sp_poke_mid1', at: 'poke', spicy: true, min: 2, w: 2, cd: 3, lines: ['heated|Se ti sporgi ancora un po\' verso di me, ti giuro che chiudo gli appunti e ti bacio sul serio, {nick}.'] },
+    { id: 'sp_poke_mid2', at: 'poke', spicy: true, min: 2, w: 2, cd: 4, lines: ['heated|Lo sai cosa mi fa più effetto? Quando fai finta di concentrarti ma il tuo sguardo cade sempre sulle mie labbra.'] },
+    { id: 'sp_voice_mid', at: 'open', spicy: true, min: 2, w: 2, h: [21, 24], cd: 4, lines: ['heated|(Vocale notturno, voce bassa e calda.) «Sono già sotto le coperte e non riesco a smettere di pensare a te. Ti giuro che se fossi qui adesso non dormiremmo un minuto.»'] },
+    { id: 'sp_poke_hot1', at: 'poke', spicy: true, min: 3, w: 2, cd: 3, lines: ['heated|Ho la pelle caldissima ogni volta che mi sfiori così... smettila di tentarmi prima della fine della sessione. O no, continua pure.'] },
+    { id: 'sp_satin', at: 'poke', spicy: true, min: 2, w: 2, cd: 5, lines: ['heated|Ti piace la mia sottoveste color vino? L\'ho presa pensando a come mi avresti guardat[o|a] appena chiusa la porta.'] },
+    { id: 'sp_couple_hot', at: 'poke', spicy: true, couple: true, w: 3, cd: 2, lines: ['heated|(Ti afferra il polso e ti attira vicinissim[o|a], gli occhi socchiusi.) Basta studiare per cinque minuti. Ho voglia di sentirti addosso adesso, {nick}.'] },
+    { id: 'sp_couple_intense', at: 'open', spicy: true, couple: true, intense: true, w: 3, cd: 3, lines: ['heated|Stasera niente scuse e niente sonno precoce: finisci l\'obiettivo di oggi, poi sei interamente [mio|mia|mio].'] }
   ];
 })();

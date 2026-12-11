@@ -102,15 +102,15 @@ const A = sandbox.AQ;
 
 /* ---------- 3. Invarianti strutturali: namespace, scenari, vestiti, espressioni ---------- */
 assert(A && A.CARDS && A.STORY && A.Rel && A.Letters && A.ui, 'Namespace AQ completi');
-assert(A.LETTERS.length === 22, `Attese 22 lettere/cartoline/bigliettini, trovate ${A.LETTERS.length}`);
+assert(A.LETTERS.length === 24, `Attese 24 lettere/cartoline/bigliettini (22 base + 2 spicy), trovate ${A.LETTERS.length}`);
 assert(A.STORY.length === 14, `Attese 14 scene della storia, trovate ${A.STORY.length}`);
-assert(A.DATES.length === 15, `Attesi 15 appuntamenti interattivi, trovati ${A.DATES.length}`);
+assert(A.DATES.length === 18, `Attesi 18 appuntamenti interattivi (15 base + 3 spicy), trovati ${A.DATES.length}`);
 assert(A.ACH.length === 29, `Attesi 29 traguardi, trovati ${A.ACH.length}`);
 assert(A.ACH.filter(a => a.secret).length === 3, 'Attesi 3 traguardi segreti');
 
 const validScenes = new Set(Object.keys(A.SCENE_SVG));
 const validOutfits = new Set(A.OUTFITS.map(o => o.id));
-const validExprs = new Set(['normal', 'happy', 'proud', 'calm', 'surprised', 'worried', 'focus', 'wink', 'sleepy', 'love', 'pout', 'shy', 'teary']);
+const validExprs = new Set(['normal', 'happy', 'proud', 'calm', 'surprised', 'worried', 'focus', 'wink', 'sleepy', 'love', 'pout', 'shy', 'teary', 'heated']);
 
 const checkExpr = (line, where) => {
   if (typeof line !== 'string') return;
@@ -125,8 +125,8 @@ A.STORY.forEach(sc => {
   if (sc.outfit) assert(validOutfits.has(sc.outfit), `Vestito non valido "${sc.outfit}" in story:${sc.id}`);
 });
 A.DATES.forEach(dt => {
-  if (dt.bg) assert(validScenes.has(dt.bg), `Scenario non valido "${dt.bg}" in date:${dt.id}`);
-  if (dt.outfit) assert(validOutfits.has(dt.outfit), `Vestito non valido "${dt.outfit}" in date:${dt.id}`);
+  if (dt.bg && typeof dt.bg === 'string') assert(validScenes.has(dt.bg), `Scenario non valido "${dt.bg}" in date:${dt.id}`);
+  if (dt.outfit && typeof dt.outfit === 'string') assert(validOutfits.has(dt.outfit), `Vestito non valido "${dt.outfit}" in date:${dt.id}`);
 });
 A.LETTERS.forEach(l => {
   if (l.fmt === 'card') assert(validScenes.has(l.scene), `Scenario cartolina non valido "${l.scene}" in letter:${l.id}`);
@@ -370,6 +370,24 @@ assert(stInfo.got > 0 && stInfo.max > stInfo.got, `Stelline conquistate valide (
 A.finishSession(150, { mode: 'exam', topic: 'Grafi' });
 assert(A.S.stats.moodle >= 1 && A.Letters.isUnlocked('s_moodle') && !!A.S.ach.moodle1, 'Simulazione Moodle sblocca s_moodle e traguardo moodle1');
 assert(A.Rel.greetLine(9).length > 5 && A.Rel.poke().length >= 1, 'Rel.greetLine e Rel.poke operativi');
+
+/* ---------- 10. Test Tono piccante (18+) Formula B ---------- */
+assert(!A.outfitOpen(A.OUTFITS.find(o => o.id === 'night')), 'Sottoveste night bloccata quando spicy è OFF');
+assert(A.Letters.visiblePool().length === 22, 'Pool posta senza spicy è 22');
+A.S.settings.spicy = true;
+A.S.days[A.today()].mood = 'bene';
+assert(A.outfitOpen(A.OUTFITS.find(o => o.id === 'night')), 'Sottoveste night sbloccata quando spicy è ON');
+assert(A.Letters.visiblePool().length === 24, 'Pool posta con spicy è 24');
+A.Letters.sync(true);
+assert(A.Letters.isUnlocked('sp_midnight') && A.Letters.isUnlocked('sp_note'), 'Lettere spicy sbloccate con spicy ON');
+const gl = A.Rel.greetLine(14);
+assert(/^(heated|proud|love)\|/.test(gl), `greetLine usa linee spicy quando spicy è ON (got: ${gl})`);
+A.S.days[A.today()].mood = 'ansia';
+assert(!A.relCtx().spicy, 'Tono piccante si sospende automaticamente nei giorni di ansia');
+sandbox.location.hash = '#stile'; A.ui.render();
+assert(getEl('view').innerHTML.includes('Sottoveste in raso'), 'Sottoveste in raso visibile in Stile con spicy ON');
+sandbox.location.hash = '#opzioni'; A.ui.render();
+assert(getEl('view').innerHTML.includes('Tono piccante (18+)'), 'Toggle Tono piccante (18+) presente in Opzioni');
 
 console.log(`ASD Quest verify: ${pass} passed, ${fail} failed`);
 if (failures.length) {

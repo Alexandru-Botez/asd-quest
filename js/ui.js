@@ -453,13 +453,13 @@
       <footer class="lfoot"><span class="lsign">${esc(d.sign)}</span>${recDate ? `<small>Ricevuta il ${A.fmtD(recDate)}</small>` : ''}</footer>
     </article>${replyHtml}${d.replies.length && !rep ? '<button class="scroll-hint" data-act="toreply" hidden>Scorri per rispondere ↓</button>' : ''}`, 'letterv');
     replyHint();
-    A.Hana.set(id === 't3' || id === 't4' || id === 'p6' ? 'shy' : id === 'e_panic' || id === 'h_exam' ? 'calm' : 'love');
+    A.Hana.set(id === 'sp_midnight' || id === 'sp_note' || (S().settings.spicy && (id === 't4' || id === 'p6')) ? 'heated' : id === 't3' || id === 't4' || id === 'p6' ? 'shy' : id === 'e_panic' || id === 'h_exam' ? 'calm' : 'love');
     hud();
   };
 
   const vMailCard = () => {
     const L = A.Letters, st = S().letters;
-    const all = A.LETTERS;
+    const all = L.visiblePool ? L.visiblePool() : A.LETTERS;
     const unlocked = all.filter(l => L.isUnlocked(l.id));
     const unread = L.unreadCount();
     const sealedN = unlocked.filter(l => !L.isRead(l.id) && L.isSealed(l) && st.sealedSeen[l.id]).length;
@@ -627,9 +627,10 @@
     const curOutfit = (A.OUTFITS.find(o => o.id === s.outfit) || A.OUTFITS[0]).n;
     const curScene = (A.SCENES.find(c => c.id === s.bg) || A.SCENES[0]).n;
 
+    const totalMail = A.Letters && A.Letters.visiblePool ? A.Letters.visiblePool().length : A.LETTERS.length;
     const hubTiles = [
       { k: 'relazione', ic: '♥', t: 'Relazione', val: `${A.Rel.stageName()} · ${s.bond} pt`, sub: canDate ? 'Appuntamento pronto!' : 'Negozio & Diario', badge: canDate ? '●' : '', bcls: 'teal' },
-      { k: 'posta', ic: '✉', t: 'Posta', val: `${unlockedMail}/${A.LETTERS.length} ricevute`, sub: unreadMail ? `${unreadMail} ${unreadMail === 1 ? 'nuova' : 'nuove'}` : 'Tutto letto', badge: unreadMail ? String(unreadMail) : '', bcls: 'pink' },
+      { k: 'posta', ic: '✉', t: 'Posta', val: `${unlockedMail}/${totalMail} ricevute`, sub: unreadMail ? `${unreadMail} ${unreadMail === 1 ? 'nuova' : 'nuove'}` : 'Tutto letto', badge: unreadMail ? String(unreadMail) : '', bcls: 'pink' },
       { k: 'stile', ic: '👗', t: 'Stile', val: curOutfit, sub: curScene, badge: '', bcls: '' },
       { k: 'traguardi', ic: '★', t: 'Traguardi', val: `${stars.got}/${stars.max} ★`, sub: unclaimedAch ? `${unclaimedAch} ${unclaimedAch === 1 ? 'premio pronto' : 'premi pronti'}` : `${unlockedAch}/${A.ACH.length} sbloccati`, badge: unclaimedAch ? String(unclaimedAch) : '', bcls: 'gold' }
     ];
@@ -648,7 +649,7 @@
       body = `<div class="hana-pane stack">
         <article class="card">
           <div class="ch"><div><p class="kicker">Personalizzazione</p><h3>Vestiti di Hana</h3></div><span class="pill">${esc(curOutfit)}</span></div>
-          <div class="thumbs">${A.OUTFITS.map(o => { const open = A.outfitOpen(o); return `<button class="thumb ${s.outfit === o.id ? 'on' : ''}" data-act="outfit" data-arg="${o.id}" ${open ? '' : 'disabled'}><span class="pic" data-outfit="${o.id}"></span><b>${esc(o.n)}</b><small>${open ? (s.outfit === o.id ? 'Indossato' : 'Disponibile') : o.event ? `«${esc(A.BOND[o.tier].n)}» o 31 dic – 6 gen` : o.after ? `«${esc(A.BOND[o.tier].n)}» o dopo il 12 gen` : `Tappa «${esc(A.BOND[o.tier].n)}»`}</small></button>`; }).join('')}</div>
+          <div class="thumbs">${A.OUTFITS.filter(o => !o.spicy || s.settings.spicy).map(o => { const open = A.outfitOpen(o); return `<button class="thumb ${s.outfit === o.id ? 'on' : ''}" data-act="outfit" data-arg="${o.id}" ${open ? '' : 'disabled'}><span class="pic" data-outfit="${o.id}"></span><b>${esc(o.n)}</b><small>${open ? (s.outfit === o.id ? 'Indossato' : 'Disponibile') : o.event ? `«${esc(A.BOND[o.tier].n)}» o 31 dic – 6 gen` : o.after ? `«${esc(A.BOND[o.tier].n)}» o dopo il 12 gen` : `Tappa «${esc(A.BOND[o.tier].n)}»`}</small></button>`; }).join('')}</div>
         </article>
         <article class="card">
           <div class="ch"><div><p class="kicker">Atmosfera</p><h3>Scenari</h3></div><span class="pill">${esc(curScene)}</span></div>
@@ -740,6 +741,8 @@
             <label class="radio"><input type="radio" name="intensity" value="intensa" ${st.intensity === 'intensa' ? 'checked' : ''}> Intensa: broncio quando sparisci, un po’ di gelosia giocosa</label>
           </fieldset>
           <p class="small">In modalità intensa Hana non ti toglie mai niente e perdona subito. Nei giorni in cui al check-in dici di essere in ansia o sopraffatt${g}, torna dolce.</p>
+          <label class="radio spicy-opt"><input type="checkbox" name="spicy" ${st.spicy ? 'checked' : ''}> <span><b>Tono piccante (18+)</b>: Hana più diretta, provocante e sensuale (combinabile con Dolce o Intensa)</span></label>
+          <p class="small">Attiva dialoghi e provocazioni più spinte fin dall’inizio (crescenti con l’affinità), appuntamenti serali dedicati, la sottoveste in raso e posta extra. Le scene più intime si chiudono con una dissolvenza e nei giorni di ansia si mette in pausa da sola.</p>
           <label class="radio"><input type="checkbox" name="sound" ${st.sound ? 'checked' : ''}> Suoni</label>
         </article>
         <article class="card"><h3>Aspetto</h3>
@@ -1180,10 +1183,16 @@
       s.settings.exam = f.exam.value || '';
       s.settings.bundle = f.bundle.value.trim();
       s.settings.sound = f.sound.checked;
+      const wasSpicy = !!s.settings.spicy;
       s.settings.intensity = f.intensity.value === 'intensa' ? 'intensa' : 'dolce';
+      s.settings.spicy = !!(f.spicy && f.spicy.checked);
+      if (!s.settings.spicy && s.outfit === 'night') { s.outfit = 'divisa'; A.Hana.draw(); }
       s.settings.theme = ['light', 'dark'].includes(f.theme.value) ? f.theme.value : 'system';
       applyTheme();
-      A.save(); render(); say('happy|Salvato!');
+      if (A.Letters) A.Letters.sync();
+      A.save(); render();
+      if (!wasSpicy && s.settings.spicy) say(['heated|Ah, quindi togliamo i filtri, {nick}? ...Bene. Avevo giusto voglia di smettere di fare solo la brava tutor.'].concat(flush()));
+      else say(['happy|Salvato!'].concat(flush()));
     },
     addtopic: f => {
       const n = f.n.value.trim(); if (!n) return;
