@@ -12,6 +12,11 @@ window.AQ = window.AQ || {};
   const FACE_BOX = [392, 238, 628, 440], EYES_BOX = [398, 284, 622, 364], MOUTH_BOX = [486, 384, 556, 424];
   /* espressioni con occhi e bocca identici alla base: solo su queste palpebre e bocca si animano */
   const BLINK = ['normal'], TALK = ['normal', 'calm'];
+  /* occhi a livelli (tools/build_eye_layers.py): eyes-<espressione>.webp, 4 strisce grandi come EYES_BOX
+     separate da pad pixel: bianco, iride, occhio chiuso, dati (apertura, soglia del battito, bordo palpebra).
+     gaze: di quanti pixel del disegno si sposta l'iride con lo sguardo al massimo */
+  const EYE_ATLAS = { tw: EYES_BOX[2] - EYES_BOX[0], th: EYES_BOX[3] - EYES_BOX[1], pad: 8, tiles: 4, gaze: [7.5, 3.4] };
+  EYE_ATLAS.h = EYE_ATLAS.th * EYE_ATLAS.tiles + EYE_ATLAS.pad * (EYE_ATLAS.tiles - 1);
   const OUTFIT_IDS = ['divisa', 'felpa', 'cardigan', 'winter', 'date', 'kimono', 'toga', 'night'];
 
   /* ---------- effetti sopra Hana (coordinate 1024×1536, animati in CSS) ---------- */
@@ -86,20 +91,25 @@ window.AQ = window.AQ || {};
 
   /* ---------- Tier 3: GPU Sub-Layer Rig (eye-tracking, testa 3D, molle, blink e labiale su tutte le 14 espressioni) ---------- */
   const MESH_MOOD = {
-    normal:    { speed: 1.50, amp: 1.00, tilt:  0.000, blush: 0.00, eyeL: 1, eyeR: 1, gaze: 1.00, ry: 0.072, eyeTex: 1, mouthTex: 1, mScale: 1.00 },
-    calm:      { speed: 1.32, amp: 0.90, tilt:  0.004, blush: 0.00, eyeL: 0, eyeR: 0, gaze: 0.00, ry: 0.060, eyeTex: 0, mouthTex: 1, mScale: 1.00 },
-    happy:     { speed: 1.95, amp: 1.22, tilt:  0.012, blush: 0.12, eyeL: 0, eyeR: 0, gaze: 0.00, ry: 0.060, eyeTex: 0, mouthTex: 0, mScale: 0.45 },
-    proud:     { speed: 1.80, amp: 1.18, tilt:  0.015, blush: 0.08, eyeL: 1, eyeR: 1, gaze: 0.80, ry: 0.056, eyeTex: 0, mouthTex: 0, mScale: 0.95 },
-    love:      { speed: 1.48, amp: 1.15, tilt: -0.018, blush: 0.55, eyeL: 1, eyeR: 1, gaze: 1.00, ry: 0.074, eyeTex: 0, mouthTex: 0, mScale: 0.85 },
-    shy:       { speed: 1.22, amp: 1.25, tilt: -0.026, blush: 0.65, eyeL: 1, eyeR: 1, gaze: 0.78, ry: 0.052, eyeTex: 0, mouthTex: 0, mScale: 0.90 },
-    heated:    { speed: 1.25, amp: 1.55, tilt:  0.022, blush: 0.85, eyeL: 1, eyeR: 1, gaze: 0.82, ry: 0.054, eyeTex: 0, mouthTex: 0, mScale: 0.90 },
-    sleepy:    { speed: 1.05, amp: 1.35, tilt:  0.028, blush: 0.00, eyeL: 1, eyeR: 1, gaze: 0.55, ry: 0.048, eyeTex: 0, mouthTex: 0, mScale: 0.45 },
-    pout:      { speed: 1.72, amp: 0.95, tilt: -0.030, blush: 0.18, eyeL: 1, eyeR: 1, gaze: 0.35, ry: 0.062, eyeTex: 0, mouthTex: 0, mScale: 0.70 },
-    worried:   { speed: 1.85, amp: 0.92, tilt: -0.016, blush: 0.00, eyeL: 1, eyeR: 1, gaze: 0.90, ry: 0.068, eyeTex: 0, mouthTex: 0, mScale: 0.80 },
-    teary:     { speed: 1.60, amp: 0.88, tilt: -0.020, blush: 0.12, eyeL: 1, eyeR: 1, gaze: 0.95, ry: 0.074, eyeTex: 0, mouthTex: 0, mScale: 0.85 },
-    surprised: { speed: 2.15, amp: 1.25, tilt:  0.006, blush: 0.06, eyeL: 1, eyeR: 1, gaze: 1.05, ry: 0.102, eyeTex: 0, mouthTex: 0, mScale: 0.45 },
-    focus:     { speed: 1.18, amp: 0.65, tilt:  0.002, blush: 0.00, eyeL: 1, eyeR: 1, gaze: 0.90, ry: 0.066, eyeTex: 0, mouthTex: 0, mScale: 0.95 },
-    wink:      { speed: 1.70, amp: 1.08, tilt:  0.022, blush: 0.18, eyeL: 0, eyeR: 1, gaze: 1.00, ry: 0.074, eyeTex: 0, mouthTex: 0, mScale: 0.45 }
+    normal:    { speed: 1.50, amp: 1.00, tilt:  0.000, blush: 0.00, eyeL: 1, eyeR: 1, gaze: 1.00, mouthTex: 1, mScale: 1.00 },
+    calm:      { speed: 1.32, amp: 0.90, tilt:  0.004, blush: 0.00, eyeL: 0, eyeR: 0, gaze: 0.00, mouthTex: 1, mScale: 1.00 },
+    happy:     { speed: 1.95, amp: 1.22, tilt:  0.012, blush: 0.12, eyeL: 0, eyeR: 0, gaze: 0.00, mouthTex: 0, mScale: 0.45 },
+    proud:     { speed: 1.80, amp: 1.18, tilt:  0.015, blush: 0.08, eyeL: 1, eyeR: 1, gaze: 0.80, mouthTex: 0, mScale: 0.95 },
+    love:      { speed: 1.48, amp: 1.15, tilt: -0.018, blush: 0.55, eyeL: 1, eyeR: 1, gaze: 1.00, mouthTex: 0, mScale: 0.85 },
+    shy:       { speed: 1.22, amp: 1.25, tilt: -0.026, blush: 0.65, eyeL: 1, eyeR: 1, gaze: 0.78, mouthTex: 0, mScale: 0.90 },
+    heated:    { speed: 1.25, amp: 1.55, tilt:  0.022, blush: 0.85, eyeL: 1, eyeR: 1, gaze: 0.82, mouthTex: 0, mScale: 0.90 },
+    sleepy:    { speed: 1.05, amp: 1.35, tilt:  0.028, blush: 0.00, eyeL: 1, eyeR: 1, gaze: 0.55, mouthTex: 0, mScale: 0.45 },
+    pout:      { speed: 1.72, amp: 0.95, tilt: -0.030, blush: 0.18, eyeL: 1, eyeR: 1, gaze: 0.35, mouthTex: 0, mScale: 0.70 },
+    worried:   { speed: 1.85, amp: 0.92, tilt: -0.016, blush: 0.00, eyeL: 1, eyeR: 1, gaze: 0.90, mouthTex: 0, mScale: 0.80 },
+    teary:     { speed: 1.60, amp: 0.88, tilt: -0.020, blush: 0.12, eyeL: 1, eyeR: 1, gaze: 0.95, mouthTex: 0, mScale: 0.85 },
+    surprised: { speed: 2.15, amp: 1.25, tilt:  0.006, blush: 0.06, eyeL: 1, eyeR: 1, gaze: 1.05, mouthTex: 0, mScale: 0.45 },
+    focus:     { speed: 1.18, amp: 0.65, tilt:  0.002, blush: 0.00, eyeL: 1, eyeR: 1, gaze: 0.90, mouthTex: 0, mScale: 0.95 },
+    wink:      { speed: 1.70, amp: 1.08, tilt:  0.022, blush: 0.18, eyeL: 0, eyeR: 1, gaze: 1.00, mouthTex: 0, mScale: 0.45 }
+  };
+  /* atlante degli occhi dell'espressione: solo se ha almeno un occhio aperto nel disegno */
+  const eyeAtlasOf = e => {
+    const m = MESH_MOOD[e];
+    return m && (m.eyeL || m.eyeR) ? HANA + 'eyes-' + e + '.webp' : null;
   };
   const SCENE_WIND = {
     aula: 0.95, biblio: 0.62, camera: 0.68, bar: 0.74,
@@ -311,76 +321,48 @@ window.AQ = window.AQ || {};
     uniform sampler2D uBody;
     uniform sampler2D uFacePrev;
     uniform sampler2D uFace;
-    uniform sampler2D uEyes;
+    uniform sampler2D uEyeL;
     uniform sampler2D uMouth;
-    uniform float uShimmer;
     uniform float uFaceMix;
     uniform float uBlink;
     uniform float uMouthOn;
     uniform float uBlush;
     uniform vec2 uGaze;
     uniform vec2 uEyeMask;
-    uniform float uEyeRy;
-    uniform float uUseEyeTex;
+    uniform float uEyeOn;
     uniform float uUseMouthTex;
     uniform float uMouthScale;
     uniform vec4 uFaceBox;
-    uniform vec4 uEyesBox;
+    uniform vec4 uEyeBoxF;
     uniform vec4 uMouthBox;
 
     vec4 over(vec4 dst, vec4 src) { return src + dst * (1.0 - src.a); }
     bool inside(vec2 uv, vec4 b) { return uv.x >= b.x && uv.x <= b.z && uv.y >= b.y && uv.y <= b.w; }
     float rstep(float hi, float lo, float x) { return 1.0 - smoothstep(lo, hi, x); }
 
-    /* eye-tracking pupille verdi + riflesso vivo + battito palpebre universale dentro la sclera */
-    vec4 applyEye(vec2 fuv, vec4 cur, vec2 ctr, vec2 rad, vec2 gaze, float blinkAmt, float procBlink) {
-      vec2 rel = (fuv - ctr) / rad;
-      float d = length(rel);
-      if (d > 1.12) return cur;
-
-      float notSkin = 1.0 - smoothstep(0.045, 0.12, cur.r - cur.g);
-      float isEm = smoothstep(0.01, 0.045, cur.g - cur.r);
-      float lum = max(cur.r, max(cur.g, cur.b));
-      float notLash = max(smoothstep(0.18, 0.34, lum), isEm);
-      float interior = rstep(1.02, 0.74, d) * notSkin * notLash;
-
-      vec4 outCol = cur;
-      if (interior > 0.01 && (abs(gaze.x) > 0.002 || abs(gaze.y) > 0.002)) {
-        vec2 gOff = gaze * vec2(0.032, 0.017);
-        vec4 sh = texture2D(uFace, clamp(fuv - gOff, 0.002, 0.998));
-        float shSkin = smoothstep(0.055, 0.13, sh.r - sh.g);
-        float shEm = smoothstep(0.01, 0.045, sh.g - sh.r);
-        float shLum = max(sh.r, max(sh.g, sh.b));
-        float shLash = (1.0 - smoothstep(0.16, 0.30, shLum)) * (1.0 - shEm);
-        float bad = clamp(max(shSkin, shLash), 0.0, 1.0);
-        vec3 safeSclera = mix(vec3(0.78, 0.80, 0.86), vec3(0.95, 0.95, 0.97), smoothstep(-0.65, 0.25, rel.y));
-        vec3 moved = mix(sh.rgb, safeSclera, bad * 0.92);
-        outCol.rgb = mix(cur.rgb, moved, interior);
+    /* occhi a livelli (vedi EYE_ATLAS): l'iride scorre dentro l'apertura, sotto ciglia, capelli e occhiali;
+       nel battito la palpebra scende colonna per colonna con la pelle e il rossore della stessa espressione */
+    vec4 eyeTile(float k, vec2 e) {
+      return texture2D(uEyeL, vec2(e.x, (k * ${EYE_ATLAS.th + EYE_ATLAS.pad}.0 + clamp(e.y, 0.006, 0.994) * ${EYE_ATLAS.th}.0) / ${EYE_ATLAS.h}.0));
+    }
+    vec4 applyEyes(vec2 fuv, vec4 cur) {
+      vec2 e = (fuv - uEyeBoxF.xy) / (uEyeBoxF.zw - uEyeBoxF.xy);
+      if (e.x < 0.0 || e.x > 1.0 || e.y < 0.0 || e.y > 1.0) return cur;
+      if ((e.x < 0.5 ? uEyeMask.x : uEyeMask.y) < 0.5) return cur;
+      vec4 dat = eyeTile(3.0, e);
+      if (dat.r > 0.003) {
+        vec2 g = uGaze * vec2(${(EYE_ATLAS.gaze[0] / EYE_ATLAS.tw).toFixed(5)}, ${(EYE_ATLAS.gaze[1] / EYE_ATLAS.th).toFixed(5)});
+        vec4 ir = eyeTile(1.0, clamp(e - g, 0.0, 1.0));
+        cur = mix(cur, over(eyeTile(0.0, e), ir), dat.r);
       }
-
-      /* riflesso cristallino vivo sulla pupilla (segue la luce e brilla piano) */
-      if (interior > 0.15 && blinkAmt < 0.7) {
-        vec2 glPos = ctr + gaze * vec2(0.028, 0.014) + vec2(-0.015, -0.011);
-        float gd = length((fuv - glPos) / vec2(0.015, 0.014));
-        float glint = rstep(1.0, 0.1, gd) * interior * (1.0 - blinkAmt) * 0.26 * uShimmer;
-        outCol.rgb = clamp(outCol.rgb + vec3(0.95, 1.0, 0.98) * glint, 0.0, 1.0);
+      if (uBlink > 0.01) {
+        float d = uBlink * 1.15 - dat.g;
+        cur = over(cur, eyeTile(2.0, e) * clamp(d / 0.15, 0.0, 1.0));
+        float q = (d - 0.06) / 0.06;
+        float edge = clamp(d / 0.02, 0.0, 1.0) * exp(-q * q) * dat.b * (1.0 - smoothstep(0.8, 1.0, uBlink));
+        cur.rgb = mix(cur.rgb, vec3(0.17, 0.10, 0.12) * cur.a, edge * 0.85);
       }
-
-      /* battito di palpebre procedurale per tutte le espressioni senza eyes-closed.webp */
-      if (procBlink > 0.5 && blinkAmt > 0.01) {
-        float lidMask = rstep(1.04, 0.58, d) * notSkin;
-        float topY = ctr.y - rad.y * 0.95;
-        float closeY = ctr.y + rad.y * 0.42;
-        float lidEdge = mix(topY, closeY, blinkAmt);
-        float cover = rstep(lidEdge + 0.016, lidEdge - 0.010, fuv.y) * lidMask;
-        float dl = (fuv.y - lidEdge) / 0.013;
-        float lashLine = exp(-dl * dl) * rstep(0.96, 0.30, abs(rel.x)) * lidMask * smoothstep(0.08, 0.35, blinkAmt);
-        vec3 lidSkin = vec3(0.96, 0.81, 0.75);
-        vec3 lashDark = vec3(0.17, 0.10, 0.12);
-        outCol.rgb = mix(outCol.rgb, lidSkin, cover * 0.94);
-        outCol.rgb = mix(outCol.rgb, lashDark, lashLine * 0.88);
-      }
-      return outCol;
+      return cur;
     }
 
     /* labiale morbido universale per tutte le espressioni che non usano mouth-talk.webp */
@@ -408,19 +390,11 @@ window.AQ = window.AQ || {};
       if (inside(vUv, uFaceBox)) {
         vec2 fuv = (vUv - uFaceBox.xy) / (uFaceBox.zw - uFaceBox.xy);
         vec4 fRaw = texture2D(uFace, fuv);
-        float procBlink = 1.0 - uUseEyeTex;
-        if (uEyeMask.x > 0.5) fRaw = applyEye(fuv, fRaw, vec2(0.268, 0.492), vec2(0.132, uEyeRy), uGaze, uBlink, procBlink);
-        if (uEyeMask.y > 0.5) fRaw = applyEye(fuv, fRaw, vec2(0.742, 0.436), vec2(0.142, uEyeRy * 1.06), uGaze, uBlink, procBlink);
+        if (uEyeOn > 0.5) fRaw = applyEyes(fuv, fRaw);
         if (uUseMouthTex < 0.5 && uMouthOn > 0.02) fRaw = applyMouth(fuv, fRaw, uMouthOn, uMouthScale);
         vec4 fNew = vec4(min(fRaw.rgb, vec3(fRaw.a)), fRaw.a);
         vec4 fCol = uFaceMix < 0.999 ? mix(texture2D(uFacePrev, fuv), fNew, uFaceMix) : fNew;
         col = over(col, fCol);
-      }
-      if (uUseEyeTex > 0.5 && uBlink > 0.01 && inside(vUv, uEyesBox)) {
-        vec2 euv = (vUv - uEyesBox.xy) / (uEyesBox.zw - uEyesBox.xy);
-        float wipe = rstep(uBlink + 0.16, uBlink - 0.16, euv.y) * smoothstep(0.0, 0.28, uBlink);
-        vec4 ec = texture2D(uEyes, euv) * wipe;
-        col = over(col, ec);
       }
       if (uUseMouthTex > 0.5 && uMouthOn > 0.02 && inside(vUv, uMouthBox)) {
         vec2 muv = (vUv - uMouthBox.xy) / (uMouthBox.zw - uMouthBox.xy);
@@ -457,6 +431,7 @@ window.AQ = window.AQ || {};
     /* al massimo ~72 fotogrammi al secondo, sempre un divisore intero del refresh dello schermo */
     rafMs: 1000 / 60, lastRaf: 0, skip: 0,
     /* pesi dei capelli per vestito (RIG), vento a raffiche, regole per vestito */
+    eyeAtlas: EYE_ATLAS, eyeAtlasOf,
     rig: RIG, outfitRig: OUTFIT_RIG, rigState: '', hairW: new Map(), fallbackW: null, wbo: null, wKey: '', hairOn: 0, gust: 0.5,
 
     frameEvery(ms) { return Math.max(1, Math.round(1000 / Math.max(1, ms) / 72)); },
@@ -569,22 +544,25 @@ window.AQ = window.AQ || {};
         time: ul('uTime'), head: ul('uHead'), ahoge: ul('uAhoge'), hair: ul('uHair'), ribbon: ul('uRibbon'), bust: ul('uBust'),
         breath: ul('uBreath'), breathAmp: ul('uBreathAmp'), wind: ul('uWind'), tilt: ul('uTilt'), pat: ul('uPat'), talk: ul('uTalk'),
         gust: ul('uGust'), hairOn: ul('uHairOn'), skirt: ul('uSkirt'), ribAmt: ul('uRibAmt'),
-        body: ul('uBody'), facePrev: ul('uFacePrev'), face: ul('uFace'), eyes: ul('uEyes'), mouth: ul('uMouth'),
-        shimmer: ul('uShimmer'), faceMix: ul('uFaceMix'), blink: ul('uBlink'), mouthOn: ul('uMouthOn'), blush: ul('uBlush'),
-        gaze: ul('uGaze'), eyeMask: ul('uEyeMask'), eyeRy: ul('uEyeRy'),
-        useEyeTex: ul('uUseEyeTex'), useMouthTex: ul('uUseMouthTex'), mouthScale: ul('uMouthScale'),
-        faceBox: ul('uFaceBox'), eyesBox: ul('uEyesBox'), mouthBox: ul('uMouthBox')
+        body: ul('uBody'), facePrev: ul('uFacePrev'), face: ul('uFace'), eyeL: ul('uEyeL'), mouth: ul('uMouth'),
+        faceMix: ul('uFaceMix'), blink: ul('uBlink'), mouthOn: ul('uMouthOn'), blush: ul('uBlush'),
+        gaze: ul('uGaze'), eyeMask: ul('uEyeMask'), eyeOn: ul('uEyeOn'),
+        useMouthTex: ul('uUseMouthTex'), mouthScale: ul('uMouthScale'),
+        faceBox: ul('uFaceBox'), eyeBoxF: ul('uEyeBoxF'), mouthBox: ul('uMouthBox')
       };
       gl.uniform1i(this.u.body, 0); gl.uniform1i(this.u.facePrev, 1); gl.uniform1i(this.u.face, 2);
-      gl.uniform1i(this.u.eyes, 3); gl.uniform1i(this.u.mouth, 4);
+      gl.uniform1i(this.u.eyeL, 3); gl.uniform1i(this.u.mouth, 4);
       const boxU = b => [b[0] / W, b[1] / H, b[2] / W, b[3] / H];
       gl.uniform4fv(this.u.faceBox, boxU(FACE_BOX));
-      gl.uniform4fv(this.u.eyesBox, boxU(EYES_BOX));
+      /* riquadro degli occhi dentro il ritaglio del viso */
+      const fw = FACE_BOX[2] - FACE_BOX[0], fh = FACE_BOX[3] - FACE_BOX[1];
+      gl.uniform4fv(this.u.eyeBoxF, [(EYES_BOX[0] - FACE_BOX[0]) / fw, (EYES_BOX[1] - FACE_BOX[1]) / fh, (EYES_BOX[2] - FACE_BOX[0]) / fw, (EYES_BOX[3] - FACE_BOX[1]) / fh]);
       gl.uniform4fv(this.u.mouthBox, boxU(MOUTH_BOX));
       gl.clearColor(0, 0, 0, 0);
 
       this.fit();
-      this.ensureTex(HANA + 'eyes-closed.webp');
+      const eyeSrc = eyeAtlasOf(this.face);
+      if (eyeSrc) this.ensureTex(eyeSrc);
       this.ensureTex(HANA + 'mouth-talk.webp');
       return true;
     },
@@ -690,6 +668,8 @@ window.AQ = window.AQ || {};
         this.faceMix = instant ? 1 : 0;
       }
       this.ensureTex(HANA + 'face-' + e + '.webp');
+      const eyeSrc = eyeAtlasOf(e);
+      if (eyeSrc) this.ensureTex(eyeSrc);
       if (this.facePrev !== e) this.ensureTex(HANA + 'face-' + this.facePrev + '.webp');
     },
     setWind(sceneId) { this.windT = SCENE_WIND[sceneId] || 0.95; },
@@ -862,19 +842,19 @@ window.AQ = window.AQ || {};
         this.talk += (this.talkKick - this.talk) * Math.min(1, dt * 16);
 
         const facePrevT = this.ensureTex(HANA + 'face-' + this.facePrev + '.webp') || faceT;
-        const eyesT = this.ensureTex(HANA + 'eyes-closed.webp') || this.blank;
+        const eyeSrc = eyeAtlasOf(this.face);
+        const eyeT = eyeSrc ? this.ensureTex(eyeSrc) : null;
         const mouthT = this.ensureTex(HANA + 'mouth-talk.webp') || this.blank;
 
         gl.clear(gl.COLOR_BUFFER_BIT);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, bodyT);
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, facePrevT);
         gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, faceT);
-        gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, eyesT);
+        gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, eyeT || this.blank);
         gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, mouthT);
 
         const u = this.u;
         gl.uniform1f(u.time, this.elapsed % 6283.185);
-        gl.uniform1f(u.shimmer, 0.75 + 0.25 * Math.sin(this.elapsed * 2.8));
         gl.uniform2f(u.head, hx, hy);
         gl.uniform1f(u.ahoge, ah);
         gl.uniform1f(u.hair, hr);
@@ -896,8 +876,8 @@ window.AQ = window.AQ || {};
         gl.uniform1f(u.blush, this.blush);
         gl.uniform2f(u.gaze, gx * m.gaze, gy * m.gaze);
         gl.uniform2f(u.eyeMask, m.eyeL, m.eyeR);
-        gl.uniform1f(u.eyeRy, m.ry);
-        gl.uniform1f(u.useEyeTex, m.eyeTex);
+        /* finché l'atlante non è caricato gli occhi restano quelli del disegno (niente sguardo né battito) */
+        gl.uniform1f(u.eyeOn, eyeT ? 1 : 0);
         gl.uniform1f(u.useMouthTex, m.mouthTex);
         gl.uniform1f(u.mouthScale, m.mScale);
 

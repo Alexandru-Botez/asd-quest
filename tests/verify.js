@@ -691,6 +691,32 @@ Object.entries(expectedAmb).forEach(([scId, cls]) => {
     'WebGL: ripristino del contesto, texture premoltiplicate, niente multisample inutile');
 }
 
+/* ---------- 17. Occhi a livelli (Tier 3): atlanti per espressione, sguardo e battito ---------- */
+{
+  const m = A.Hana.mesh, EA = m.eyeAtlas;
+  assert(EA.tw === 224 && EA.th === 80 && EA.tiles === 4 && EA.h === 80 * 4 + EA.pad * 3, 'Occhi: atlante di 4 strisce grandi come EYES_BOX');
+  const exprs = ['normal', 'calm', 'happy', 'proud', 'love', 'shy', 'heated', 'sleepy', 'pout', 'worried', 'teary', 'surprised', 'focus', 'wink'];
+  const closedArt = ['calm', 'happy'];
+  assert(closedArt.every(e => m.eyeAtlasOf(e) === null), 'Occhi: niente atlante dove il disegno ha già gli occhi chiusi');
+  const bad = [];
+  exprs.filter(e => !closedArt.includes(e)).forEach(e => {
+    const src = m.eyeAtlasOf(e);
+    const file = src && path.join(ROOT, src);
+    if (!file || !fs.existsSync(file)) { bad.push(e + ': manca'); return; }
+    const b = fs.readFileSync(file);
+    /* WebP senza perdita (VP8L): la striscia dei dati ha tre canali indipendenti, la compressione li rovinerebbe */
+    const bits = b.readUInt32LE(21), w = (bits & 0x3fff) + 1, h = ((bits >>> 14) & 0x3fff) + 1;
+    if (b.toString('ascii', 12, 16) !== 'VP8L' || b[20] !== 0x2f) bad.push(e + ': non è WebP senza perdita');
+    else if (w !== EA.tw || h !== EA.h) bad.push(`${e}: ${w}x${h}`);
+  });
+  assert(bad.length === 0, 'Occhi: atlante senza perdita e della misura giusta per ogni espressione con occhi aperti' + (bad.length ? ' (' + bad.join(', ') + ')' : ''));
+  const hanaSrc = fs.readFileSync(path.join(ROOT, 'js/hana.js'), 'utf8');
+  assert(hanaSrc.includes('applyEyes') && !hanaSrc.includes('lidSkin') && !hanaSrc.includes('applyEye('),
+    'Occhi: niente più palpebra finta a colore fisso né sguardo ricampionato a euristica');
+  /* finché l'atlante non è arrivato gli occhi restano quelli del disegno */
+  assert(/uniform1f\(u\.eyeOn, eyeT \? 1 : 0\)/.test(hanaSrc), 'Occhi: sguardo e battito solo con l\'atlante caricato');
+}
+
 console.log(`ASD Quest verify: ${pass} passed, ${fail} failed`);
 if (failures.length) {
   console.error('FAILURES:\n - ' + failures.join('\n - '));

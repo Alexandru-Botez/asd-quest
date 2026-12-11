@@ -9,6 +9,7 @@ Lo script produce:
     assets/hana/body-<vestito>.webp   figura intera per ogni vestito
     assets/hana/face-<espressione>.webp  ritaglio del viso, bordi sfumati
     assets/hana/eyes-closed.webp, assets/hana/mouth-talk.webp  per palpebre e bocca
+    assets/hana/eyes-<espressione>.webp  occhi a livelli (vedi tools/build_eye_layers.py)
     assets/scene/<scenario>.webp
 e stampa le espressioni su cui si possono usare palpebre e bocca animate.
 """
@@ -17,6 +18,8 @@ import sys
 
 import numpy as np
 from PIL import Image
+
+import build_eye_layers
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = 'Hana-tre-quarti.png'
@@ -89,6 +92,9 @@ def main(src):
     for key, name in SCENES.items():
         img = Image.open(os.path.join(src, name)).convert('RGB')
         img.resize((1600, 900), Image.LANCZOS).save(os.path.join(scene, f'{key}.webp'), 'WEBP', quality=84, method=6)
+
+    # occhi a livelli ricavati dai visi appena scritti (sguardo che segue il cursore e battito per ogni espressione)
+    build_eye_layers.main([])
 
     total = sum(os.path.getsize(os.path.join(d, f)) for d in (hana, scene) for f in os.listdir(d))
     print('palpebre animate:', blink)

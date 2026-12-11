@@ -29,10 +29,11 @@ Questo file raccoglie tutto ciò che un agente AI deve sapere prima di leggere, 
 │   ├── letters.js          # 6. «La Posta di Hana»: 16 lettere/cartoline/post-it + 6 sorprese + risposte
 │   └── ui.js               # 7. Rendering viste, timer focus/esame, Rifugio, modali, delega ACT/FORMS
 ├── assets/
-│   ├── hana/               # body-<vestito>.webp + face-<espressione>.webp (ritagli sfumati), eyes-closed, mouth-talk
+│   ├── hana/               # body-<vestito>.webp + face-<espressione>.webp (ritagli sfumati), eyes-<espressione>.webp (occhi a livelli), eyes-closed, mouth-talk
 │   └── scene/              # <scenario>.webp
 ├── tools/
-│   └── build_assets.py     # Rigenera assets/ dalle PNG generate (serve Pillow, solo per chi prepara le immagini)
+│   ├── build_assets.py     # Rigenera assets/ dalle PNG generate (serve Pillow, solo per chi prepara le immagini)
+│   └── build_eye_layers.py # Ricava gli occhi a livelli (eyes-<espressione>.webp) dai face-*.webp; lo lancia build_assets.py
 ├── tests/
 │   └── verify.js           # Suite automatica zero-dipendenze (Node.js >= 18)
 ├── docs/

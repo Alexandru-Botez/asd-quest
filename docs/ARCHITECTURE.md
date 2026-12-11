@@ -181,6 +181,13 @@ shader sopra la testa in movimento. Regole:
   (≈72 fps a 144 Hz, 60 a 120 Hz, tutti a 60 Hz). Ciclo fermo con scheda nascosta, scena ridotta o Animazioni «Ferme».
 - **Contesto WebGL perso** (telefono in background, GPU azzerata): torna subito l'immagine statica; al ripristino si ricostruiscono
   programma, griglia e texture. Se il WebGL non parte resta sempre l'Hana a immagini.
+- **Occhi a livelli:** per ogni espressione con almeno un occhio aperto c'è `assets/hana/eyes-<espressione>.webp`
+  (WebP senza perdita, 4 strisce grandi come `EYES_BOX`: bianco dell'occhio con l'iride tolta, iride da sola, occhio chiuso,
+  dati). Lo shader (`applyEyes`) fa scorrere l'iride solo dentro l'apertura, quindi ciglia, ciocche e montatura degli occhiali
+  restano davanti; nel battito la palpebra scende colonna per colonna seguendo la forma dell'occhio, con la pelle e il rossore
+  della stessa espressione. Gli atlanti si ricavano dai `face-*.webp` con `python tools/build_eye_layers.py` (lo lancia anche
+  `build_assets.py`): **dopo aver cambiato un viso vanno rigenerati**. Finché un atlante non è caricato gli occhi restano quelli
+  del disegno. `calm` e `happy` hanno già gli occhi chiusi e non ne hanno; in `wink` si muove solo l'occhio destro.
 
 ### 4.4 Scene della storia e appuntamenti (`js/story.js`)
 ```js
