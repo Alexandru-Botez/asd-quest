@@ -452,6 +452,25 @@ sandbox.localStorage.setItem(A.KEY, '{corrotto');
 const recovered = A.load();
 assert(A.saveStatus.recovered === true && recovered.name === 'Elena', 'A.load recupera automaticamente da asdquest.v1.bak se il salvataggio primario è corrotto');
 
+/* ---------- 13. Test Animazioni Tier 1 (rig Hana, headpat, atmosfere per tutti gli 8 scenari) ---------- */
+assert(indexHtml.includes('id="amb"'), 'Contenitore atmosfera dinamica #amb presente in index.html');
+A.Hana.draw();
+assert(getEl('hana').innerHTML.includes('h-px') && getEl('hana').innerHTML.includes('h-react') && getEl('hana').innerHTML.includes('h-face-prev') && getEl('hana').innerHTML.includes('h-emotes'), 'Rig multistrato di Hana montato correttamente');
+assert(typeof A.Hana.react === 'function' && typeof A.Hana.emote === 'function' && typeof A.Hana.pat === 'function' && typeof A.Hana.mouthStep === 'function', 'API Tier 1 su A.Hana presenti');
+A.Rel.pokeT = [];
+['m', 'f', 'n'].forEach(g => {
+  A.S.gender = g; A.Rel.pokeT = [];
+  const hp = A.Rel.poke('head');
+  assert(Array.isArray(hp) && hp.length >= 1, `Headpat restituisce battuta valida (${g})`);
+  hp.forEach(line => { checkExpr(line, `headpat:${g}`); checkText(A.T(line), `headpat:${g}`, g); });
+});
+const expectedAmb = { aula: 'beam', biblio: 'beam', sakura: 'petal', inverno: 'flake', fuochi: 'fw', bar: 'steam', tempio: 'ember', camera: 'lamp' };
+Object.entries(expectedAmb).forEach(([scId, cls]) => {
+  A.drawScene(getEl('scene'), scId);
+  assert(getEl('amb').dataset.scene === scId && getEl('amb').innerHTML.includes(cls), `Atmosfera dinamica "${cls}" attiva per scenario ${scId}`);
+  assert(['morning', 'day', 'sunset', 'night'].includes(getEl('scene').dataset.tod), `Fascia oraria data-tod impostata su scenario ${scId}`);
+});
+
 console.log(`ASD Quest verify: ${pass} passed, ${fail} failed`);
 if (failures.length) {
   console.error('FAILURES:\n - ' + failures.join('\n - '));

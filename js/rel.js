@@ -226,12 +226,33 @@
       r.ev[pick.id] = c.today; A.save(); vars();
       return resolve(pick.lines, c);
     },
-    poke() {
+    poke(zone) {
       const now = Date.now();
       this.pokeT = this.pokeT.filter(t => now - t < 4000); this.pokeT.push(now);
       const c = ctx(), n = this.pokeT.length;
       vars();
       if (R().pout === c.today && c.intense) { R().pout = null; A.save(); return ['pout|Non pensare di cavartela così...', "shy|...ok, forse un po' sì. Vieni qui."]; }
+      if (zone === 'head' && n <= 2) {
+        if (c.spicy) return [A.pick(c.couple || c.stage >= 3 ? [
+          'heated|Mmh... accarezzarmi i capelli così mentre mi guardi con quello sguardo è sleale, {nick}.',
+          'shy|Così mi sciogli del tutto... e poi non mi prendo la responsabilità di quello che succede dopo.'
+        ] : [
+          'shy|Ehi... mi spettini così. ...Però non ho detto di smettere, {nick}.',
+          'heated|Mi piace quando sei così dolce... mi fai venire voglia di avvicinarmi ancora un po’.'
+        ])];
+        if (c.couple) return [A.pick([
+          'love|Mmh... non smettere. È il mio premio preferito dopo lo studio.',
+          'shy|Così mi fai fare le fusa, {nick}...'
+        ])];
+        if (c.stage >= 2) return [A.pick([
+          'shy|Ehi! Mi spettini... però ammetto che è piacevole.',
+          'happy|Hehe... grazie, {nick}. Mi ricarichi subito!'
+        ])];
+        return [A.pick([
+          'shy|O-oh! Una carezza a sorpresa? ...Grazie, {nick}.',
+          'happy|Hehe, sembro un gatto così! Dai, torniamo a fare squadra.'
+        ])];
+      }
       if (n === 3) {
         if (c.spicy) return [c.couple || c.stage >= 3 ? 'heated|Continua pure a toccarmi così... ma ti avviso che tra cinque secondi chiudo la porta a chiave.' : 'heated|Mani lunghe oggi, {nick}? ...Non ho detto di toglierle.'];
         if (c.couple) return ['shy|Ehi... se continui a toccarmi così, mi fai venire voglia di chiudere i libri subito.'];

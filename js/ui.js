@@ -55,6 +55,7 @@
         if (e.why && !gain.why.includes(e.why)) gain.why.push(e.why);
       } else if (e.type === 'level') {
         sfx('level'); burst();
+        if (A.Hana && A.Hana.emote) { A.Hana.emote('✦', 'gold'); A.Hana.react('joy'); }
         A.Dlg.vars.level = e.level; A.Dlg.vars.title = e.title;
         lines.push(A.pick(A.LINES.levelup));
       } else if (e.type === 'ach') {
@@ -1434,6 +1435,10 @@
     document.querySelectorAll('#tabs a').forEach(a => a.setAttribute('aria-current', a.dataset.tab === nextTab ? 'page' : 'false'));
     $('.gear').setAttribute('aria-current', (h === 'opzioni' || setModalOpen) ? 'page' : 'false');
     $('#view').innerHTML = VIEWS[h]();
+    if (tabChanged && !reduceMotion()) {
+      const v = $('#view');
+      v.classList.remove('view-in'); void v.offsetWidth; v.classList.add('view-in');
+    }
     if (keep && $('#topicSel')) $('#topicSel').value = keep;
     topicLabel();
     if (nextTab === 'hana' && hanaSub === 'stile') drawThumbs();
@@ -2039,11 +2044,43 @@
     window.addEventListener('pagehide', () => { flushSettingsInputs(); A.save(true); });
     $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') close(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal').hidden) close(); });
-    $('#hana').addEventListener('click', () => {
+    $('#hana').addEventListener('click', e => {
       if (A.Rel.active) return;
-      if (!S().session) { const l = A.Rel.poke(); if (l) say(l); }
-      else if (S().session.mode !== 'exam') say('focus|Shh, siamo in sessione! Ne parliamo in pausa.');
+      const hEl = $('#hana');
+      const rect = hEl && typeof hEl.getBoundingClientRect === 'function' ? hEl.getBoundingClientRect() : null;
+      const isHead = !!(rect && rect.height > 100 && e && typeof e.clientY === 'number' && ((e.clientY - rect.top) / rect.height) < 0.28);
+      if (!S().session) {
+        if (isHead) A.Hana.pat(e.clientX, e.clientY);
+        else if (e && typeof e.clientX === 'number') A.Hana.spawnTouchFx(e.clientX, e.clientY, ['✦']);
+        const l = A.Rel.poke(isHead ? 'head' : 'body');
+        if (l) say(l);
+      } else if (S().session.mode !== 'exam') {
+        if (isHead) A.Hana.pat(e.clientX, e.clientY);
+        say('focus|Shh, siamo in sessione! Ne parliamo in pausa.');
+      }
     });
+    /* parallasse 2.5D morbida su desktop (si ferma da sola a riposo, zero CPU) */
+    const stEl = $('#stage');
+    if (stEl && typeof requestAnimationFrame === 'function' && typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0;
+      const tickPx = () => {
+        cx += (tx - cx) * 0.1; cy += (ty - cy) * 0.1;
+        stEl.style.setProperty('--px', cx.toFixed(4));
+        stEl.style.setProperty('--py', cy.toFixed(4));
+        if (Math.abs(tx - cx) > 0.002 || Math.abs(ty - cy) > 0.002) raf = requestAnimationFrame(tickPx);
+        else { cx = tx; cy = ty; stEl.style.setProperty('--px', cx.toFixed(4)); stEl.style.setProperty('--py', cy.toFixed(4)); raf = 0; }
+      };
+      const kick = () => { if (!raf && !reduceMotion()) raf = requestAnimationFrame(tickPx); };
+      stEl.addEventListener('pointermove', e => {
+        if (reduceMotion() || typeof stEl.getBoundingClientRect !== 'function') return;
+        const r = stEl.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2));
+        ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2));
+        kick();
+      }, { passive: true });
+      stEl.addEventListener('pointerleave', () => { tx = 0; ty = 0; kick(); }, { passive: true });
+    }
     /* un'altra scheda ha salvato: ricarica lo stato invece di sovrascriverlo */
     window.addEventListener('storage', e => {
       if (e.key !== A.KEY) return;
