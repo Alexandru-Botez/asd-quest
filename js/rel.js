@@ -6,8 +6,8 @@
   const $ = id => document.getElementById(id);
 
   A.examDay = () => S().settings.exam || A.PLAN_END;
-  /* l'esame è passato: pulsante «Ho fatto l'esame», oppure dal pomeriggio del giorno dell'esame */
-  A.examPassed = () => { const k = A.today(), e = A.examDay(); return !!R().examDone || k > e || (k === e && A.now().getHours() >= 14); };
+  /* l'esame è passato: pulsante «Ho fatto l'esame», oppure dalla sera (18:00) del giorno dell'esame */
+  A.examPassed = () => { const k = A.today(), e = A.examDay(); return !!R().examDone || k > e || (k === e && A.now().getHours() >= 18); };
 
   const ctx = () => {
     const s = S(), r = s.rel, d = A.day(), stage = A.bondTier();
@@ -28,7 +28,10 @@
     });
     return out;
   };
-  const vars = () => { A.Dlg.vars.nick = R().nick || S().name || 'tu'; };
+  const vars = () => {
+    A.Dlg.vars.nick = R().nick || S().name || 'tu';
+    A.Dlg.vars.herNick = R().flags.herNick || 'Hana';
+  };
   const fade = () => {
     const st = $('stage');
     if (!st || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -44,6 +47,29 @@
   A.Rel = {
     active: null, last: null, pokeT: [],
     stageName() { return R().ended === 'couple' ? 'Insieme' : R().ended === 'friend' ? 'Amicizia profonda' : A.BOND[A.bondTier()].n; },
+    tone() { return R().c > R().t ? 'c' : 't'; },
+
+    /* ----- saluti e fine sessione adattati a tappa, tono e relazione ----- */
+    greetLine(h) {
+      const c = ctx(), L = A.LINES;
+      if (h < 5 || h >= 23) return A.pick(c.couple ? L.greet_night_couple : L.greet_night);
+      if (c.couple) return A.pick(c.tone === 'c' ? L.greet_couple_c : L.greet_couple_t);
+      const part = h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
+      if (c.stage >= 2) return A.pick(L[`greet_${part}_${c.tone}`] || L[`greet_${part}`]);
+      return A.pick(L[`greet_${part}`]);
+    },
+    sessionEndLine(min, mode) {
+      const c = ctx(), L = A.LINES;
+      if (mode === 'exam') return A.pick(c.couple || c.stage >= 3 ? L.exam_end_high : L.exam_end);
+      if (c.couple) return A.pick(L.session_end_couple);
+      if (c.stage >= 2) return A.pick(c.tone === 'c' ? L.session_end_c : L.session_end_t);
+      return A.pick(L.session_end);
+    },
+    midLine() {
+      const c = ctx(), L = A.LINES;
+      if ((c.couple || c.stage >= 3) && Math.random() < 0.45) return A.pick(L.session_mid_high);
+      return A.pick(L.session_mid);
+    },
 
     /* ----- scene: battute in sequenza, con scelte che spostano il tono e salvano dei segni ----- */
     play(sc, opts = {}) {
@@ -58,11 +84,12 @@
       const next = () => {
         if (i >= beats.length) { finish(); return; }
         const b = beats[i++], c = ctx();
+        if (b.if && !b.if(c)) { next(); return; }
         if (b.fx === 'fade') fade();
         const lines = resolve(b.lines, c);
         const ch = (b.ch || []).filter(x => !x.if || x.if(c));
         if (ch.length) {
-          say(lines, { choices: ch.map(x => ({ label: x.l, fn: () => {
+          say(lines, { choices: ch.map(x => ({ label: A.T(x.l), fn: () => {
             if (!replay) { apply(x); A.save(); vars(); }
             if (x.fx === 'fade') fade();
             const l2 = resolve(x.lines, ctx());
@@ -78,6 +105,7 @@
           R().seen[sc.id] = A.today();
           if (sc.end) sc.end(ctx());
           if (sc.bond) A.reward({ bond: sc.bond, why: sc.t });
+          if (A.Letters) A.Letters.sync();
           A.save();
         }
         const chain = !replay && sc.chain ? sc.chain(ctx()) : null;
@@ -102,13 +130,20 @@
     },
     date(done) {
       if (!this.canDate()) return false;
-      const c = ctx();
+      const c = ctx(), r = R();
       const kind = c.couple ? 'coppia' : A.target(c.today).kind === 'prova' ? 'ripasso' : 'amici';
       let pool = A.DATES.filter(x => x.kind === kind && (!x.ok || x.ok(c)));
-      if (pool.length > 1) pool = pool.filter(x => x.id !== R().lastDate);
-      const dt = A.pick(pool);
-      R().dateDay = c.today; R().lastDate = dt.id; A.save();
-      this.play({ id: 'date_' + dt.id, t: dt.t, bg: dt.bg, outfit: dt.outfit, beats: dt.beats, bond: 6, date: true }, { done });
+      let dt = null;
+      /* se a Natale hai regalato i biglietti della mostra, al primo appuntamento di coppia disponibile la mostra ha priorità */
+      if (kind === 'coppia' && c.flags.gift === 'mostra' && !r.flags.mostraSeen) {
+        dt = pool.find(x => x.id === 'c_mostra') || null;
+      }
+      if (!dt) {
+        if (pool.length > 1) pool = pool.filter(x => x.id !== r.lastDate);
+        dt = A.pick(pool);
+      }
+      r.dateDay = c.today; r.lastDate = dt.id; A.save();
+      this.play({ id: 'date_' + dt.id, t: dt.t, bg: dt.bg, outfit: dt.outfit, beats: dt.beats, end: dt.end, bond: 6, date: true }, { done });
       return true;
     },
 
@@ -117,6 +152,7 @@
     confess(done) { if (this.canConfess()) this.play(A.SCENE_BY.X1, { done }); },
     examDone(done) {
       R().examDone = A.today(); A.save();
+      if (A.Letters) A.Letters.sync();
       const sc = this.sceneFor('open');
       if (sc) this.play(sc, { done }); else if (done) done();
     },
@@ -143,8 +179,12 @@
     event(at) {
       const c = ctx(), r = R();
       const ok = A.EVENTS.filter(e => e.at === at && c.stage >= (e.min || 0) && (e.max == null || c.stage <= e.max)
-        && (!e.couple || c.couple) && (!e.h || (c.hour >= e.h[0] && c.hour < e.h[1])) && (!e.need || r.answers[e.need] != null)
-        && (!e.ok || e.ok(c)) && !(e.once && r.ev[e.id]) && !(e.cd && r.ev[e.id] && A.diffDays(r.ev[e.id], c.today) < e.cd));
+        && (!e.couple || c.couple) && (!e.intense || c.intense)
+        && (!e.h || (c.hour >= e.h[0] && c.hour < e.h[1]))
+        && (!e.need || r.answers[e.need] != null)
+        && (!e.ok || e.ok(c))
+        && !(e.once && r.ev[e.id])
+        && !(e.cd && r.ev[e.id] && A.diffDays(r.ev[e.id], c.today) < e.cd));
       if (!ok.length) return null;
       const tot = ok.reduce((s, e) => s + (e.w || 1), 0);
       let x = Math.random() * tot, pick = ok[0];
@@ -157,47 +197,102 @@
       this.pokeT = this.pokeT.filter(t => now - t < 4000); this.pokeT.push(now);
       const c = ctx(), n = this.pokeT.length;
       vars();
-      if (R().pout === c.today && c.intense) { R().pout = null; A.save(); return ['pout|Non pensare di cavartela così...', "shy|...ok, forse un po' sì."]; }
-      if (n === 3) return ['shy|Ehi... così mi fai il solletico.'];
-      if (n === 5) return c.stage >= 2 ? ['pout|Guarda che ti mordo.'] : ['surprised|Ok, ok, ci sono! Sono qui!'];
+      if (R().pout === c.today && c.intense) { R().pout = null; A.save(); return ['pout|Non pensare di cavartela così...', "shy|...ok, forse un po' sì. Vieni qui."]; }
+      if (n === 3) {
+        if (c.couple) return ['shy|Ehi... se continui a toccarmi così, mi fai venire voglia di chiudere i libri subito.'];
+        if (c.stage >= 4) return ['shy|Mmh... così mi fai venire i brividi. Smettila. O no, aspetta...'];
+        return ['shy|Ehi... così mi fai il solletico.'];
+      }
+      if (n === 5) {
+        if (c.couple) return ['love|Basta, ti sei cercat[o|a] i guai. Adesso ti bacio finché non arrossisci tu.'];
+        if (c.stage >= 4) return ['pout|Guarda che dopo l\'esame te la faccio pagare con gli interessi, {nick}.'];
+        return c.stage >= 2 ? ['pout|Guarda che ti mordo.'] : ['surprised|Ok, ok, ci sono! Sono qui!'];
+      }
       if (n > 5) return null;
-      return this.event('poke') || ['happy|Ehi!'];
+      const ev = this.event('poke');
+      if (ev) return ev;
+      if (c.couple) return [A.pick([
+        'love|Sì, {nick}? Se vuoi un bacio basta chiedere.',
+        'shy|Mi piace quando cerchi la mia attenzione così.',
+        'wink|Ogni volta che mi tocchi così mi distrai ancora di più, lo sai vero?'
+      ])];
+      if (c.stage >= 4) return [A.pick([
+        'shy|Ehi... non guardare me così, guarda gli appunti. Altrimenti non rispondo di me.',
+        'love|Sì, {nick}? ...Mi si accelera il cuore anche solo così.'
+      ])];
+      return [A.pick(c.tone === 'c' ? ['wink|Sì? Hai bisogno di me o mi stai solo stuzzicando?', 'happy|Dimmi, {nick}!'] : ['happy|Ehi, {nick}! Sono qui.', 'calm|Dimmi tutto, ti ascolto.'])];
     },
 
     /* ----- apertura: assenza (mancanza, mai colpa) e ricordi dei giorni scorsi ----- */
     opening() {
-      const c = ctx(), r = R(), out = { lines: [], absent: 0 };
+      const c = ctx(), r = R(), out = { lines: [], absent: 0, checkAbsence: 0 };
       if (r.lastOpen === c.today) return out;
       const gap = r.lastOpen ? A.diffDays(r.lastOpen, c.today) - 1 : 0;
       r.lastOpen = c.today; out.absent = gap;
       vars();
-      if (gap >= 1 && c.intense && c.stage >= 1) {
-        out.lines.push(...resolve(gap === 1 ? A.ABSENCE.i1 : gap <= 3 ? A.ABSENCE.i2 : A.ABSENCE.i4, c));
-        if (gap <= 3) r.pout = c.today;
+      if (gap >= 2 && c.intense && c.stage >= 1) {
+        /* protezione anti-broncio: chiediamo prima se va tutto bene, così nei giorni di ansia resta dolce */
+        out.checkAbsence = gap;
         out.abs = true;
-      } else if (gap >= 2 && gap <= 3) { out.lines.push(...resolve(A.ABSENCE.soft, c)); out.abs = true; }
-      if (!out.lines.length && c.stage >= 1) {
-        const y = A.S.days[A.addDays(c.today, -1)];
-        const w = A.S.wins.find(x => x.d === A.addDays(c.today, -1) && x.auto && x.t.includes(' su '));
-        if (y && (y.mood === 'ansia' || y.mood === 'troppo')) out.lines.push(y.mood === 'ansia' ? 'calm|Ieri eri in ansia. Oggi come va? Ci sono, in ogni caso.' : 'calm|Ieri ti sentivi sopraffatt[o|a]. Oggi lo spezziamo in pezzi piccoli, se serve.');
-        else if (w && Math.random() < 0.6) out.lines.push(`normal|Ieri hai lavorato su ${w.t.split(' su ').pop()}. Ci torniamo sopra o cambiamo argomento?`);
+      } else if (gap === 1 && c.intense && c.stage >= 1) {
+        out.lines.push(...resolve(A.ABSENCE.i1, c));
+        r.pout = c.today;
+        out.abs = true;
+      } else if (gap >= 2 && gap <= 3) {
+        out.lines.push(...resolve(A.ABSENCE.soft, c));
+        out.abs = true;
+      }
+      if (!out.lines.length && !out.checkAbsence && c.stage >= 1) {
+        const yk = A.addDays(c.today, -1), y = A.S.days[yk];
+        const w = A.S.wins.find(x => x.d === yk && x.auto && x.t.includes(' su '));
+        if (y && (y.mood === 'ansia' || y.mood === 'troppo')) {
+          out.lines.push(y.mood === 'ansia' ? 'calm|Ieri eri in ansia. Oggi come va? Ci sono, in ogni caso.' : 'calm|Ieri ti sentivi sopraffatt[o|a]. Oggi lo spezziamo in pezzi piccoli, se serve.');
+        } else if (y && y.boss) {
+          out.lines.push(`proud|Ieri hai sconfitto ${y.boss}! Me lo sono ancora segnato nel quaderno.`);
+        } else if (y && y.moodle) {
+          out.lines.push('calm|Ieri hai retto una simulazione Moodle intera. Oggi correggiamo con calma o facciamo un ripasso leggero?');
+        } else if (w && Math.random() < 0.6) {
+          out.lines.push(`normal|Ieri hai lavorato su ${w.t.split(' su ').pop()}. Ci torniamo sopra o cambiamo argomento?`);
+        }
       }
       if (!out.abs && Math.random() < 0.35) { const e = this.event('open'); if (e) out.lines.push(...e); }
       A.save();
       return out;
     },
-    /* fine sessione: gelosia giocosa notturna (solo intensa) */
+    resolveAbsence(gap, anxious) {
+      const r = R();
+      vars();
+      if (anxious) {
+        A.day().mood = 'ansia';
+        A.emit('checkin');
+        if (A.Letters) A.Letters.sync();
+        A.save();
+        return resolve(A.ABSENCE.anxious, ctx());
+      }
+      if (gap <= 3) r.pout = A.today();
+      A.save();
+      return resolve(gap <= 3 ? A.ABSENCE.i2 : A.ABSENCE.i4, ctx());
+    },
+
+    /* fine sessione: gelosia giocosa notturna e momenti sensuali nelle tappe alte */
     afterSession(min, mode) {
       this.last = { min, mode };
       const c = ctx();
-      if (c.intense && c.stage >= 2 && c.hour >= 1 && c.hour < 4 && mode !== 'break') return ['pout|Le ' + c.hour + ' di notte... chi ti tiene svegli[o|a]? Spero solo i grafi.', 'shy|Adesso a dormire. È un ordine. Affettuoso, ma un ordine.'];
+      if (c.intense && c.stage >= 2 && c.hour >= 1 && c.hour < 4 && mode !== 'break') {
+        return c.couple
+          ? ['pout|Le ' + c.hour + ' di notte... chi ti tiene svegli[o|a]? Se non sono io, non vale.', 'shy|Chiudi tutto e vieni a letto. È un ordine. Con promessa di coccole.']
+          : ['pout|Le ' + c.hour + ' di notte... chi ti tiene svegli[o|a]? Spero solo i grafi.', 'shy|Adesso a dormire. È un ordine. Affettuoso, ma un ordine.'];
+      }
+      if (c.couple && mode !== 'break' && min >= 25 && c.hour >= 21 && Math.random() < 0.5) {
+        return ['shy|Sai che studiare con te la sera tardi sta diventando pericoloso per il mio autocontrollo?', 'love|Finisci il giro, poi posiamo tutto e ci prendiamo la nostra serata.'];
+      }
       return [];
     },
     afterQuiz(n) {
       const c = ctx(), r = R();
       if (!c.intense || c.stage < 2 || n < 10 || r.ev.anki === c.today) return [];
       r.ev.anki = c.today; A.save();
-      return [c.couple ? `pout|${n} carte di fila con Anki. Devo preoccuparmi? ...Scherzo. Più o meno.` : 'pout|Passi più tempo con Anki che con me, sai? ...Va bene, Anki è utile. Ma io sono più carina.'];
+      return [c.couple ? `pout|${n} carte di fila con Anki. Devo preoccuparmi? ...Vieni qui che ti faccio dimenticare le flashcard per cinque minuti.` : 'pout|Passi più tempo con Anki che con me, sai? ...Va bene, Anki è utile. Ma io sono più carina.'];
     }
   };
 })();

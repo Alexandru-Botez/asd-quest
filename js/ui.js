@@ -57,7 +57,10 @@
         lines.push(A.pick(A.LINES.quests_done));
       } else if (e.type === 'bond') {
         toast(`<b>Nuova tappa: ${esc(A.BOND[e.tier].n)}</b><span>Nuova lettera e nuovo vestito nella pagina Hana</span>`, 'pink');
-        lines.push('love|Il nostro legame è cresciuto. Ti ho scritto una lettera: la trovi nella pagina Hana.');
+        lines.push('love|Il nostro legame è cresciuto. Ti ho lasciato una nuova busta nella posta, nella pagina Hana.');
+      } else if (e.type === 'letter') {
+        const lbl = e.letter.fmt === 'note' ? 'Nuovo bigliettino da Hana' : e.letter.fmt === 'card' ? 'Nuova cartolina da Hana' : 'Nuova lettera da Hana';
+        toast(`<b>✉ ${lbl}</b><span>«${esc(A.T(e.letter.t))}»</span>`, 'pink');
       } else if (e.type === 'freeze') {
         lines.push(A.pick(A.LINES.freeze));
       }
@@ -98,6 +101,9 @@
     const goal = s.settings.exam || A.PLAN_END, n = A.diffDays(A.today(), goal);
     $('#cdN').textContent = n >= 0 ? n : '—';
     $('#cdL').textContent = n < 0 ? 'piano concluso' : s.settings.exam ? (n === 1 ? 'giorno all’esame' : 'giorni all’esame') : (n === 1 ? 'giorno a fine piano' : 'giorni a fine piano');
+    const unread = A.Letters ? A.Letters.unreadCount() : 0;
+    const mb = $('#mailBadge');
+    if (mb) { mb.textContent = unread > 9 ? '9+' : String(unread); mb.hidden = unread === 0; }
   };
 
   /* ---------- finestre ---------- */
@@ -170,7 +176,7 @@
     document.title = `${fmt(r)} · ASD Quest`;
     const elapsedMin = Math.floor((s.dur - r) / 60000);
     if (s.mode === 'focus' && !S().settings.quiet && !s.pausedAt && elapsedMin > 0 && elapsedMin % 10 === 0 && s.mid !== elapsedMin && r > 60000) {
-      s.mid = elapsedMin; A.save(); say(A.pick(A.LINES.session_mid));
+      s.mid = elapsedMin; A.save(); say(A.Rel.midLine());
     }
     if (r <= 0) complete();
   };
@@ -184,14 +190,14 @@
     S().session = null; A.save(); stopTimerUI(); sfx('done');
     if (s.mode === 'break') { say(A.LINES.brk_end, { choices: [{ label: 'Altra sessione', fn: () => startSession(S().settings.focus) }, { label: 'Basta per oggi', fn: () => say('calm|Ottimo lavoro oggi. Riposa bene, {name}.') }] }); render(); return; }
     const min = Math.round(s.dur / 60000);
-    const res = A.finishSession(min, { early: s.early, topic: s.topic });
+    const res = A.finishSession(min, { early: s.early, topic: s.topic, mode: s.mode });
     const extra = flush();
     if (s.mode === 'five') {
       say(A.LINES.five_end.concat(extra), { choices: [{ label: 'Continuo per 20 minuti', fn: () => startSession(20) }, { label: 'Mi fermo qui', fn: () => say('calm|Va benissimo. 5 minuti sono 5 minuti in più di zero.') }] });
       render(); return;
     }
     A.Dlg.vars.min = min;
-    const lines = [A.pick(A.LINES.session_end)];
+    const lines = [A.Rel.sessionEndLine(min, s.mode)];
     if (res.hitTarget) lines.push(A.pick(A.LINES.target));
     if (res.overCap) lines.push(A.pick(A.LINES.over));
     const late = A.Rel.afterSession(min, s.mode);
@@ -204,7 +210,7 @@
       <h2>Sessione completata</h2>
       ${tiles([[res.min, 'minuti', 'teal'], ['+' + res.xp, 'XP'], ['+' + res.p, 'petali', 'pink'], ['+' + res.bond, 'affinità', 'gold']])}
       ${res.overCap ? '<p class="note">Oltre il 150% dell’obiettivo l’XP si dimezza: riposare fa parte del piano.</p>' : ''}
-      ${res.surprise ? `<p class="note pink">Sorpresa: ${esc(res.surprise)}</p>` : ''}
+      ${res.surprise ? `<p class="note pink">Sorpresa: ${esc(res.surprise)}${res.surpriseNote ? ` <button class="link" data-act="letter" data-arg="${res.surpriseNote.id}">Leggilo ora</button>` : ''}</p>` : ''}
       ${res.cards.length ? `<p class="hint">Tocca la carta per girarla.</p><div class="flips">${flipCards(res.cards)}</div>` : '<p class="hint">Le sessioni da 20 minuti in su fanno trovare una carta.</p>'}
       <button class="btn big wide" data-act="close">Continua</button>
       <div class="row" style="justify-content:center;gap:24px"><button class="link" data-act="startbreak">Pausa da ${S().settings.brk} min</button><button class="link" data-act="start" data-arg="${S().settings.focus}">Un’altra sessione</button></div>`, 'reward');
@@ -375,6 +381,115 @@
     </section>`;
   };
 
+  let mailFilter = 'all';
+  const fmtLabel = f => f === 'note' ? 'Bigliettino' : f === 'card' ? 'Cartolina' : 'Busta';
+  const letterText = p => esc(p).replace(/~~([\s\S]+?)~~/g, '<s>$1</s>').replace(/\n/g, '<br>');
+  const openLetter = id => {
+    const l = A.LETTER_BY && A.LETTER_BY[id];
+    if (!l || !A.Letters.isUnlocked(id)) return;
+    if (A.Letters.isSealed(l)) {
+      A.Letters.markSealedSeen(id);
+      const unlockDay = A.fmtD(l.sealedUntil(A.Letters.ctx()));
+      modal(`<div class="letter-sheet fmt-letter sealed-sheet">
+        <div class="lhead"><span class="pill">Busta sigillata</span><span class="small">Apri il ${esc(unlockDay)}</span></div>
+        <div class="seal-big" aria-hidden="true"><svg viewBox="0 0 60 60"><use href="#petal"/></svg></div>
+        <h2>${T(l.t)}</h2>
+        <p class="small">Hana ha chiuso questa busta con un sigillo di cera: è pensata per essere letta la mattina dell’esame (${esc(unlockDay)}).</p>
+        <p class="note pink">«Non sbirciare prima della mattina dell’esame, eh! Ti porterà fortuna.»</p>
+        <div class="row" style="justify-content:center"><button class="btn" data-act="close">Aspetto la mattina dell’esame</button><button class="btn ghost sm" data-act="unseal" data-arg="${l.id}">Il mio esame è oggi, aprila</button></div>
+      </div>`, 'letterv');
+      A.Hana.set('wink');
+      hud();
+      return;
+    }
+    const first = A.Letters.markRead(id);
+    const d = A.Letters.renderData(l);
+    const fav = A.Letters.isFav(id);
+    const rep = A.Letters.replyOf(id);
+    const recDate = S().letters.unlocked[id];
+    const banner = l.fmt === 'card' && l.scene && A.SCENE_SVG && A.SCENE_SVG[l.scene]
+      ? `<div class="postcard-art"><svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${A.SCENE_SVG[l.scene]()}</svg><span class="postmark">HANA ♥ ASD</span></div>`
+      : '';
+    const replyHtml = d.replies.length
+      ? rep
+        ? `<div class="reply-saved"><span class="kicker">La tua risposta · ${A.fmtD(rep.d)}</span><p>«${esc(rep.text)}»</p></div>`
+        : `<div class="reply-box"><h4>Rispondi a Hana <small>+4 affinità</small></h4><div class="reply-opts">${d.replies.map(r => `<button class="btn soft wide" data-act="lreply" data-arg="${l.id}:${r.id}">${esc(r.l)}</button>`).join('')}</div></div>`
+      : '';
+    modal(`<article class="letter-sheet fmt-${l.fmt} ${first ? 'fresh-open' : ''}">
+      ${banner}
+      <div class="lhead">
+        <div><span class="pill">${fmtLabel(l.fmt)}</span>${d.meta ? `<span class="small lmeta">${esc(d.meta)}</span>` : ''}</div>
+        <button class="fav-btn ${fav ? 'on' : ''}" data-act="lfav" data-arg="${l.id}" aria-label="${fav ? 'Togli dalle preferite' : 'Salva tra le preferite'}" title="${fav ? 'Togli dalle preferite' : 'Preferita'}">${icon('i-star')}</button>
+      </div>
+      <h2>${esc(d.title)}</h2>
+      <div class="lbody">${d.body.map(p => `<p>${letterText(p)}</p>`).join('')}</div>
+      <footer class="lfoot"><span class="lsign">${esc(d.sign)}</span>${recDate ? `<small>Ricevuta il ${A.fmtD(recDate)}</small>` : ''}</footer>
+    </article>${replyHtml}`, 'letterv');
+    A.Hana.set(id === 't3' || id === 't4' || id === 'p6' ? 'shy' : id === 'e_panic' || id === 'h_exam' ? 'calm' : 'love');
+    hud();
+  };
+
+  const vMailCard = () => {
+    const L = A.Letters, st = S().letters;
+    const all = A.LETTERS;
+    const unlocked = all.filter(l => L.isUnlocked(l.id));
+    const unread = L.unreadCount();
+    const secretsTotal = all.filter(l => l.secret).length;
+    const secretsFound = all.filter(l => l.secret && L.isUnlocked(l.id)).length;
+    const lockedMain = all.filter(l => !l.secret && !L.isUnlocked(l.id));
+
+    const sorted = unlocked.slice().sort((a, b) => {
+      const au = !L.isRead(a.id) && !(L.isSealed(a) && st.sealedSeen[a.id]) ? 1 : 0;
+      const bu = !L.isRead(b.id) && !(L.isSealed(b) && st.sealedSeen[b.id]) ? 1 : 0;
+      if (au !== bu) return bu - au;
+      const af = L.isFav(a.id) ? 1 : 0, bf = L.isFav(b.id) ? 1 : 0;
+      if (af !== bf) return bf - af;
+      return (st.unlocked[b.id] || '').localeCompare(st.unlocked[a.id] || '');
+    });
+    const visible = sorted.filter(l => {
+      if (mailFilter === 'unread') return !L.isRead(l.id);
+      if (mailFilter === 'letter') return l.fmt === 'letter' || l.fmt === 'card';
+      if (mailFilter === 'note') return l.fmt === 'note';
+      if (mailFilter === 'fav') return L.isFav(l.id);
+      return true;
+    });
+
+    const itemHtml = l => {
+      const read = L.isRead(l.id), sealed = L.isSealed(l), fav = L.isFav(l.id), rep = L.replyOf(l.id);
+      const cls = `mail-item fmt-${l.fmt} ${sealed ? 'sealed' : !read ? 'unread' : 'read'}`;
+      const badge = sealed
+        ? `<span class="mtag gold">Sigillata</span>`
+        : !read
+        ? `<span class="mtag pink">Nuova</span>`
+        : rep
+        ? `<span class="mtag teal">Risposto ♥</span>`
+        : `<span class="mtag">${fmtLabel(l.fmt)}</span>`;
+      return `<button class="${cls}" data-act="letter" data-arg="${l.id}">
+        <span class="micon">${sealed ? icon('i-lock') : l.fmt === 'note' ? '<svg class="ic pink"><use href="#petal"/></svg>' : icon('i-mail')}</span>
+        <span class="mtxt"><b>${T(l.t)}</b><small>${sealed ? `Si apre il ${A.fmtD(l.sealedUntil(L.ctx()))}` : `${fmtLabel(l.fmt)} · ${A.fmtD(st.unlocked[l.id])}`}</small></span>
+        <span class="mright">${fav ? '<span class="mstar" aria-label="Preferita">★</span>' : ''}${badge}</span>
+      </button>`;
+    };
+
+    const lockedHtml = mailFilter === 'all' && (lockedMain.length || secretsFound < secretsTotal) ? `
+      <details class="mail-locked" ${unlocked.length < 3 ? 'open' : ''}>
+        <summary><span>Prossime da sbloccare · indizi (${lockedMain.length + (secretsTotal - secretsFound)})</span>${icon('i-down')}</summary>
+        <div class="mail-grid locked-grid">
+          ${lockedMain.map(l => `<div class="mail-item locked"><span class="micon">${icon('i-lock')}</span><span class="mtxt"><b>${esc(l.lockedTitle || 'Lettera di Hana')}</b><small>${esc(l.hint)}</small></span><span class="mtag">${fmtLabel(l.fmt)}</span></div>`).join('')}
+          ${secretsFound < secretsTotal ? `<div class="mail-item locked secret-hint"><span class="micon"><svg class="ic pink"><use href="#petal"/></svg></span><span class="mtxt"><b>Bigliettini a sorpresa (${secretsFound}/${secretsTotal})</b><small>Possono arrivare come sorpresa a fine sessione oppure facendo regali a Hana nel negozio.</small></span><span class="mtag">Sorpresa</span></div>` : ''}
+        </div>
+      </details>` : '';
+
+    return `<article class="card full mail-card">
+      <div class="ch"><div><h3>Posta di Hana</h3><p class="small">Lettere sigillate, cartoline e bigliettini. Rispondi alle buste per approfondire il legame.</p></div><span class="val">${unlocked.length}/${all.length}${unread ? ` · <em class="pink-txt">${unread} ${unread === 1 ? 'nuova' : 'nuove'}</em>` : ''}</span></div>
+      <div class="chips" role="group" aria-label="Filtra la posta">
+        ${[['all', 'Tutte'], ['unread', `Da leggere${unread ? ` (${unread})` : ''}`], ['letter', 'Buste e cartoline'], ['note', 'Bigliettini'], ['fav', 'Preferite ★']].map(([k, lbl]) => `<button class="chip ${mailFilter === k ? 'on' : ''}" data-act="mfilter" data-arg="${k}">${lbl}</button>`).join('')}
+      </div>
+      ${visible.length ? `<div class="mail-grid">${visible.map(itemHtml).join('')}</div>` : `<p class="small">${mailFilter === 'all' ? 'Non hai ancora ricevuto posta. Completa qualche sessione o sali di tappa con Hana: i primi bigliettini arrivano presto!' : 'Nessuna lettera in questa sezione.'}</p>`}
+      ${lockedHtml}
+    </article>`;
+  };
+
   const vHana = () => {
     const s = S(), r = s.rel, tier = A.bondTier(), next = A.BOND[tier + 1], couple = r.ended === 'couple', k = A.today();
     const nearExam = !r.examDone && !A.examPassed() && A.diffDays(k, A.examDay()) <= 2;
@@ -383,21 +498,20 @@
       <div class="grid">
         <article class="card"><div class="ch"><h3>Relazione</h3><span class="pill">${esc(A.Rel.stageName())}</span></div>
           ${meter(next ? s.bond - A.BOND[tier].at : 1, next ? next.at - A.BOND[tier].at : 1, 'pinkbar thick')}
-          <p class="small">${next ? `${s.bond} punti · «${esc(next.n)}» a ${next.at}${next.from && k < next.from ? `, non prima del ${A.fmtD(next.from)}` : ''}` : `${s.bond} punti`}. Crescono con lo studio, i check-in, le domande di Hana e gli appuntamenti.</p>
+          <p class="small">${next ? `${s.bond} punti · «${esc(next.n)}» a ${next.at}${next.from && k < next.from ? `, non prima del ${A.fmtD(next.from)}` : ''}` : `${s.bond} punti`}. Crescono con lo studio, i check-in, le domande di Hana, gli appuntamenti e le risposte alle lettere.</p>
           <ol class="stages">${A.BOND.map((b, i) => `<li class="${i === tier && !couple ? 'on' : i < tier ? 'got' : ''}"><span>${esc(b.n)}</span><small>${i <= tier ? 'raggiunta' : `${b.at} punti${b.from ? ' · dal ' + A.fmtD(b.from) : ''}`}</small></li>`).join('')}<li class="${couple ? 'on' : ''}"><span>Insieme</span><small>${couple ? 'raggiunta' : r.ended === 'friend' ? 'amicizia profonda' : 'dopo l’esame'}</small></li></ol>
           <button class="btn ${canDate ? '' : 'ghost'}" data-act="date">${r.dateDay === k ? 'Appuntamento di oggi fatto' : couple ? 'Appuntamento con Hana' : 'Esci con Hana'}</button>
           ${canDate || r.dateDay === k ? '' : '<p class="small">Si esce dopo aver raggiunto l’obiettivo di oggi.</p>'}
           ${A.Rel.canConfess() || nearExam ? `<div class="row">${A.Rel.canConfess() ? '<button class="btn soft" data-act="confess">Dirle cosa provi</button>' : ''}${nearExam ? '<button class="btn ghost" data-act="examdone">Ho fatto l’esame</button>' : ''}</div>` : ''}
         </article>
-        <article class="card"><div class="ch"><h3>Lettere</h3><span class="val">${A.LETTERS.filter(l => tier >= l.tier).length}/${A.LETTERS.length}</span></div>
-          <div class="letters">${A.LETTERS.map(l => tier >= l.tier ? `<button class="btn soft" data-act="letter" data-arg="${l.tier}"><span>${esc(l.t)}</span>${icon('i-heart')}</button>` : `<button class="btn ghost" disabled><span>${esc(l.t)}</span><small>${esc(A.BOND[l.tier].n)}</small></button>`).join('')}</div>
-        </article>
-        <article class="card"><div class="ch"><h3>Diario</h3><span class="val">${diary.length}</span></div>
-          ${diary.length ? `<ul class="rows">${diary.map(sc => `<li><span>${esc(sc.t)}<small>${A.fmtD(r.seen[sc.id])}</small></span><button class="btn sm ghost" data-act="replay" data-arg="${sc.id}">Rileggi</button></li>`).join('')}</ul>` : '<p class="small">Le scene che vivrete insieme finiranno qui, da rileggere quando vuoi.</p>'}
-        </article>
         <article class="card"><div class="ch"><h3>Negozio</h3><span class="val">${s.petals} petali</span></div>
           <ul class="rows">${A.GIFTS.map(g => `<li><span>${esc(g.n)}<small>+${g.bond} affinità</small></span><button class="btn sm soft" data-act="gift" data-arg="${g.id}" ${s.petals < g.cost ? 'disabled' : ''}>${g.cost} petali</button></li>`).join('')}
           <li><span>Protezione della serie<small>copre un giorno saltato · max 2</small></span><button class="btn sm soft" data-act="buyfreeze" ${s.petals < 50 || s.streak.freezes >= 2 ? 'disabled' : ''}>50 petali</button></li></ul>
+          <p class="small">Fare un regalo a Hana ogni tanto sblocca anche un bigliettino a sorpresa nella posta.</p>
+        </article>
+        ${vMailCard()}
+        <article class="card full"><div class="ch"><h3>Diario</h3><span class="val">${diary.length}</span></div>
+          ${diary.length ? `<ul class="rows diary-grid">${diary.map(sc => `<li><span>${esc(sc.t)}<small>${A.fmtD(r.seen[sc.id])}</small></span><button class="btn sm ghost" data-act="replay" data-arg="${sc.id}">Rileggi</button></li>`).join('')}</ul>` : '<p class="small">Le scene che vivrete insieme finiranno qui, da rileggere quando vuoi.</p>'}
         </article>
       </div>
       <h3 class="sub">Vestiti</h3>
@@ -478,7 +592,7 @@
     respiro() {
       modal(`<h2>Respiro guidato</h2>
         <div class="row" role="group"><button class="chip on" data-act="bmode" data-arg="sigh">Sospiro ciclico</button><button class="chip" data-act="bmode" data-arg="box">Respiro quadrato</button></div>
-        <div class="breath"><div class="orb" id="orb"></div><p id="bTxt">Pronto quando vuoi.</p></div>
+        <div class="breath"><div class="orb" id="orb"></div><p id="bTxt">${T('Pront[o|a] quando vuoi.')}</p></div>
         <div class="row"><button class="btn" data-act="bstart" data-arg="1">1 minuto</button><button class="btn soft" data-act="bstart" data-arg="3">3 minuti</button><button class="btn soft" data-act="bstart" data-arg="5">5 minuti</button></div>
         <p class="small">Sospiro ciclico: inspira dal naso, aggiungi un secondo piccolo respiro, poi espira lentamente dalla bocca. In uno studio del 2023 cinque minuti al giorno hanno migliorato l’umore più della sola meditazione.</p>`, 'calm');
       A.Hana.set('calm');
@@ -622,11 +736,31 @@
     const op = A.Rel.opening();
     const sc = A.Rel.sceneFor('open');
     if (sc) { A.Rel.play(sc, { done: () => say('happy|Allora, studiamo un po\'?', { choices: startChoices() }) }); return; }
-    const lines = op.lines.slice(), sv = A.streakView(), p = A.phaseOf(k);
+    const sv = A.streakView(), p = A.phaseOf(k);
+    if (op.checkAbsence) {
+      const gap = op.checkAbsence;
+      if (sv.broken) s.seen.ret = k;
+      A.save();
+      const afterAbs = extraLines => {
+        const lines = extraLines.slice();
+        if (!s.seen[p.id]) { s.seen[p.id] = k; lines.push(...A.LINES.chapter[p.id]); }
+        A.save();
+        const q = A.Rel.question();
+        if (q) askQuestion(lines, q); else say(lines, { choices: startChoices() });
+      };
+      say('worried|Ehi, {nick}... sono passati un paio di giorni. Tutto bene?', {
+        choices: [
+          { label: 'Giorni pesanti / ero in ansia', fn: () => { const l = A.Rel.resolveAbsence(gap, true); render(); afterAbs(l.concat(flush())); } },
+          { label: "Ho perso un po' il ritmo, scusa", fn: () => { const l = A.Rel.resolveAbsence(gap, false); render(); afterAbs(l); } }
+        ]
+      });
+      return;
+    }
+    const lines = op.lines.slice();
     if (op.abs) { if (sv.broken) s.seen.ret = k; }
     else if (sv.broken && sv.was > 0 && s.seen.ret !== k) { s.seen.ret = k; lines.unshift(...A.LINES.ret); }
     else {
-      lines.unshift(A.pick(h < 5 || h >= 23 ? A.LINES.greet_night : h < 12 ? A.LINES.greet_morning : h < 18 ? A.LINES.greet_afternoon : A.LINES.greet_evening));
+      lines.unshift(A.Rel.greetLine(h));
       if (sv.willFreeze) lines.push('wink|Hai saltato un giorno, ma se studi oggi una protezione terrà viva la serie.');
       else if (sv.count >= 2) { A.Dlg.vars.streak = sv.count; lines.push(A.pick(A.LINES.streak)); }
     }
@@ -669,6 +803,7 @@
     startbreak: () => { close(); startSession(S().settings.brk, 'break'); },
     dur: m => { S().settings.focus = +m; A.save(); setupOpen = true; render(); },
     cfilter: k => { cardFilter = k; render(); },
+    mfilter: k => { mailFilter = k; render(); },
     exam: m => startSession(+m, 'exam'),
     date: () => { toStage(); if (!A.Rel.date(() => say('happy|Grazie per oggi. Torniamo ai libri, quando vuoi.', { choices: startChoices() }))) say('normal|Prima raggiungiamo l’obiettivo di oggi, poi usciamo. Promesso.'); },
     confess: () => { toStage(); A.Rel.confess(() => render()); },
@@ -728,6 +863,7 @@
       d.mood = k; A.save();
       A.emit('checkin');
       if (first) A.reward({ bond: 3, why: 'Check-in con Hana' });
+      if (A.Letters) A.Letters.sync();
       const ex = flush();
       moodReply = k;
       say(m.say.concat(ex), { choices: [{ label: m.btn, fn: () => moodGo(k) }, { label: 'Più tardi', fn: () => { moodReply = null; render(); say('normal|Va bene. Io sono qui quando vuoi.'); } }] });
@@ -753,6 +889,7 @@
       const txt = ($('#wBox') || {}).value || '';
       if (txt.trim().length < 10) { say('normal|Scrivi ancora un po’: anche frasi spezzate vanno benissimo.'); return; }
       S().stats.worry++; A.emit('worry'); A.reward({ bond: 3, why: 'Svuota-preoccupazioni' });
+      if (A.Letters) A.Letters.sync();
       const first = txt.split(/[.!?\n]/).find(x => x.trim().length > 5) || '';
       modal(`<h2>Fatto</h2><p>Hai messo le preoccupazioni sul foglio, fuori dalla testa. Adesso puoi:</p>
         <div class="row"><button class="btn" data-act="burn">Bruciare il foglio</button><button class="btn soft" data-act="toreframe" data-arg="${esc(first.trim().slice(0, 200))}">Riformulare un pensiero</button></div>`);
@@ -769,7 +906,14 @@
     },
     stepdel: i => { S().steps.list.splice(+i, 1); A.save(); tools.passi(); },
     drawwin: () => { const w = A.pick(S().wins); const el = $('#winPick'); el.hidden = false; el.textContent = `${A.fmtD(w.d)}: ${w.t}`; say('proud|Vedi? Questa l’hai fatta tu. Le prove contano più delle sensazioni.'); },
-    letter: t => { const l = A.LETTERS.find(x => x.tier === +t); modal(`<div class="letter"><h2>${esc(l.t)}</h2>${l.b.map(x => `<p>${T(x)}</p>`).join('')}</div>`, 'letterv'); A.Hana.set('love'); },
+    letter: id => openLetter(id),
+    unseal: id => { A.Letters.forceUnseal(id); openLetter(id); hud(); },
+    lfav: id => { A.Letters.toggleFav(id); openLetter(id); },
+    lreply: arg => {
+      const [id, rid] = arg.split(':');
+      const react = A.Letters.reply(id, rid);
+      if (react) { sfx('card'); openLetter(id); say([react].concat(flush())); hud(); }
+    },
     gift: id => { const g = A.GIFTS.find(x => x.id === id); if (A.buy('gift', id)) { sfx('card'); say([g.line].concat(flush())); render(); } },
     buyfreeze: () => { if (A.buy('freeze')) { say('wink|Protezione comprata. Se un giorno salti, la serie resta salva.'); render(); hud(); } },
     outfit: id => { S().outfit = id; A.save(); A.Hana.draw(); say(A.pick(['happy|Ti piace? Mi sento già più motivata!', 'love|Questo vestito è il mio preferito. Grazie!'])); render(); },
@@ -795,8 +939,8 @@
       const o = JSON.parse(txt);
       if (!o || typeof o !== 'object' || o.v !== 1) throw new Error('formato');
       localStorage.setItem(A.KEY, JSON.stringify(o));
-      A.S = A.load(); A.Hana.draw(); A.drawScene($('#scene')); render();
-      say('happy|Backup importato! Bentornat[o|a], {name}.');
+      A.S = A.load(); if (A.Letters) A.Letters.sync(true); A.Hana.draw(); A.drawScene($('#scene')); render();
+      say('happy|Backup importato! Bentornat[o|a], {nick}.');
     } catch (e) { say('worried|Questo testo non sembra un backup di ASD Quest.'); }
   };
 
@@ -913,6 +1057,7 @@
     document.addEventListener('change', e => { if (e.target.id === 'topicSel') topicLabel(); });
     $('#hana').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#hana').click(); } });
     setInterval(() => { if (!S().session) hud(); }, 60000);
+    if (A.Letters) A.Letters.sync(true);
     render();
     if (S().session) runTimer(); // se il tempo è già scaduto, il primo tick chiude la sessione
     greet();

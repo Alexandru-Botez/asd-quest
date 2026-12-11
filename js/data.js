@@ -141,12 +141,7 @@ AQ.GIFTS = [
   { id: 'mochi', n: 'Mochi alla fragola', cost: 35, bond: 20, line: 'love|Mochi alla fragola... sono i miei preferiti in assoluto!' },
   { id: 'quaderno', n: 'Quaderno nuovo', cost: 60, bond: 35, line: 'proud|Un quaderno nuovo! Ci scriverò i tuoi progressi, pagina dopo pagina.' }
 ];
-AQ.LETTERS = [
-  { tier: 1, t: 'Prima lettera', b: ['Car[o|a] {name},', 'ti confesso una cosa: quando ci siamo conosciuti pensavo che avresti mollato dopo due giorni. Lo pensano tutti, all\'inizio, anche di sé stessi.', 'Invece sei ancora qui. Non serve essere perfetti: serve tornare. E tu torni.', 'Mi piace il momento in cui apri il quaderno e mi saluti. È diventato il mio momento preferito della giornata, ma questo non dirlo a nessuno.', 'A domani,', 'Hana'] },
-  { tier: 2, t: 'Seconda lettera', b: ['Car[o|a] {name},', 'ho notato che i giorni difficili non ti fermano più come prima. Magari studi meno, ma studi.', 'Sai che la costanza batte l\'intensità? Un\'ora al giorno per un mese vale più di una notte in bianco.', 'Sono contenta di essere la tua compagna di studio. Anche se, a essere sincera, ultimamente non penso a te solo come a un compagn[o|a] di studio.', 'Hana'] },
-  { tier: 3, t: 'Terza lettera', b: ['Car[o|a] {name},', 'ho riscritto questa lettera tre volte. Ci sono cose che a voce non riesco a dire.', 'Quando ti blocchi su un esercizio e ti mordi il labbro, io perdo il filo di quello che stavo spiegando. Ecco, l\'ho scritto.', 'Quando l\'ansia ti dice che non sei pront[o|a], ricordati del barattolo delle vittorie: le prove contano più delle sensazioni.', 'Ti voglio bene. Forse un po\' più di bene di quanto dovrei.', 'Hana'] },
-  { tier: 4, t: 'Ultima lettera', b: ['Car[o|a] {name},', 'c\'è una cosa che voglio dirti, ma ho fatto una promessa a me stessa: prima l\'esame. Non voglio essere io il motivo per cui ti distrai proprio adesso.', 'Il giorno dell\'esame respira, leggi tutte le domande, parti da quella che sai meglio. Il resto verrà.', 'Qualunque voto arrivi, io ho visto il lavoro che c\'è dietro. Nessun numero può cancellarlo.', 'Ti aspetto all\'uscita.', 'La tua Hana'] }
-];
+/* Le lettere, cartoline e bigliettini di Hana sono definiti in js/letters.js. */
 
 /* Obiettivi sbloccabili. */
 AQ.ACH = [
@@ -168,7 +163,9 @@ AQ.ACH = [
   { id: 'woop', n: 'Piano di ferro', d: 'Completa un piano WOOP.' },
   { id: 'early', n: 'Allodola', d: 'Inizia una sessione prima delle 9.' },
   { id: 'back', n: 'Rinascita', d: 'Torna a studiare dopo una pausa.' },
-  { id: 'quiz50', n: "Memoria d'acciaio", d: 'Rispondi a 50 carte nel ripasso.' }
+  { id: 'quiz50', n: "Memoria d'acciaio", d: 'Rispondi a 50 carte nel ripasso.' },
+  { id: 'mail5', n: 'Corrispondenza', d: 'Rispondi a 5 lettere o cartoline di Hana.' },
+  { id: 'mail10', n: 'Cassetto dei ricordi', d: 'Raccogli 10 tra lettere, cartoline e bigliettini.' }
 ];
 
 /* Dialoghi. Formato "espressione|testo". [o|a] si adatta alla forma scelta; {name} è il nome. */
@@ -184,22 +181,43 @@ AQ.LINES = {
     'normal|Qui sotto trovi tutto: la sessione di focus, la mappa dei capitoli, gli argomenti, le carte e il Rifugio per i momenti difficili.',
     'wink|Consiglio da senpai: inizia con «Solo 5 minuti». Il difficile è partire, non continuare.'
   ],
-  greet_morning: ['happy|Buongiorno, {name}! La mente al mattino è una cache appena svuotata: pronta a riempirsi.', 'normal|Già svegli[o|a]? Mi piace. Partiamo con una sessione corta?'],
-  greet_afternoon: ['normal|Ciao {name}! Pomeriggio perfetto per un po\' di grafi, no?', 'wink|Eccoti! Ti aspettavo con il quaderno già aperto.'],
-  greet_evening: ['calm|Buonasera, {name}. Anche una sola sessione stasera conta, davvero.', 'normal|Sera! Ripasso leggero o sessione vera? Decidi tu.'],
-  greet_night: ['worried|{name}... è tardi. Il sonno consolida quello che hai studiato: adesso renderesti meno di quanto pensi.', 'sleepy|Mmh... sono le ore piccole. Se proprio vuoi, 5 minuti e poi a letto, promesso?'],
+  greet_morning: ['happy|Buongiorno, {nick}! La mente al mattino è una cache appena svuotata: pronta a riempirsi.', 'normal|Già svegli[o|a], {nick}? Mi piace. Partiamo con una sessione corta?'],
+  greet_morning_c: ['wink|Buongiorno, {nick}! Che c\'è, mi vuoi battere sul tempo pure stamattina?', 'happy|Sveglia! Il terzo tavolo è caldo e i grafi non si attraversano da soli.'],
+  greet_morning_t: ['calm|Buongiorno, {nick}. Hai dormito bene? Partiamo piano, insieme.', 'love|Che bello vederti già qui, {nick}. Prendiamoci un momento e poi cominciamo.'],
+  greet_afternoon: ['normal|Ciao {nick}! Pomeriggio perfetto per un po\' di grafi, no?', 'wink|Eccoti, {nick}! Ti aspettavo con il quaderno già aperto.'],
+  greet_afternoon_c: ['wink|Finalmente! Pensavo ti fossi pers[o|a] in un ciclo infinito senza di me.', 'happy|Eccoti, {nick}. Pront[o|a] a fare strage di esercizi o devo sfidarti di nuovo?'],
+  greet_afternoon_t: ['happy|Ciao {nick}, ti stavo pensando proprio adesso. Come va oggi?', 'calm|Ehi, {nick}. Ho tenuto il posto vicino al mio: quando vuoi, partiamo.'],
+  greet_evening: ['calm|Buonasera, {nick}. Anche una sola sessione stasera conta, davvero.', 'normal|Sera, {nick}! Ripasso leggero o sessione vera? Decidi tu.'],
+  greet_evening_c: ['wink|Sera, {nick}. Sessione veloce e poi si stacca: patto da complici?', 'shy|A quest\'ora la biblioteca è quasi vuota... e io mi distraggo molto più facilmente, sappilo.'],
+  greet_evening_t: ['calm|Buonasera, {nick}. Oggi è stata lunga? Facciamo quello che riesci, senza forzare.', 'love|Mi piace quando ci vediamo la sera, {nick}. C\'è più silenzio intorno a noi.'],
+  greet_couple_c: ['wink|Ehi, {nick}. Mi hai lasciata tutto il giorno a pensarci... prima studiamo o prima mi baci?', 'shy|Eccoti. Quando entri così mi passa la voglia di aprire i libri, lo sai vero?', 'love|Ciao, {nick}. Un\'ora di studio serio e poi il resto della serata è tutto mio.'],
+  greet_couple_t: ['love|Ciao, {nick}. Mi mancavi già. Resti vicino a me mentre studi?', 'shy|Ehi... posso tenerti la mano due minuti prima che parta il timer?', 'love|Buona giornata, {nick}. Anche solo vederti qui mi scalda subito.'],
+  greet_night: ['worried|{nick}... è tardi. Il sonno consolida quello che hai studiato: adesso renderesti meno di quanto pensi.', 'sleepy|Mmh... sono le ore piccole, {nick}. Se proprio vuoi, 5 minuti e poi a letto, promesso?'],
+  greet_night_couple: ['sleepy|{nick}, è tardissimo... chiudi gli appunti e vieni a dormire con me. O almeno resta al telefono finché non crollo.', 'shy|A quest\'ora non riesco a fare la tutor seria, {nick}. Mi viene solo voglia di stringerti. Cinque minuti e poi letto.'],
   streak: ['proud|{streak} giorni di fila! Non è magia, è costanza.', 'happy|Serie di {streak} giorni. Continuiamo a tenerla viva, ma senza ansia: se salti un giorno, ripartiamo.'],
   ret: [
-    'calm|Bentornat[o|a], {name}. Hai saltato qualche giorno? Succede a tutti, anche ai migliori.',
+    'calm|Bentornat[o|a], {nick}. Hai saltato qualche giorno? Succede a tutti, anche ai migliori.',
     'normal|Non ti chiedo di recuperare tutto. Ti chiedo solo il prossimo piccolo passo.',
     'happy|Chi si perdona per aver rimandato tende a rimandare meno la volta dopo. Quindi: perdonat[o|a]. Ricominciamo da qui?'
   ],
   freeze: ['wink|Ieri non hai studiato, ma ho usato una protezione per la serie. È ancora intatta!'],
   session_start: ['focus|Si parte! Telefono lontano, una cosa sola alla volta.', 'focus|Modalità concentrazione. Io resto qui accanto a te.', 'focus|Non deve essere perfetto, deve solo essere iniziato.'],
   session_mid: ['focus|Stai andando bene. Continua così.', 'normal|Se ti blocchi, scrivi cosa non torna: è già metà della soluzione.', 'focus|Respira. Un esercizio alla volta.', 'calm|Ogni minuto qui è un minuto di ansia in meno all\'esame.'],
+  session_mid_high: ['shy|Quando ti concentri così mi distraggo io a guardarti... forza, non fermarti.', 'wink|Stai andando forte, {nick}. Continua così che dopo ti premio io.', 'calm|Respiro regolare, testa lucida. Io sono proprio qui accanto a te.'],
   five_start: ['happy|Solo 5 minuti. Se dopo vuoi smettere, smetti: nessuna penale, promesso.'],
   five_end: ['surprised|Sono passati 5 minuti! Vuoi continuare? Spesso la parte difficile era solo iniziare.'],
   session_end: ['happy|Fatto! {min} minuti di studio vero. Ecco la tua ricompensa!', 'proud|Sessione completata. Guarda cosa hai guadagnato!', 'love|Bravissim[o|a]! Ti meriti proprio questa ricompensa.'],
+  session_end_c: ['wink|Fatto! {min} minuti puliti, {nick}. Vuoi vedere che alla fine batti pure il mio record?', 'happy|Chiusa! {min} minuti senza distrazioni. Adesso però mi guardi, eh.'],
+  session_end_t: ['love|{min} minuti veri, {nick}. Alza le spalle, bevi un sorso d\'acqua: sono fiera di te.', 'calm|Bravissim[o|a], {nick}. Ogni sessione come questa ti porta più vicino al traguardo.'],
+  session_end_couple: ['love|Fatto, {nick}! {min} minuti da applausi. Adesso molla la penna e vieni qui a prenderti il tuo bacio.', 'shy|{min} minuti concentrati... non hai idea di quanto sei attraente quando ti impegni così. Vieni qui.', 'wink|Sessione chiusa! Se continui a essere così brav[o|a], stasera i libri li chiudiamo molto presto.'],
+  exam_end: [
+    'proud|Tempo scaduto! Hai retto {min} minuti di simulazione vera, senza interruzioni. Adesso lascia la penna, sciogli le spalle e respira.',
+    'calm|Finita la prova a tempo! {min} minuti non sono uno scherzo: qualunque cosa ci sia su quel foglio, oggi hai allenato i nervi per l\'esame vero.'
+  ],
+  exam_end_high: [
+    'love|{min} minuti in silenzio... non vedevo l\'ora di poterti parlare di nuovo. Vieni qui, {nick}: adesso stacchi e ci penso io a te.',
+    'proud|Simulazione finita! Sei stat[o|a] un carrarmato per {min} minuti. Adesso bevi qualcosa di caldo e lasciati coccolare un attimo.'
+  ],
   session_abandon: ['calm|Va bene fermarsi. Ho salvato i {min} minuti che hai fatto: contano anche quelli.'],
   brk: ['calm|Pausa! Alzati, bevi un po\' d\'acqua, guarda lontano. Il cervello ringrazia.'],
   brk_end: ['normal|Pausa finita. Un\'altra sessione, o per oggi basta così?'],
@@ -225,6 +243,6 @@ AQ.LINES = {
     p3: ['calm|Capitolo 3: La mappa segreta. È Natale, quindi si va piano: un\'ora al giorno.', 'normal|Costruisci il tuo schema: passaggi chiave e complessità di ogni algoritmo. Scritto da te, non copiato.', 'wink|E buone feste! Un mochi me lo merito anch\'io, no?'],
     p4: ['surprised|Capitolo 4: Le prove del drago Moodle!', 'focus|Un giorno prova a tempo, il giorno dopo correzione. Come all\'esame vero.', 'calm|Prima di ogni prova, 10 minuti nello Svuota-preoccupazioni: scrivere le paure libera la memoria di lavoro.'],
     p5: ['normal|Capitolo 5: Le carte della memoria.', 'happy|Anki e prove pratiche: rispondi a voce, come all\'orale. Le carte che hai collezionato servono proprio a questo.', 'proud|Ultima settimana. Non sei più la persona dell\'11 dicembre.'],
-    p6: ['proud|Il piano è finito. Comunque vada l\'esame, hai costruito qualcosa di vero.', 'love|Grazie per avermi fatto studiare con te. In bocca al lupo, {name}!']
+    p6: ['proud|Il piano è finito. Comunque vada l\'esame, hai costruito qualcosa di vero.', 'love|Grazie per avermi fatto studiare con te. In bocca al lupo, {nick}!']
   }
 };

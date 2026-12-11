@@ -22,11 +22,11 @@ window.AQ = window.AQ || {};
     cards: {}, pity: 0, topics: {}, custom: [], ach: {},
     owned: { bg: ['aula'] }, bg: 'aula', outfit: 'divisa',
     wins: [], plans: [], woops: [], thoughts: [], steps: { task: '', list: [] },
-    tools: {}, seen: {}, letters: {}, claimed: {},
+    tools: {}, seen: {}, letters: { unlocked: {}, read: {}, replies: {}, fav: {}, surprises: [], sealedSeen: {} }, claimed: {},
     settings: { sound: true, focus: 25, brk: 5, bundle: '', exam: '', quiet: false, intensity: 'dolce' },
     /* relazione con Hana: tono (c = complice, t = tenero), scene viste, scelte, risposte, eventi */
     rel: { c: 0, t: 0, stage: 0, seen: {}, flags: {}, answers: {}, ev: {}, nick: '', lastOpen: null, qDay: null, dateDay: null, lastDate: null, examDone: null, ended: null, pout: null },
-    session: null, stats: { min: 0, sessions: 0, quiz: 0, worry: 0 }
+    session: null, stats: { min: 0, sessions: 0, quiz: 0, worry: 0, moodle: 0, night: 0, gifts: 0, firstBoss: '' }
   });
   A.load = () => {
     let s = null;
@@ -42,6 +42,8 @@ window.AQ = window.AQ || {};
     for (const id in s.cards) if (!cardIds.has(id)) delete s.cards[id];
     s.custom.forEach(t => { if (!groupIds.has(t.g)) t.g = 'fond'; });
     ['seen', 'flags', 'answers', 'ev'].forEach(k => { if (!s.rel[k] || typeof s.rel[k] !== 'object') s.rel[k] = {}; });
+    ['unlocked', 'read', 'replies', 'fav', 'sealedSeen'].forEach(k => { if (!s.letters[k] || typeof s.letters[k] !== 'object') s.letters[k] = {}; });
+    if (!Array.isArray(s.letters.surprises)) s.letters.surprises = [];
     return s;
   };
   A.save = () => { try { localStorage.setItem(A.KEY, JSON.stringify(A.S)); } catch (e) { /* archiviazione non disponibile */ } };
@@ -49,8 +51,11 @@ window.AQ = window.AQ || {};
 
   /* ---------- testi ---------- */
   A.T = s => String(s)
-    .replace(/\[([^|\]]*)\|([^\]]*)\]/g, (m, a, b) => A.S.gender === 'm' ? a : A.S.gender === 'f' ? b : a + '/' + b)
-    .replace(/\{name\}/g, A.S.name || 'tu');
+    .replace(/\[([^|\]]*)\|([^|\]]*)(?:\|([^\]]*))?\]/g, (m, a, b, n) =>
+      A.S.gender === 'm' ? a : A.S.gender === 'f' ? b : (n !== undefined ? n : a + '/' + b))
+    .replace(/\{name\}/g, A.S.name || 'tu')
+    .replace(/\{nick\}/g, (A.S.rel && A.S.rel.nick) || A.S.name || 'tu')
+    .replace(/\{herNick\}/g, (A.S.rel && A.S.rel.flags && A.S.rel.flags.herNick) || 'Hana');
   A.pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
   /* ---------- fasi e obiettivi ---------- */
@@ -79,7 +84,7 @@ window.AQ = window.AQ || {};
   A.title = lv => { let t = A.TITLES[0][1]; for (const [l, n] of A.TITLES) if (lv >= l) t = n; return t; };
   /* la tappa richiede sia i punti sia la data minima, così la storia non si brucia in pochi giorni */
   A.bondTier = (b = A.S.bond) => { let i = 0; A.BOND.forEach((t, j) => { if (b >= t.at && (!t.from || A.today() >= t.from)) i = j; }); return i; };
-  A.syncStage = () => { const t = A.bondTier(); if (t > A.S.rel.stage) { A.S.rel.stage = t; ev('bond', { tier: t }); A.save(); } };
+  A.syncStage = () => { const t = A.bondTier(); if (t > A.S.rel.stage) { A.S.rel.stage = t; ev('bond', { tier: t }); if (A.Letters) A.Letters.sync(true); A.save(); } };
 
   /* Coda di eventi che l'interfaccia mostra (toast, dialoghi). */
   A.events = [];
@@ -185,7 +190,14 @@ window.AQ = window.AQ || {};
     const k = A.today(), d = A.day(k), t = A.target(k);
     const before = d.min, full = !opts.partial;
     d.min += min; A.S.stats.min += min;
-    if (full) { d.sessions++; A.S.stats.sessions++; }
+    if (full) {
+      d.sessions++; A.S.stats.sessions++;
+      if (opts.mode === 'exam' || (A.phaseOf(k).id === 'p4' && min >= 90)) {
+        A.S.stats.moodle = (A.S.stats.moodle || 0) + 1;
+        d.moodle = true;
+      }
+      if (A.now().getHours() < 5) A.S.stats.night = (A.S.stats.night || 0) + 1;
+    }
     const overCap = before >= t.min * 1.5;
     const xp = Math.round(min * (overCap ? 0.5 : 1));
     const p = Math.floor(min / 5) || (full ? 1 : 0);
@@ -201,14 +213,22 @@ window.AQ = window.AQ || {};
       const s = A.pick([
         { t: 'Hana ti ha preparato un tè: +15 petali', p: 15 },
         { t: 'Pioggia di petali: +25 petali', p: 25 },
-        { t: 'Hana ti ha lasciato un biglietto: +10 affinità', bond: 10 },
+        { t: 'Hana ti ha lasciato un biglietto: +10 affinità', bond: 10, note: true },
         { t: 'Carta bonus!', card: true }
       ]);
-      if (s.card) res.cards.push(A.roll()); else A.reward({ p: s.p || 0, bond: s.bond || 0, why: 'Sorpresa' });
-      res.surprise = s.t;
+      if (s.card) res.cards.push(A.roll());
+      else {
+        A.reward({ p: s.p || 0, bond: s.bond || 0, why: 'Sorpresa' });
+        if (s.note && A.Letters) {
+          const note = A.Letters.grantSurprise();
+          if (note) { res.surpriseNote = note; res.surprise = `Hana ti ha lasciato un bigliettino: «${A.T(note.t)}» (+10 affinità)`; }
+        }
+      }
+      if (!res.surprise) res.surprise = s.t;
     }
     A.S.wins.unshift({ d: k, t: `Sessione da ${min} minuti${opts.topic ? ' su ' + opts.topic : ''}`, auto: true });
     A.S.wins = A.S.wins.slice(0, 200);
+    if (A.Letters) A.Letters.sync();
     A.checkAch();
     A.save();
     return res;
@@ -276,7 +296,10 @@ window.AQ = window.AQ || {};
         const card = A.pick(pool);
         if (!A.S.cards[card.id]) A.S.cards[card.id] = { n: 1, box: 1, due: A.today() }; else A.S.cards[card.id].n++;
         boss = { group: A.GROUPS.find(x => x.id === g), card };
+        if (!A.S.stats.firstBoss && boss.group) A.S.stats.firstBoss = boss.group.boss;
+        A.day().boss = boss.group ? boss.group.boss : true;
         A.unlock('boss');
+        if (A.Letters) A.Letters.sync();
       }
     }
     A.checkAch();
@@ -316,6 +339,8 @@ window.AQ = window.AQ || {};
     if (st.worry >= 1) A.unlock('worry');
     if (s.woops.length >= 1) A.unlock('woop');
     if (st.quiz >= 50) A.unlock('quiz50');
+    if (s.letters && Object.keys(s.letters.replies || {}).length >= 5) A.unlock('mail5');
+    if (s.letters && Object.keys(s.letters.unlocked || {}).length >= 10) A.unlock('mail10');
   };
 
   /* ---------- vestiti e sfondi ---------- */
@@ -330,7 +355,11 @@ window.AQ = window.AQ || {};
     } else if (kind === 'gift') {
       const g = A.GIFTS.find(x => x.id === id);
       if (!g || A.S.petals < g.cost) return false;
-      A.S.petals -= g.cost; A.reward({ bond: g.bond, why: 'Regalo per Hana' });
+      A.S.petals -= g.cost;
+      A.S.stats.gifts = (A.S.stats.gifts || 0) + 1;
+      A.reward({ bond: g.bond, why: 'Regalo per Hana' });
+      if (A.Letters && [1, 3, 5].includes(A.S.stats.gifts)) A.Letters.grantSurprise();
+      if (A.Letters) A.Letters.sync();
     } else if (kind === 'freeze') {
       if (A.S.petals < 50 || A.S.streak.freezes >= 2) return false;
       A.S.petals -= 50; A.S.streak.freezes++;

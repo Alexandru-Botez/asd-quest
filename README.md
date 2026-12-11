@@ -19,7 +19,7 @@ Il gioco segue questo piano di studio, dall'11 dicembre al 12 gennaio:
 - **Argomenti**: i 19 argomenti del corso, in 5 gruppi (Fondamenti e strutture, Alberi, Ricerca, Ordinamento, Grafi), ognuno con un boss. Una stella vuol dire appunti fatti, due esercizi fatti, tre che lo sai spiegare a voce.
 - **Carte**: 34 carte da collezionare, dai concetti base alle leggendarie. Ogni carta è anche una domanda d'esame, ripassata con un sistema a scatole.
 - **Rifugio**: check-in dell'umore, respiro guidato, svuota-preoccupazioni, riformulazione del pensiero, spezzettatore dei compiti, piani SE-ALLORA e WOOP, barattolo delle vittorie.
-- **Hana**: affinità, lettere, vestiti, scenari, negozio e obiettivi.
+- **Hana**: affinità, posta di Hana (lettere, cartoline e bigliettini con risposte), diario delle scene, appuntamenti, vestiti, scenari, negozio e obiettivi.
 
 Le scelte di design e gli studi su cui si basano sono spiegati in [RESEARCH.md](RESEARCH.md).
 
@@ -44,9 +44,12 @@ I progressi restano nel `localStorage` del browser. Dalla pagina **Opzioni** puo
 |---|---|
 | `index.html` | Struttura della pagina |
 | `css/style.css` | Stile, temi chiaro e scuro, animazioni |
-| `js/data.js` | Piano, argomenti, carte, missioni, dialoghi, lettere |
+| `js/data.js` | Piano, argomenti, carte, missioni, dialoghi |
 | `js/game.js` | Stato, salvataggio, XP, serie, missioni, carte, boss |
 | `js/hana.js` | Disegno SVG di Hana, espressioni, scenari, dialogo |
+| `js/story.js` | Scene della storia, appuntamenti, domande del giorno, eventi |
+| `js/rel.js` | Motore della relazione (tappe, tono, assenze, appuntamenti) |
+| `js/letters.js` | Sistema Posta di Hana (lettere, cartoline, bigliettini, risposte) |
 | `js/ui.js` | Viste, timer, strumenti del Rifugio, finestre |
 
 ## Personalizzare
