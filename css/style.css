@@ -110,6 +110,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .card.hot{border-color:var(--pink);box-shadow:0 4px 0 rgba(229,88,138,.45)}
 .ch{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .ch .val{font-weight:800;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mail-card .ch{flex-wrap:wrap}.mail-card .ch>div{flex:1 1 240px;min-width:0}
 .grid{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .grid .full{grid-column:1/-1}
 @container (max-width:620px){.grid{grid-template-columns:minmax(0,1fr)}}
@@ -325,7 +326,7 @@ textarea{resize:vertical}
 .achs{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
 .ach{padding:12px;border-radius:var(--r1);border:2px dashed var(--line);display:grid;gap:2px;opacity:.6}
 .ach b{font-size:14px}.ach.on{opacity:1;border:2px solid var(--gold);background:light-dark(#fff6dd,#33280f)}
-.box.letterv{padding-top:56px}
+.box.letterv,.box.cardv,.box.quiz{padding-top:56px}
 .letter-sheet{position:relative;display:grid;gap:14px;padding:20px;border-radius:var(--r2);border:2px solid var(--line);background:light-dark(#fffdf7,#2b1f33)}
 .letter-sheet.fresh-open{animation:unfold .35s ease-out}
 @keyframes unfold{from{opacity:.3;transform:translateY(10px) scale(.98)}}
@@ -430,7 +431,8 @@ blockquote{margin:0;padding:14px 16px;border-left:5px solid var(--pink);backgrou
   .timer{position:relative;top:auto;left:auto;width:62%;grid-template-columns:auto 1fr;align-items:center;justify-items:start;padding:10px}
   .timer .ring{width:96px}.tin b{font-size:22px}.tin b.long{font-size:16px}.tin span{display:none}
   .tbtn{flex-direction:column}
-  .stage.in-session .dlg{margin-top:10px}.stage.in-session .dlg p{min-height:3em}
+  .stage.in-session .dlg{margin-top:22px}.stage.in-session .dlg p{min-height:3em}
+  .stage.in-session .timer{width:58%}
   .shrink{display:grid;place-items:center;position:absolute;z-index:5;top:6px;right:6px;width:36px;height:36px;border-radius:50%;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
   .stage.compact{min-height:0;height:64px;padding:8px 52px 8px 68px;justify-content:center}
   .stage.compact .hana{right:auto;left:10px;top:8px;width:48px;height:48px;border-radius:50%;overflow:hidden;background:var(--pinkS);border:2px solid var(--pink);filter:none;aspect-ratio:auto}

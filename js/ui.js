@@ -316,11 +316,12 @@
     <div class="legend"><span><i class="dc done"></i>obiettivo raggiunto</span><span><i class="dc part"></i>un po’ di studio</span><span><i class="dc rest"></i>riposo</span><span><i class="dc today"></i>oggi</span></div>
     <ol class="path">${list.map((p, i) => {
       const st = A.phaseStats(p), cur = t >= p.from && t <= p.to;
+      const skipped = p.id === 'p0' && st.total === 0;
       const claim = st.over && !S().claimed[p.id] && p.id !== 'p0' ? `<button class="btn gold" data-act="claim" data-arg="${p.id}">Riscatta la ricompensa del capitolo</button>` : S().claimed[p.id] ? '<p class="note">Ricompensa riscattata.</p>' : '';
       return `<li class="stop ${cur ? 'cur' : ''} ${st.over ? 'past' : ''}"><span class="node">${st.over ? '✓' : i}</span>
         <details class="chap" ${cur ? 'open' : ''}><summary><div><p class="kicker">${esc(p.ch)} · ${A.fmtD(p.from)} – ${A.fmtD(p.id === 'p6' ? A.addDays(p.from, 6) : p.to)}</p><h3>${esc(p.title)}</h3><p>${esc(p.fase)} · ${esc(p.hours)} al giorno</p></div>
-          <div class="score"><b>${st.met}/${st.total}</b><span>giorni a obiettivo</span></div></summary>
-          <div class="body"><div class="days">${st.days.map(x => `<span class="dc ${x.st}" title="${A.fmtD(x.k, { weekday: 'short', day: 'numeric', month: 'short' })}: ${x.min}/${x.tg} min"><em>${A.parseD(x.k).getDate()}</em></span>`).join('')}</div>${claim}</div>
+          <div class="score">${skipped ? '<b>—</b><span>saltato</span>' : `<b>${st.met}/${st.total}</b><span>giorni a obiettivo</span>`}</div></summary>
+          <div class="body">${skipped ? `<p class="note">${T('Hai iniziato il gioco dopo il Prologo: sei partit[o|a] dal Capitolo 1.')}</p>` : ''}<div class="days">${st.days.map(x => `<span class="dc ${x.st}" title="${A.fmtD(x.k, { weekday: 'short', day: 'numeric', month: 'short' })}: ${x.min}/${x.tg} min"><em>${A.parseD(x.k).getDate()}</em></span>`).join('')}</div>${claim}</div>
         </details></li>`;
     }).join('')}</ol>`;
   };
@@ -434,6 +435,7 @@
     const all = A.LETTERS;
     const unlocked = all.filter(l => L.isUnlocked(l.id));
     const unread = L.unreadCount();
+    const sealedN = unlocked.filter(l => !L.isRead(l.id) && L.isSealed(l) && st.sealedSeen[l.id]).length;
     const secretsTotal = all.filter(l => l.secret).length;
     const secretsFound = all.filter(l => l.secret && L.isUnlocked(l.id)).length;
     const lockedMain = all.filter(l => !l.secret && !L.isUnlocked(l.id));
@@ -481,7 +483,7 @@
       </details>` : '';
 
     return `<article class="card full mail-card">
-      <div class="ch"><div><h3>Posta di Hana</h3><p class="small">Lettere sigillate, cartoline e bigliettini. Rispondi alle buste per approfondire il legame.</p></div><span class="val">${unlocked.length}/${all.length}${unread ? ` · <em class="pink-txt">${unread} ${unread === 1 ? 'nuova' : 'nuove'}</em>` : ''}</span></div>
+      <div class="ch"><div><h3>Posta di Hana</h3><p class="small">Lettere sigillate, cartoline e bigliettini. Rispondi alle buste per approfondire il legame.</p></div><span class="val">${unlocked.length}/${all.length}${unread ? ` · <em class="pink-txt">${unread} ${unread === 1 ? 'nuova' : 'nuove'}</em>` : ''}${sealedN ? ` · ${sealedN} ${sealedN === 1 ? 'sigillata' : 'sigillate'}` : ''}</span></div>
       <div class="chips" role="group" aria-label="Filtra la posta">
         ${[['all', 'Tutte'], ['unread', `Da leggere${unread ? ` (${unread})` : ''}`], ['letter', 'Buste e cartoline'], ['note', 'Bigliettini'], ['fav', 'Preferite ★']].map(([k, lbl]) => `<button class="chip ${mailFilter === k ? 'on' : ''}" data-act="mfilter" data-arg="${k}">${lbl}</button>`).join('')}
       </div>
