@@ -78,7 +78,7 @@ Stessa struttura, colonna di Hana al 42%. Le schede diventano solo icona + etich
 | Oggi | ciò che va fatto oggi | casa |
 | Percorso | Mappa del piano + Argomenti (boss), con un selettore in alto | sentiero |
 | Carte | collezione e ripasso | carte |
-| Hana | relazione, lettere, diario, negozio, vestiti, scenari, traguardi | cuore |
+| Hana | relazione, lettere, diario, negozio, vestiti, scenari, tessera (livello e titoli), traguardi | cuore |
 | Rifugio | strumenti per i momenti difficili | ombrello |
 | Opzioni | ingranaggio nella barra di stato | ⚙ |
 

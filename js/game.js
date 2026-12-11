@@ -20,7 +20,7 @@ window.AQ = window.AQ || {};
   A.META_KEY = 'asdquest.v1.meta';
   A.fresh = () => ({
     v: 1, created: A.today(), name: '', gender: 'n', onboarded: false,
-    xp: 30, petals: 20, bond: 0,
+    xp: 30, petals: 20, bond: 0, titles: [1], lvPaid: 1,
     days: {}, streak: { count: 0, best: 0, last: null, freezes: 1 },
     cards: {}, pity: 0, topics: {}, custom: [], ach: {}, achClaimed: {},
     owned: { bg: ['aula'] }, bg: 'aula', outfit: 'divisa',
@@ -33,6 +33,23 @@ window.AQ = window.AQ || {};
   });
 
   const num = (v, def, min = 0) => { const n = Number(v); return Number.isFinite(n) && n >= min ? n : def; };
+
+  /* ---------- livelli e titoli (servono già al caricamento del salvataggio) ---------- */
+  A.need = n => 80 + 20 * n;
+  A.levelInfo = (xp = A.S.xp) => {
+    let lv = 1, rest = xp;
+    while (rest >= A.need(lv)) { rest -= A.need(lv); lv++; }
+    return { lv, cur: rest, need: A.need(lv) };
+  };
+  /* titoli: livello E argomenti del corso a st stelle; una volta ottenuti restano */
+  A.titleReqIds = t => t.req === 'all' ? A.TOPICS.map(x => x.id) : t.req;
+  A.titleTopicsOk = (t, st = A.S) => A.titleReqIds(t).every(id => ((st.topics || {})[id] || 0) >= t.st);
+  A.titleReady = (t, st = A.S) => A.levelInfo(num(st.xp, 0, 0)).lv >= t.lv && A.titleTopicsOk(t, st);
+  A.titleMissing = (t, st = A.S) => A.titleReqIds(t).filter(id => ((st.topics || {})[id] || 0) < t.st);
+  A.titleNow = (st = A.S) => { const own = (st && st.titles) || [1]; return A.TITLES.filter(t => own.includes(t.lv)).pop() || A.TITLES[0]; };
+  A.title = (st = A.S) => A.titleNow(st).n;
+  A.tier = lv => { let t = A.TIERS[0]; A.TIERS.forEach(x => { if (lv >= x.from) t = x; }); return t; };
+
   const readJSON = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } };
   const writeRaw = (key, str) => { localStorage.setItem(key, str); };
 
@@ -41,6 +58,7 @@ window.AQ = window.AQ || {};
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return f;
     const s = Object.assign({}, raw);
     const legacyAch = s.achClaimed === undefined;
+    const legacyLv = s.lvPaid === undefined || s.titles === undefined;
     for (const k in f) {
       if (s[k] === undefined || s[k] === null) s[k] = f[k];
       else if (Array.isArray(f[k])) { if (!Array.isArray(s[k])) s[k] = f[k]; }
@@ -56,6 +74,11 @@ window.AQ = window.AQ || {};
     s.petals = Math.round(num(s.petals, f.petals, 0));
     s.bond = Math.round(num(s.bond, f.bond, 0));
     s.pity = Math.round(num(s.pity, 0, 0));
+    /* livelli e titoli (docs/DESIGN-LIVELLI.md): niente premi arretrati sui salvataggi precedenti */
+    const lvNow = A.levelInfo(s.xp).lv;
+    s.lvPaid = legacyLv ? lvNow : Math.max(1, Math.min(lvNow, Math.round(num(s.lvPaid, lvNow, 1))));
+    const titleLvs = new Set(A.TITLES.map(t => t.lv));
+    s.titles = [...new Set([1].concat(s.titles).map(Number))].filter(l => titleLvs.has(l)).sort((a, b) => a - b);
     s.streak.count = Math.round(num(s.streak.count, 0, 0));
     s.streak.best = Math.max(s.streak.count, Math.round(num(s.streak.best, 0, 0)));
     s.streak.freezes = Math.min(2, Math.round(num(s.streak.freezes, 1, 0)));
@@ -85,6 +108,8 @@ window.AQ = window.AQ || {};
     s.settings.spicy = !!s.settings.spicy;
     if (!['system', 'light', 'dark'].includes(s.settings.theme)) s.settings.theme = 'system';
     if (!s.settings.spicy && s.outfit === 'night') s.outfit = 'divisa';
+    if (legacyLv) A.TITLES.forEach(t => { if (!s.titles.includes(t.lv) && A.titleReady(t, s)) s.titles.push(t.lv); });
+    s.titles.sort((a, b) => a - b);
     return s;
   };
 
@@ -105,8 +130,7 @@ window.AQ = window.AQ || {};
     const s = st || A.fresh();
     let lv = 1, rest = num(s.xp, 0, 0);
     while (rest >= 80 + 20 * lv) { rest -= 80 + 20 * lv; lv++; }
-    let title = A.TITLES[0][1];
-    for (const [l, n] of A.TITLES) if (lv >= l) title = n;
+    const title = A.title(s);
     let tier = 0;
     A.BOND.forEach((b, i) => { if (num(s.bond, 0, 0) >= b.at) tier = i; });
     const stage = (s.rel && s.rel.ended === 'couple') ? 'Insieme' : A.BOND[tier].n;
@@ -260,13 +284,24 @@ window.AQ = window.AQ || {};
   };
 
   /* ---------- livelli ---------- */
-  A.need = n => 80 + 20 * n;
-  A.levelInfo = (xp = A.S.xp) => {
-    let lv = 1, rest = xp;
-    while (rest >= A.need(lv)) { rest -= A.need(lv); lv++; }
-    return { lv, cur: rest, need: A.need(lv) };
+  A.titlePetals = t => t.lv >= 20 ? 100 : 20;
+  /* assegna i titoli pronti; silent = senza schede né premi (salvataggi vecchi) */
+  A.checkTitles = silent => {
+    const got = [];
+    A.TITLES.forEach(t => {
+      if (A.S.titles.includes(t.lv) || !A.titleReady(t)) return;
+      A.S.titles.push(t.lv); got.push(t);
+    });
+    if (!got.length) return got;
+    A.S.titles.sort((a, b) => a - b);
+    if (!silent) got.forEach(t => {
+      const p = A.titlePetals(t);
+      A.S.petals += p;
+      ev('toast', { p, why: 'Titolo «' + t.n + '»' });
+      ev('title', { t, p });
+    });
+    return got;
   };
-  A.title = lv => { let t = A.TITLES[0][1]; for (const [l, n] of A.TITLES) if (lv >= l) t = n; return t; };
   /* la tappa richiede sia i punti sia la data minima, così la storia non si brucia in pochi giorni */
   A.bondTier = (b = A.S.bond) => { let i = 0; A.BOND.forEach((t, j) => { if (b >= t.at && (!t.from || A.today() >= t.from)) i = j; }); return i; };
   A.syncStage = () => { const t = A.bondTier(); if (t > A.S.rel.stage) { A.S.rel.stage = t; ev('bond', { tier: t }); if (A.Letters) A.Letters.sync(true); A.save(); } };
@@ -275,12 +310,24 @@ window.AQ = window.AQ || {};
   A.events = [];
   const ev = (type, data) => A.events.push(Object.assign({ type }, data || {}));
 
+  A.levelPetals = n => 10 + 2 * n;
   A.reward = ({ xp = 0, p = 0, bond = 0, why = '' }) => {
     const before = A.levelInfo().lv;
     A.S.xp += xp; A.S.petals += p; A.S.bond += bond;
     const after = A.levelInfo().lv;
     ev('toast', { xp, p, bond, why });
-    if (after > before) ev('level', { level: after, title: A.title(after) });
+    if (after > before) {
+      /* petali di ogni livello attraversato, dati una volta sola */
+      let lp = 0;
+      for (let n = Math.max(A.S.lvPaid, before) + 1; n <= after; n++) lp += A.levelPetals(n);
+      A.S.lvPaid = Math.max(A.S.lvPaid, after);
+      if (lp) { A.S.petals += lp; ev('toast', { p: lp, why: 'Livello ' + after }); }
+      /* titolo di uno dei livelli raggiunti a cui manca ancora l'argomento */
+      const need = A.TITLES.filter(t => t.lv > before && t.lv <= after && !A.titleTopicsOk(t)).pop() || null;
+      const tierUp = A.tier(after).id !== A.tier(before).id ? A.tier(after) : null;
+      ev('level', { level: after, p: lp, need, tierUp });
+      A.checkTitles();
+    }
     A.syncStage();
     A.save();
   };
@@ -488,6 +535,7 @@ window.AQ = window.AQ || {};
         if (A.Letters) A.Letters.sync();
       }
     }
+    A.checkTitles();
     A.checkAch();
     A.save();
     return boss;

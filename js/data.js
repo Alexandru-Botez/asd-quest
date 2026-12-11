@@ -112,10 +112,25 @@ AQ.QUESTS = {
 };
 
 /* Livelli e titoli. */
+/* Titoli (docs/DESIGN-LIVELLI.md): servono il livello E gli argomenti del corso a st stelle.
+   req: id di AQ.TOPICS, oppure 'all' = tutti gli argomenti del corso (non quelli aggiunti a mano). */
 AQ.TITLES = [
-  [1, 'Matricola'], [2, 'Recluta del Big-O'], [3, 'Apprendista degli Array'], [5, 'Guardia delle Pile'], [7, 'Custode degli Heap'],
-  [9, 'Sentinella degli Hash'], [11, 'Guida dei Grafi'], [13, 'Stratega Greedy'], [15, 'Artista della DP'],
-  [17, 'Leggenda di Dijkstra'], [20, "Asso dell'Esame"]
+  { lv: 1, n: 'Matricola', req: [], st: 0 },
+  { lv: 2, n: 'Recluta del Big-O', req: ['a02'], st: 1, what: '2 · Complessità' },
+  { lv: 3, n: 'Apprendista delle Strutture', req: ['a03', 'a04'], st: 1, what: '3–4 · Strutture dati' },
+  { lv: 5, n: 'Giardiniere degli Alberi', req: ['a05', 'a07'], st: 1, what: '5 e 7 · Alberi e BST' },
+  { lv: 7, n: 'Domatore di AVL', req: ['a08'], st: 2, what: '8 · Alberi 2-3 e AVL' },
+  { lv: 9, n: "Cacciatore dell'Idra", req: ['a06', 'a09', 'a10'], st: 2, what: '6, 9, 10 · Ricerca e hash' },
+  { lv: 11, n: 'Maestro del Pivot', req: ['a11', 'a12', 'a13', 'a14'], st: 2, what: '11–14 · Ordinamento' },
+  { lv: 13, n: 'Esploratore dei Grafi', req: ['a15', 'a16'], st: 2, what: '15–16 · Grafi e visite' },
+  { lv: 15, n: 'Tessitore di Union-Find', req: ['a17'], st: 2, what: '17 · Union-Find' },
+  { lv: 17, n: 'Leggenda di Dijkstra', req: ['a18', 'a19'], st: 2, what: '18–19 · Grafi pesati e MST' },
+  { lv: 20, n: "Asso dell'Esame", req: 'all', st: 3, what: 'Tutti i 19 argomenti' }
+];
+/* fasce dello stemma: il metallo dipende dal livello */
+AQ.TIERS = [
+  { from: 1, id: 'br', n: 'bronzo' }, { from: 7, id: 'ag', n: 'argento' },
+  { from: 15, id: 'au', n: 'oro' }, { from: 20, id: 'iri', n: 'iridescente' }
 ];
 
 /* Affinità con Hana: livelli, vestiti, lettere. */
@@ -288,7 +303,9 @@ AQ.LINES = {
   brk_end: ['normal|Pausa finita. Un\'altra sessione, o per oggi basta così?'],
   over: ['worried|Hai superato di molto l\'obiettivo di oggi. Riposare fa parte dell\'allenamento: da qui in poi guadagni metà XP.'],
   target: ['proud|Obiettivo di oggi raggiunto! Tutto quello che fai adesso è un bonus.'],
-  levelup: ['happy|Livello {level}! Il tuo titolo adesso è «{title}».'],
+  levelup: ['happy|Livello {level}! Ogni livello è un pezzetto di strada fatta.', 'proud|Livello {level}! Continua così, un passo alla volta.'],
+  levelup_need: ['normal|Livello {level}! Per il titolo «{title}» però manca ancora un argomento: lo trovi nella tessera.'],
+  title: ['proud|«{title}»: questo titolo te lo sei guadagnat[o|a] studiando davvero. L\'ho timbrato sulla tua tessera.', 'happy|Titolo nuovo: «{title}»! Non è un regalo, è la prova che quell\'argomento lo sai.'],
   rare: ['surprised|Una carta {rarity}! Leggila bene: è anche una domanda d\'esame.'],
   quests_done: ['proud|Tutte le missioni di oggi fatte! Apri lo scrigno, te lo sei meritat[o|a].'],
   rest: ['calm|Giorno di riposo segnato. Riposare fa parte del piano: la serie resta salva.'],

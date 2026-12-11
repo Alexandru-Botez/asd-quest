@@ -44,6 +44,8 @@
     setTimeout(() => t.classList.add('out'), 2800);
     setTimeout(() => t.remove(), 3300);
   }, 0);
+  const lvQueue = [];
+  let lvShowing = null, pendingStamp = null, hiTopics = null;
   const hudPrev = { init: false, lv: 1, xp: 0, need: 100, pet: 0, st: 0, unread: 0 };
   const animTok = { pet: 0, xp: 0, st: 0, lv: 0 };
   let frozeDay = null;
@@ -53,11 +55,11 @@
       if (e.type === 'toast') {
         gain.xp += e.xp || 0; gain.p += e.p || 0; gain.bond += e.bond || 0;
         if (e.why && !gain.why.includes(e.why)) gain.why.push(e.why);
-      } else if (e.type === 'level') {
-        sfx('level'); burst();
+      } else if (e.type === 'level' || e.type === 'title') {
+        /* schede «Livello N!» e «Titolo nuovo» (docs/DESIGN-LIVELLI.md): in coda dopo le altre finestre */
+        if (e.type === 'level') { sfx('level'); burst(); }
         if (A.Hana && A.Hana.emote) { A.Hana.emote('✦', 'gold'); A.Hana.react('joy'); }
-        A.Dlg.vars.level = e.level; A.Dlg.vars.title = e.title;
-        lines.push(A.pick(A.LINES.levelup));
+        lvQueue.push(e);
       } else if (e.type === 'ach') {
         toast(`<b>★ Traguardo raggiunto!</b><span>${esc(e.a ? e.a.n : '')} · Riscatta in Hana → Traguardi</span>`, 'gold');
       } else if (e.type === 'allquests') {
@@ -85,6 +87,7 @@
       toast(`<b>${parts.join(' · ')}</b><span>${esc(why)}</span>`, '', onMount);
     }
     hud({ fly });
+    if (lvQueue.length) setTimeout(() => showLv(), reduceMotion() ? 0 : 420);
     if (speak && lines.length) say(lines);
     return lines;
   };
@@ -207,11 +210,12 @@
     const instant = !!opts.instant || !hudPrev.init || reduceMotion();
 
     /* livello e anello XP */
-    const lvTitle = A.title(li.lv);
+    const lvTitle = A.title(), lvTier = A.tier(li.lv);
     const pctOff = (100 - Math.min(100, li.need ? li.cur / li.need * 100 : 0)).toFixed(2);
     const lvBox = $('#lvBox'), lvN = $('#lvN'), lvT = $('#lvTitle'), xpBar = $('#xpBar'), xpTxt = $('#xpTxt'), lvRing = $('#lvRing');
-    const lvDesc = `Livello ${li.lv} · ${lvTitle} · ${li.cur} / ${li.need} XP`;
+    const lvDesc = `Livello ${li.lv} · ${lvTitle} · ${li.cur} / ${li.need} XP · stemma ${lvTier.n} · apri la tessera`;
     if (lvBox) { lvBox.title = lvDesc; lvBox.setAttribute('aria-label', lvDesc); }
+    if (lvRing && lvRing.getAttribute('data-tier') !== lvTier.id) lvRing.setAttribute('data-tier', lvTier.id);
     if (instant || li.lv < hudPrev.lv) {
       animTok.lv++; animTok.xp++;
       if (lvN) lvN.textContent = li.lv;
@@ -335,6 +339,7 @@
   let cleanup = null, setModalOpen = false, setTab = 'tu', pendingImport = null, saveDebounce = null, exportFlash = null;
   const modal = (html, cls) => {
     if (cleanup) { cleanup(); cleanup = null; }
+    if (cls !== 'lvup') lvShowing = null;
     const m = $('#modal');
     $('#modalBox').className = 'box ' + (cls || '');
     $('#modalBox').innerHTML = `<button class="x" data-act="close" aria-label="Chiudi">×</button>` + html;
@@ -351,8 +356,52 @@
       if (g) { g.setAttribute('aria-expanded', 'false'); g.setAttribute('aria-current', cur === 'opzioni' ? 'page' : 'false'); }
     }
     if (cleanup) { cleanup(); cleanup = null; }
+    const wasLv = lvShowing; lvShowing = null;
     $('#modal').hidden = true;
     render();
+    if (wasLv) afterLv(wasLv);
+    if (lvQueue.length) setTimeout(() => showLv(), reduceMotion() ? 0 : 260);
+  };
+
+  /* ---------- livello nuovo e titolo nuovo (docs/DESIGN-LIVELLI.md) ---------- */
+  const TIER_PILL = { ag: 'Stemma d’argento', au: 'Stemma d’oro', iri: 'Stemma iridescente', br: 'Stemma di bronzo' };
+  const stars = n => '★'.repeat(n);
+  const emb = (lv, cls) => `<span class="emb t-${A.tier(lv).id} ${cls || ''}" aria-hidden="true"><span>${lv}</span></span>`;
+  const bigAva = () => `<span class="ava-in xl" aria-hidden="true"><img class="b" src="assets/hana/body-${esc((A.Hana && A.Hana.outfit) || S().outfit || 'divisa')}.webp" alt=""><img class="f" src="assets/hana/face-proud.webp" alt=""></span>`;
+  const petRow = (p, i = 0) => p ? `<ul class="lvup-rw"><li style="--i:${i}"><svg class="ic pink" viewBox="0 0 60 60" aria-hidden="true"><use href="#petal"/></svg>+${p} petali</li></ul>` : '';
+  const showLv = () => {
+    if (lvShowing || !lvQueue.length || !$('#modal').hidden) return;
+    const e = lvQueue.shift();
+    let html;
+    if (e.type === 'level') {
+      const nd = e.need;
+      html = `<span class="lvup-rays" aria-hidden="true"></span>${bigAva()}${emb(e.level, 'xl spin')}
+        <h2>Livello ${e.level}!</h2>
+        ${e.tierUp ? `<span class="lvup-pill">${TIER_PILL[e.tierUp.id]}</span>` : ''}
+        ${petRow(e.p)}
+        ${nd ? `<p class="lvup-need">Per il titolo «${esc(nd.n)}» manca: <b>${esc(nd.what)}</b> a ${stars(nd.st)}</p>
+          <div class="row"><button class="btn" data-act="lvtopic" data-arg="${esc(A.titleMissing(nd).join(','))}">Vai all’argomento</button><button class="btn ghost" data-act="close">Continua</button></div>`
+          : '<button class="btn wide" data-act="close">Continua</button>'}`;
+    } else {
+      const t = e.t;
+      html = `<span class="lvup-rays" aria-hidden="true"></span>${bigAva()}${emb(t.lv, 'xl spin')}
+        <p class="kicker">Titolo nuovo</p><h2>«${esc(t.n)}»</h2>
+        <p class="lvup-why">${esc(t.what)} a ${stars(t.st)} e livello ${t.lv}</p>
+        ${petRow(e.p)}
+        <div class="row"><button class="btn" data-act="lvtess" data-arg="${t.lv}">Vedi la tessera</button><button class="btn ghost" data-act="close">Continua</button></div>`;
+    }
+    modal(html, 'lvup');
+    lvShowing = e;
+  };
+  const afterLv = e => {
+    if (e.type === 'level') {
+      if (lvQueue.some(x => x.type === 'title')) return; // parla la scheda del titolo
+      A.Dlg.vars.level = e.level; A.Dlg.vars.title = e.need ? e.need.n : A.title();
+      say(A.pick(e.need ? A.LINES.levelup_need : A.LINES.levelup));
+    } else {
+      A.Dlg.vars.title = e.t.n;
+      say(A.pick(A.LINES.title));
+    }
   };
 
   /* ---------- carte ---------- */
@@ -679,7 +728,7 @@
     const fl = [g0 && ['todo', `Da fare entro il ${dayN(g0.to)} ${mon3(g0.to)}`, all.filter(x => lvOf(x) < g0.star).length], ['all', 'Tutti', all.length], ['done', 'Completati', all.filter(x => lvOf(x) === 3).length]].filter(Boolean);
     const chips = `<div class="chips tfil" role="group" aria-label="Mostra">${fl.map(([k, l, n]) => `<button class="chip${f === k ? ' on' : ''}" data-act="tfilter" data-arg="${k}" aria-pressed="${f === k}">${l} · ${n}</button>`).join('')}</div>`;
     const show = x => f === 'todo' ? lvOf(x) < g0.star : f === 'done' ? lvOf(x) === 3 : true;
-    const row = x => { const l = lvOf(x); return `<li><span class="tn">${esc(x.n)}<small>${A.STAR_LABELS[l]}</small></span><span class="lsegs" role="group" aria-label="Livello di ${esc(x.n)}">${[1, 2, 3].map(n => `<button class="ls l${n}${n <= l ? ' on' : ''}${g0 && n === g0.star && l < n ? ' next' : ''}" data-act="star" data-arg="${x.id}:${n}" aria-pressed="${n <= l}" title="${A.STAR_LABELS[n]}">${LV_SHORT[n]}</button>`).join('')}</span></li>`; };
+    const row = x => { const l = lvOf(x); return `<li${hiTopics && hiTopics.includes(x.id) ? ' class="hi"' : ''}><span class="tn">${esc(x.n)}<small>${A.STAR_LABELS[l]}</small></span><span class="lsegs" role="group" aria-label="Livello di ${esc(x.n)}">${[1, 2, 3].map(n => `<button class="ls l${n}${n <= l ? ' on' : ''}${g0 && n === g0.star && l < n ? ' next' : ''}" data-act="star" data-arg="${x.id}:${n}" aria-pressed="${n <= l}" title="${A.STAR_LABELS[n]}">${LV_SHORT[n]}</button>`).join('')}</span></li>`; };
     const groups = A.GROUPS.map(g => {
       const hp = A.bossHP(g.id), dead = !!s.claimed['boss_' + g.id], vis = all.filter(x => x.g === g.id && show(x));
       return `<article class="card boss g-${g.id}${dead ? ' dead' : ''}"><div class="boss-h"><span class="gbadge" aria-hidden="true">${esc(g.n.charAt(0))}</span><div class="boss-t">
@@ -967,6 +1016,38 @@
   const BG_NAMES = { aula: 'Aula', biblio: 'Biblioteca', camera: 'Camera', tempio: 'Tempio', fuochi: 'Tempio', sakura: 'Parco', bar: 'Bar', inverno: 'Parco d’inverno' };
   const STAGE_SHORT = ['Conos.', 'Comp.', 'Amica', 'Confid.', '+ di più'];
 
+  /* tessera dello studente: stemma, titolo, collezione dei titoli (docs/DESIGN-LIVELLI.md) */
+  const vTessera = () => {
+    const s = S(), li = A.levelInfo(), now = A.titleNow(), tier = A.tier(li.lv);
+    const stampLv = pendingStamp;
+    const topicName = id => { const t = A.TOPICS.find(x => x.id === id); return t ? t.n : id; };
+    const tile = t => {
+      const own = s.titles.includes(t.lv), lvOk = li.lv >= t.lv, topOk = A.titleTopicsOk(t);
+      const st = own ? 'own' : lvOk ? 'near' : 'locked';
+      const miss = A.titleMissing(t);
+      const reqTxt = t.req === 'all' || t.req.length ? `${esc(t.what)} · ${stars(t.st)}` : 'Iscrizione';
+      const label = `${t.n}: ${own ? 'ottenuto' : lvOk ? 'manca l’argomento' : 'bloccato'}`;
+      const inner = `${emb(t.lv)}<b>${esc(t.n)}</b>
+        <small class="${lvOk || own ? 'ok' : ''}">${lvOk || own ? '✓' : '○'} Livello ${t.lv}</small>
+        <small class="${topOk || own ? 'ok' : ''}">${topOk || own ? '✓' : '○'} ${reqTxt}</small>`;
+      return st === 'near'
+        ? `<button type="button" class="tt near" data-act="lvtopic" data-arg="${esc(miss.join(','))}" aria-label="${esc(label)}. Manca: ${esc(miss.map(topicName).join(', '))}. Apri gli argomenti">${inner}</button>`
+        : `<div class="tt ${st}${stampLv === t.lv ? ' new' : ''}" aria-label="${esc(label)}">${inner}</div>`;
+    };
+    return `<section class="tess t-${tier.id}" aria-label="Tessera dello studente">
+        <div class="tess-uni"><span>Università di Hana · Tessera</span><span>A.A. 2026/27</span></div>
+        ${emb(li.lv, 'lg' + (stampLv ? ' spin' : ''))}
+        <div class="tess-main"><h2>${esc(now.n)}</h2><p>Livello ${li.lv} · stemma ${tier.n} · ${s.titles.length} titoli su ${A.TITLES.length}</p>
+          ${meter(li.cur, li.need, 'tess-xp')}<small>${li.cur} / ${li.need} XP al livello ${li.lv + 1}</small></div>
+        ${stampLv ? '<span class="stamp" aria-hidden="true">Titolo nuovo!</span>' : ''}
+      </section>
+      <article class="card tess-titles">
+        <div class="ch"><div><p class="kicker">Collezione</p><h3>Titoli: livello + argomento studiato</h3></div><span class="pill">${s.titles.length}/${A.TITLES.length}</span></div>
+        <p class="small">Il livello sale con gli XP; il titolo arriva solo quando hai anche studiato l’argomento. Bordo <b>oro tratteggiato</b>: il livello c’è, manca l’argomento (toccalo per aprirlo). Lo stemma cambia metallo ai livelli 7, 15 e 20. Un titolo ottenuto resta tuo.</p>
+        <div class="tgrid">${A.TITLES.map(tile).join('')}</div>
+      </article>`;
+  };
+
   const vHana = sub => {
     if (sub) hanaSub = sub === 'guardaroba' ? 'stile' : sub;
     const s = S(), r = s.rel, tier = A.bondTier(), next = A.BOND[tier + 1], couple = r.ended === 'couple', k = A.today();
@@ -985,6 +1066,7 @@
       { k: 'relazione', ic: '♥', t: 'Relazione', val: `${A.Rel.stageName()} · ${s.bond} pt`, sub: canDate ? 'Appuntamento pronto!' : 'Negozio & Diario', badge: canDate ? '●' : '', bcls: 'teal' },
       { k: 'posta', ic: '✉', t: 'Posta', val: `${unlockedMail}/${totalMail} ricevute`, sub: unreadMail ? `${unreadMail} ${unreadMail === 1 ? 'nuova' : 'nuove'}` : 'Tutto letto', badge: unreadMail ? String(unreadMail) : '', bcls: 'pink' },
       { k: 'stile', ic: '👗', t: 'Stile', val: curOutfit, sub: curScene, badge: '', bcls: '' },
+      { k: 'tessera', ic: '🎓', t: 'Tessera', val: `Livello ${A.levelInfo().lv}`, sub: `${s.titles.length} titoli su ${A.TITLES.length}`, badge: '', bcls: '' },
       { k: 'traguardi', ic: '★', t: 'Traguardi', val: `${stars.got}/${stars.max} ★`, sub: unclaimedAch ? `${unclaimedAch} ${unclaimedAch === 1 ? 'premio pronto' : 'premi pronti'}` : `${unlockedAch}/${A.ACH.length} sbloccati`, badge: unclaimedAch ? String(unclaimedAch) : '', bcls: 'gold' }
     ];
     const hub = `<nav class="hana-hub" aria-label="Sezioni Hana">${hubTiles.map(x => `
@@ -1011,6 +1093,8 @@
       </div>`;
     } else if (hanaSub === 'traguardi') {
       body = `<div class="hana-pane">${vTraguardi()}</div>`;
+    } else if (hanaSub === 'tessera') {
+      body = `<div class="hana-pane">${vTessera()}</div>`;
     } else {
       const toneLbl = r.ended === 'couple' ? 'Insieme ♥' : r.ended === 'friend' ? 'Amicizia vera' : tier >= 2 ? (A.Rel.tone() === 'c' ? 'Tono: Complice' : 'Tono: Tenero') : `${s.bond} punti`;
       const timeline = `<ol class="rel-timeline" aria-label="Tappe della relazione">
@@ -1416,13 +1500,13 @@
   const VIEWS = {
     oggi: vOggi, percorso: () => vPercorso(), mappa: () => vPercorso('piano'), argomenti: () => vPercorso('argomenti'),
     carte: vCarte, rifugio: vRifugio,
-    hana: () => vHana(), relazione: () => vHana('relazione'), posta: () => vHana('posta'), stile: () => vHana('stile'), guardaroba: () => vHana('stile'), traguardi: () => vHana('traguardi'),
+    hana: () => vHana(), relazione: () => vHana('relazione'), posta: () => vHana('posta'), stile: () => vHana('stile'), guardaroba: () => vHana('stile'), traguardi: () => vHana('traguardi'), tessera: () => vHana('tessera'),
     opzioni: vOpzioni
   };
   const TAB = {
     oggi: 'oggi', percorso: 'percorso', mappa: 'percorso', argomenti: 'percorso',
     carte: 'carte', rifugio: 'rifugio',
-    hana: 'hana', relazione: 'hana', posta: 'hana', stile: 'hana', guardaroba: 'hana', traguardi: 'hana'
+    hana: 'hana', relazione: 'hana', posta: 'hana', stile: 'hana', guardaroba: 'hana', traguardi: 'hana', tessera: 'hana'
   };
   let cur = 'oggi', prevTab = null;
   const render = () => {
@@ -1434,12 +1518,19 @@
     cur = h; prevTab = nextTab;
     document.querySelectorAll('#tabs a').forEach(a => a.setAttribute('aria-current', a.dataset.tab === nextTab ? 'page' : 'false'));
     $('.gear').setAttribute('aria-current', (h === 'opzioni' || setModalOpen) ? 'page' : 'false');
+    if (h !== 'argomenti') hiTopics = null;
     $('#view').innerHTML = VIEWS[h]();
     if (tabChanged && !reduceMotion()) {
       const v = $('#view');
       v.classList.remove('view-in'); void v.offsetWidth; v.classList.add('view-in');
     }
     if (keep && $('#topicSel')) $('#topicSel').value = keep;
+    /* dopo il ritorno in cima del cambio di pagina, porta in vista l'argomento indicato */
+    if (h === 'argomenti' && hiTopics && !hiTopics.scrolled) setTimeout(() => {
+      if (!hiTopics || hiTopics.scrolled) return;
+      const hl = document.querySelector('.topics li.hi');
+      if (hl && typeof hl.scrollIntoView === 'function') { hiTopics.scrolled = true; hl.scrollIntoView({ block: 'center', behavior: reduceMotion() ? 'auto' : 'smooth' }); }
+    }, 150);
     topicLabel();
     if (nextTab === 'hana' && hanaSub === 'stile') drawThumbs();
     hud();
@@ -1770,6 +1861,9 @@
       render();
     },
     tfilter: k => { topicFilter = k; render(); },
+    /* prima l'indirizzo, poi la chiusura: così close() disegna già la pagina giusta */
+    lvtess: lv => { pendingStamp = +lv || null; setTimeout(() => { pendingStamp = null; }, 3000); location.hash = '#tessera'; if (!$('#modal').hidden) close(); },
+    lvtopic: ids => { hiTopics = String(ids || '').split(',').filter(Boolean); topicFilter = 'all'; location.hash = '#argomenti'; if (!$('#modal').hidden) close(); },
     claim: id => {
       const p = A.PHASES.find(x => x.id === id), r = A.claimChapter(p);
       if (r) { sfx('level'); burst(); say([`proud|${p.ch} completato: ${Math.round(r.ratio * 100)}% dei giorni a obiettivo.`].concat(flush())); }

@@ -25,9 +25,10 @@ In `index.html` gli script devono essere caricati **esattamente** in questo ordi
 1. js/data.js     → Costanti di gioco: piano (PHASES, con `star` = livello argomenti
                     da raggiungere entro fine capitolo), boss/argomenti (GROUPS, TOPICS),
                     carte (CARDS), missioni (QUESTS), tappe (BOND), vestiti, scenari,
-                    regali, obiettivi (ACH) e linee base (LINES).
+                    regali, obiettivi (ACH), titoli con requisiti sugli argomenti (TITLES),
+                    fasce dello stemma (TIERS) e linee base (LINES).
 2. js/game.js     → Date locali (offset per test), stato AQ.S, persistenza (load/save),
-                    resolver testi AQ.T(), XP/livelli, serie, missioni, carte/Leitner,
+                    resolver testi AQ.T(), XP/livelli, titoli (checkTitles), serie, missioni, carte/Leitner,
                     boss, coda AQ.events.
 3. js/hana.js     → Hana a immagini: vestito intero + ritaglio del viso per espressione,
                     palpebre e bocca animate, popup se un'immagine manca; scenari
@@ -82,6 +83,8 @@ Definito in `AQ.fresh()` dentro `js/game.js`:
   cards: { cardId: { n: 1, box: 1, due: 'YYYY-MM-DD' } },
   pity: 0,                  // garanzia epica/leggendaria entro 10 pescate
   topics: { topicId: 0 },   // 0..3 stelle per argomento
+  titles: [1],              // livelli dei titoli ottenuti (livello + argomenti a N stelle); restano anche se una stella scende
+  lvPaid: 1,                // ultimo livello di cui sono stati dati i petali (10 + 2 × livello); vecchi salvataggi: livello attuale
   custom: [],               // argomenti personalizzati { id, g, n }
   ach: { achId: 'YYYY-MM-DD' },
   achClaimed: { achId: 'YYYY-MM-DD' }, // traguardi già riscattati (migrazione auto dai vecchi salvataggi)

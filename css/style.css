@@ -598,8 +598,8 @@ textarea{resize:vertical}
 
 /* ---------- Hana ---------- */
 /* ---------- Hana: Bento Hub Vivo, Relazione, Negozio e Diario ---------- */
-.hana-hub{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:18px}
-@container (max-width:680px){.hana-hub{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hana-hub{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:18px}
+@container (max-width:680px){.hana-hub{grid-template-columns:repeat(2,minmax(0,1fr))}.hana-hub .hub-tile:last-child:nth-child(odd){grid-column:1/-1}}
 .hub-tile{position:relative;display:flex;flex-direction:column;gap:3px;padding:12px 14px;border-radius:var(--r2);border:2px solid var(--line);background:var(--panel);text-align:left;cursor:pointer;box-shadow:0 3px 0 var(--line);transition:transform .14s ease,border-color .15s ease,background .15s ease,box-shadow .15s ease}
 .hub-tile:hover:not(.on){transform:translateY(-2px);border-color:color-mix(in srgb,var(--pink) 65%,var(--line))}
 .hub-tile:active{transform:translateY(1px)}
@@ -1135,3 +1135,80 @@ blockquote{margin:0;padding:14px 16px;border-left:5px solid var(--pink);backgrou
 .mchip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 12px;border-radius:999px;border:2px solid var(--line);background:var(--field);font:inherit;font-size:13px;font-weight:800;color:var(--ink);cursor:pointer}
 .mchip:hover{border-color:var(--pink)}
 .mchip .dot{width:10px;height:10px;border-radius:50%}
+
+/* ---------- livelli: stemma, tessera, schede (docs/DESIGN-LIVELLI.md) ---------- */
+.t-br{--e1:#e3a06a;--e2:#8d4f25}
+.t-ag{--e1:#dfe7f1;--e2:#6e7f96}
+.t-au{--e1:#ffd77a;--e2:#c27c0e}
+.t-iri{--e1:#ff8db4;--e2:#7fe3d6}
+/* stemma nella barra: dentro l'anello XP */
+.lv-ring[data-tier] b{inset:6px 7px 5px;border-radius:0;clip-path:polygon(50% 0,94% 16%,94% 60%,50% 100%,6% 60%,6% 16%);background:linear-gradient(160deg,var(--e1),var(--e2));color:#fff;font-size:13px;text-shadow:0 1px 2px rgba(0,0,0,.45);padding-bottom:2px}
+.lv-ring[data-tier=br]{--e1:#e3a06a;--e2:#8d4f25}
+.lv-ring[data-tier=ag]{--e1:#dfe7f1;--e2:#6e7f96}
+.lv-ring[data-tier=au]{--e1:#ffd77a;--e2:#c27c0e}
+.lv-ring[data-tier=iri]{--e1:#ff8db4;--e2:#7fe3d6}
+.lv-ring[data-tier=iri] b{background:linear-gradient(135deg,#ff8db4,#ffd166,#7fe3d6,#a98bff,#ff8db4);background-size:300% 300%;animation:embiri 4s linear infinite}
+/* stemma generico */
+.emb{position:relative;display:inline-grid;place-items:center;flex:none;width:40px;height:44px;clip-path:polygon(50% 0,94% 16%,94% 60%,50% 100%,6% 60%,6% 16%);background:linear-gradient(160deg,var(--e1),var(--e2));color:#fff;font-weight:800;font-size:16px;text-shadow:0 1px 2px rgba(0,0,0,.45);font-variant-numeric:tabular-nums}
+.emb::before{content:"";position:absolute;inset:4px;clip-path:inherit;background:linear-gradient(160deg,rgba(255,255,255,.45),transparent 60%)}
+.emb span{position:relative;padding-bottom:3px}
+.emb.lg{width:76px;height:84px;font-size:30px}
+.emb.xl{width:88px;height:97px;font-size:36px}
+.emb.t-iri{background:linear-gradient(135deg,#ff8db4,#ffd166,#7fe3d6,#a98bff,#ff8db4);background-size:300% 300%;animation:embiri 4s linear infinite}
+.emb.spin{animation:embspin .7s var(--spring) both}
+.emb.t-iri.spin{animation:embspin .7s var(--spring) both,embiri 4s linear infinite}
+@keyframes embiri{to{background-position:300% 300%}}
+@keyframes embspin{0%{transform:rotateY(0) scale(.7)}50%{transform:rotateY(180deg) scale(1.15)}100%{transform:rotateY(360deg) scale(1)}}
+
+/* tessera dello studente */
+.tess{position:relative;overflow:hidden;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 18px;align-items:center;margin-bottom:16px;padding:18px 20px;border-radius:var(--r2,22px);color:#fff;background:linear-gradient(135deg,#b93d68,#6e2a6b 55%,#2a1f4a);box-shadow:0 10px 24px rgba(80,20,60,.3)}
+.tess::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.16) 45%,transparent 60%);transform:translateX(-100%);animation:tessshine 5s ease-in-out infinite}
+@keyframes tessshine{30%,100%{transform:translateX(100%)}}
+.tess-uni{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:.85}
+.tess-main{min-width:0;display:grid;gap:4px}
+.tess-main h2{margin:0;font-size:22px;color:#fff}
+.tess-main p{margin:0;font-size:13px;opacity:.9}
+.tess-main small{font-size:12px;opacity:.8;font-variant-numeric:tabular-nums}
+.tess .meter.tess-xp{height:10px;background:rgba(0,0,0,.25);border-color:rgba(255,255,255,.35)}
+.tess .meter.tess-xp i{background:linear-gradient(90deg,#7fe3d6,#ffd166)}
+.stamp{position:absolute;right:16px;bottom:14px;padding:6px 12px;border:3px solid #ffd166;border-radius:10px;color:#ffd166;font-weight:800;font-size:14px;transform:rotate(-12deg);animation:stampin .6s var(--spring) .35s both}
+@keyframes stampin{0%{opacity:0;transform:rotate(-12deg) scale(2.4)}60%{opacity:1;transform:rotate(-12deg) scale(.92)}100%{opacity:1;transform:rotate(-12deg) scale(1)}}
+.tess-titles .small b{color:var(--goldT,#8a5a00)}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:6px}
+.tt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:center;min-height:44px;padding:12px;border-radius:var(--r1,16px);border:2px solid var(--line);background:var(--panel2,var(--panel));color:var(--ink);font:inherit;text-align:left}
+.tt .emb{grid-row:span 3}
+.tt b{font-size:14px;line-height:1.2}
+.tt small{display:block;font-size:12px;font-weight:800;color:var(--muted)}
+.tt small.ok{color:var(--teal)}
+.tt.own{border-color:var(--teal)}
+.tt.near{border-style:dashed;border-color:var(--gold,#e09a12);cursor:pointer}
+.tt.near:hover{background:light-dark(#fff3dc,#3a2414)}
+.tt.locked .emb{filter:grayscale(1) brightness(.75);opacity:.7}
+.tt.new{animation:ttglow 1.4s ease-out .5s both}
+@keyframes ttglow{0%{box-shadow:0 0 0 0 rgba(224,154,18,.7)}100%{box-shadow:0 0 0 16px rgba(224,154,18,0)}}
+@container (max-width:560px){
+  .tess{grid-template-columns:minmax(0,1fr);justify-items:start;padding:16px}
+  .tess .emb.lg{width:60px;height:66px;font-size:24px}
+  .tgrid{grid-template-columns:minmax(0,1fr)}
+}
+
+/* argomento indicato dalla tessera o dalla scheda del livello */
+.topics li.hi{border-radius:12px;background:light-dark(#fff3dc,#3a2414);box-shadow:0 0 0 2px var(--gold,#e09a12);animation:hipulse 1.6s ease-out 2}
+@keyframes hipulse{50%{box-shadow:0 0 0 6px rgba(224,154,18,.35)}}
+
+/* schede «Livello N!» e «Titolo nuovo» */
+.box.lvup{position:relative;overflow:hidden;width:min(380px,100%);display:grid;justify-items:center;gap:10px;text-align:center;border:3px solid var(--gold,#e09a12);animation:lvupin .55s var(--spring) both;isolation:isolate}
+@keyframes lvupin{from{transform:scale(.7) translateY(24px);opacity:0}}
+.box.lvup h2{margin:0;font-size:26px}
+.box.lvup .kicker{margin:4px 0 -6px}
+.box.lvup .row{justify-content:center;flex-wrap:wrap}
+.lvup-rays{position:absolute;z-index:-1;top:-40px;left:50%;width:320px;height:320px;margin-left:-160px;border-radius:50%;pointer-events:none;background:repeating-conic-gradient(from 0deg,rgba(224,154,18,.22) 0 10deg,transparent 10deg 20deg);-webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);mask:radial-gradient(circle,#000 30%,transparent 70%);animation:lvrays 12s linear infinite}
+@keyframes lvrays{to{transform:rotate(360deg)}}
+.ava-in.xl{width:92px;height:92px;border-width:3px;margin-bottom:-28px;z-index:1}
+.box.lvup .emb.xl{margin-top:0}
+.lvup-pill{padding:6px 14px;border-radius:999px;border:2px solid var(--gold,#e09a12);background:light-dark(#fff3dc,#3a2414);color:light-dark(#8a5a00,#ffc65a);font-weight:800;font-size:13px}
+.lvup-rw{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0;padding:0;list-style:none}
+.lvup-rw li{display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:14px;border:2px solid var(--line);background:var(--panel2,var(--panel));font-weight:800;animation:rwin .45s var(--spring) both;animation-delay:calc(.6s + var(--i,0) * .22s)}
+@keyframes rwin{from{opacity:0;transform:translateY(12px) scale(.8)}}
+.lvup-need,.lvup-why{margin:0;color:var(--muted);font-size:14px}
+.lvup-need b{color:var(--ink)}

@@ -331,7 +331,7 @@ const checkText = (txt, label, gender) => {
 });
 
 /* ---------- 9. Rendering viste UI (incluso Bento Hub Hana), riscatto traguardi e helpers ---------- */
-['#oggi', '#mappa', '#argomenti', '#carte', '#hana', '#posta', '#stile', '#guardaroba', '#traguardi', '#rifugio', '#opzioni'].forEach(h => {
+['#oggi', '#mappa', '#argomenti', '#carte', '#hana', '#posta', '#stile', '#guardaroba', '#traguardi', '#tessera', '#rifugio', '#opzioni'].forEach(h => {
   sandbox.location.hash = h;
   A.ui.render();
   assert(getEl('view').innerHTML.length > 100, `Vista ${h} renderizzata`);
@@ -470,6 +470,64 @@ Object.entries(expectedAmb).forEach(([scId, cls]) => {
   assert(getEl('amb').dataset.scene === scId && getEl('amb').innerHTML.includes(cls), `Atmosfera dinamica "${cls}" attiva per scenario ${scId}`);
   assert(['morning', 'day', 'sunset', 'night'].includes(getEl('scene').dataset.tod), `Fascia oraria data-tod impostata su scenario ${scId}`);
 });
+
+/* ---------- 14. Livelli e titoli dagli argomenti (docs/DESIGN-LIVELLI.md) ---------- */
+{
+  const xpFor = l => { let x = 0; for (let n = 1; n < l; n++) x += A.need(n); return x; };
+  const T = lv => A.TITLES.find(t => t.lv === lv);
+  assert(A.TITLES.length === 11 && A.TITLES.every(t => t.req === 'all' || t.req.every(id => A.TOPICS.some(x => x.id === id))), 'Titoli: 11, requisiti su argomenti esistenti');
+  assert(!A.TITLES.some(t => /Greedy|DP/.test(t.n)), 'Titoli senza argomenti fuori programma (Greedy, DP)');
+  assert(A.tier(6).id === 'br' && A.tier(7).id === 'ag' && A.tier(14).id === 'ag' && A.tier(15).id === 'au' && A.tier(19).id === 'au' && A.tier(20).id === 'iri', 'Fasce dello stemma ai livelli 6/7, 14/15, 19/20');
+
+  A.S = A.fresh();
+  assert(A.S.titles.join() === '1' && A.S.lvPaid === 1 && A.title() === 'Matricola', 'Profilo nuovo: solo «Matricola»');
+  /* il solo livello non basta */
+  A.events.length = 0;
+  const p0 = A.S.petals;
+  A.reward({ xp: xpFor(7) - A.S.xp + 5 });
+  assert(A.levelInfo().lv === 7 && !A.S.titles.includes(2) && !A.S.titles.includes(7), 'Titolo non dato con il solo livello');
+  const lvEv = A.events.find(e => e.type === 'level');
+  const lvPet = [2, 3, 4, 5, 6, 7].reduce((a, n) => a + A.levelPetals(n), 0);
+  assert(lvEv && lvEv.level === 7 && lvEv.p === lvPet && A.S.petals - p0 === lvPet, `Salto di più livelli: petali di ogni livello (${lvPet})`);
+  assert(lvEv.tierUp && lvEv.tierUp.id === 'ag' && lvEv.need && lvEv.need.lv === 7, 'Evento livello: cambio fascia e titolo mancante');
+  A.ui.flush();
+  /* la stella sblocca il titolo */
+  A.events.length = 0;
+  A.setStar('a08', 2);
+  const tEv = A.events.find(e => e.type === 'title' && e.t.lv === 7);
+  assert(A.S.titles.includes(7) && tEv && tEv.p === 20 && A.title() === 'Domatore di AVL', 'Titolo dato quando arriva la stella');
+  A.ui.flush();
+  /* togliere la stella non toglie il titolo */
+  A.setStar('a08', 2);
+  assert(A.S.topics.a08 === 1 && A.S.titles.includes(7), 'Titolo conservato dopo aver tolto la stella');
+  /* i petali di un livello si danno una volta sola */
+  const pPaid = A.S.lvPaid;
+  assert(pPaid === 7, 'lvPaid aggiornato al livello raggiunto');
+  /* Asso dell'Esame solo con tutti i 19 a tre stelle */
+  A.S.xp = xpFor(20);
+  A.TOPICS.forEach(t => { A.S.topics[t.id] = 3; });
+  A.S.topics.a19 = 2;
+  A.checkTitles(true);
+  assert(!A.S.titles.includes(20) && A.S.titles.includes(17), '«Asso dell\'Esame» non dato con un argomento sotto le tre stelle');
+  A.S.custom = [{ id: 'c1', g: 'fond', n: 'Extra' }];
+  A.setStar('a19', 3);
+  assert(A.S.titles.includes(20) && A.title() === "Asso dell'Esame", '«Asso dell\'Esame» con tutti i 19 a tre stelle (argomenti aggiunti a mano esclusi)');
+  A.ui.flush();
+  /* vista tessera */
+  sandbox.location.hash = '#tessera';
+  A.ui.render();
+  const tessHtml = getEl('view').innerHTML;
+  assert(tessHtml.includes('Tessera dello studente') && tessHtml.includes('tgrid') && tessHtml.includes('Asso dell'), 'Vista Tessera con stemma e collezione dei titoli');
+  assert(indexHtml.includes('id="lvBox" href="#tessera"'), 'Il livello nella barra apre la tessera');
+  /* salvataggio vecchio: titoli in silenzio e nessun petalo arretrato */
+  const old = A.fresh(); delete old.titles; delete old.lvPaid;
+  old.xp = xpFor(9) + 10; old.petals = 33; old.topics = { a02: 1, a03: 1, a04: 1, a08: 2 };
+  const mig = A.sanitizeState(old);
+  assert(mig.lvPaid === 9 && mig.petals === 33, 'Salvataggio vecchio: lvPaid = livello attuale, nessun petalo arretrato');
+  assert(mig.titles.join() === '1,2,3,7' && A.title(mig) === 'Domatore di AVL', 'Salvataggio vecchio: titoli già meritati assegnati in silenzio');
+  const bad = A.sanitizeState(Object.assign(A.fresh(), { titles: [4, 'x', 7, 7], lvPaid: 999 }));
+  assert(bad.titles.join() === '1,7' && bad.lvPaid === 1, 'Titoli e lvPaid ripuliti da valori non validi');
+}
 
 console.log(`ASD Quest verify: ${pass} passed, ${fail} failed`);
 if (failures.length) {
