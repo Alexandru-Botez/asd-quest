@@ -65,7 +65,7 @@ window.AQ = window.AQ || {};
   }
 
   A.Hana = {
-    el: null, expr: 'normal', talkT: null, tmp: null,
+    el: null, expr: 'normal', outfit: 'divisa', talkT: null, tmp: null,
     mount(el) {
       this.el = el;
       /* precarica tutto, così i cambi di espressione non lampeggiano */
@@ -78,6 +78,7 @@ window.AQ = window.AQ || {};
     draw() {
       if (!this.el) return;
       const o = outfitOf(this.tmp || A.S.outfit);
+      this.outfit = o;
       this.el.innerHTML = `<div class="h-body">
         <img class="h-img h-base" src="${HANA}body-${o}.webp" alt="" draggable="false">
         <img class="h-img h-face" src="${HANA}face-normal.webp" alt="" draggable="false" style="${place(FACE_BOX)}">
@@ -92,7 +93,7 @@ window.AQ = window.AQ || {};
     wear(o) { this.tmp = o || null; this.draw(); },
     set(name, force) {
       if (!(name in EXPR)) name = 'normal';
-      if (!this.el || (!force && name === this.expr)) { this.expr = name; return; }
+      if (!this.el || (!force && name === this.expr)) { this.expr = name; if (A.ui && A.ui.syncAva) A.ui.syncAva(); return; }
       this.expr = name;
       const face = this.el.querySelector('.h-face'), fx = this.el.querySelector('.h-fxg');
       if (face) face.src = HANA + 'face-' + name + '.webp';
@@ -101,6 +102,7 @@ window.AQ = window.AQ || {};
       if (eyes) eyes.hidden = true;
       if (mouth) mouth.hidden = true;
       this.el.dataset.expr = name;
+      if (A.ui && A.ui.syncAva) A.ui.syncAva();
     },
     /* bocca che si muove mentre Hana "parla" (durante l'effetto macchina da scrivere) */
     talk(on) {

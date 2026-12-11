@@ -389,6 +389,69 @@ assert(getEl('view').innerHTML.includes('Sottoveste in raso'), 'Sottoveste in ra
 sandbox.location.hash = '#opzioni'; A.ui.render();
 assert(getEl('view').innerHTML.includes('Tono piccante (18+)'), 'Toggle Tono piccante (18+) presente in Opzioni');
 
+/* ---------- 11. Test Barra unica (docs/DESIGN-BARRA.md) ---------- */
+assert(/<header class="hud"[^>]*>[\s\S]*?<nav class="tabs" id="tabs"[\s\S]*?<\/header>/.test(indexHtml), 'Tabs spostate dentro header.hud (Barra unica)');
+assert(indexHtml.includes('id="dayline"') && indexHtml.includes('id="navPill"') && indexHtml.includes('id="themeBtn"') && indexHtml.includes('id="hudAva"'), 'Elementi Barra unica presenti in index.html');
+assert(!('dayline' in A.fresh()) && !('compact' in A.fresh()), 'Nessun campo nuovo aggiunto in AQ.fresh()');
+
+/* Avatar sincronizzato con espressione e vestito di Hana */
+A.S.outfit = 'cardigan';
+A.Hana.draw();
+A.Hana.set('proud', true);
+assert(getEl('hudAvaB').getAttribute('src') === 'assets/hana/body-cardigan.webp', 'Avatar barra sincronizzato con il vestito');
+assert(getEl('hudAvaF').getAttribute('src') === 'assets/hana/face-proud.webp', 'Avatar barra sincronizzato con l\'espressione');
+
+/* Linea del giorno e stati fiamma (off / on / ice) */
+const kBar = A.today(), tgBar = A.target(kBar).min;
+A.S.days[kBar] = { min: 0, sessions: 0, q: {}, qs: null, chest: false, rest: false, mood: null };
+A.S.streak = { count: 3, best: 3, last: A.addDays(kBar, -1), freezes: 1 };
+A.ui.hud({ instant: true });
+assert(getEl('cSt').classList.contains('st-off') && !getEl('dayline').classList.contains('full'), 'Fiamma spenta (st-off) prima dello studio di oggi');
+A.S.streak.last = A.addDays(kBar, -2);
+A.ui.hud({ instant: true });
+assert(getEl('cSt').classList.contains('st-ice'), 'Fiamma ghiaccio (st-ice) quando una protezione copre un giorno saltato');
+A.S.days[kBar].min = tgBar;
+A.S.streak.last = kBar;
+A.ui.hud({ instant: true });
+assert(getEl('cSt').classList.contains('st-on') && getEl('dayline').classList.contains('full'), 'Fiamma accesa (st-on) e linea del giorno piena a obiettivo raggiunto');
+
+/* Ultimi 7 giorni prima dell'esame -> pillola urgente */
+A.S.settings.exam = A.addDays(kBar, 5);
+A.ui.hud({ instant: true });
+assert(getEl('cdBox').classList.contains('urgent') && getEl('cdN').textContent === '5', 'Pillola esame urgente negli ultimi 7 giorni');
+A.S.settings.exam = A.addDays(kBar, 20);
+A.ui.hud({ instant: true });
+assert(!getEl('cdBox').classList.contains('urgent') && getEl('cdN').textContent === '20', 'Pillola esame non urgente oltre 7 giorni');
+
+/* ---------- 12. Test Impostazioni a finestra pop-up e sistema salvataggio/backup ---------- */
+assert(indexHtml.includes('data-act="settings"') && indexHtml.includes('id="gearBtn"'), 'Pulsante impostazioni apre finestra popup');
+A.ui.openSettings('dati');
+assert(!getEl('modal').hidden && getEl('modalBox').className.includes('settings-modal'), 'openSettings apre modal impostazioni con menu laterale');
+assert(getEl('modalBox').innerHTML.includes('Salva su file (.json)') && getEl('modalBox').innerHTML.includes('id="dropzone"'), 'Sezione Salvataggio include esportazione file e dropzone');
+
+/* Esportazione v2, parsing v2 + legacy v1, snapshot pre-import e rollback */
+A.S.name = 'Elena'; A.S.xp = 420; A.S.stats.min = 195;
+A.save(true);
+const exp = A.exportBackup();
+assert(exp.filename.startsWith('asd-quest-elena-') && exp.filename.endsWith('.json'), `Nome file export valido (${exp.filename})`);
+const pV2 = A.parseBackup(exp.json);
+assert(pV2.ok && pV2.format === 2 && pV2.summary.name === 'Elena' && pV2.summary.min === 195, 'parseBackup valida formato v2 con metadati');
+const pV1 = A.parseBackup(JSON.stringify({ v: 1, name: 'Marco', xp: 250, petals: 40, bond: 90, days: {}, settings: { focus: 45, theme: 'dark' } }));
+assert(pV1.ok && pV1.format === 1 && pV1.summary.name === 'Marco' && pV1.state.settings.focus === 45, 'parseBackup retrocompatibile con formato v1');
+assert(!A.parseBackup('{"foo":123}').ok && !A.parseBackup('non-json').ok, 'parseBackup rifiuta file non validi');
+
+/* Apply backup crea snapshot pre-import e restoreSnapshot ripristina Elena */
+assert(A.applyBackup(pV1.state, 'pre-import') && A.S.name === 'Marco', 'applyBackup applica nuovo salvataggio');
+const snap = A.getSnapshot();
+assert(!!snap && snap.reason === 'pre-import' && snap.summary.name === 'Elena', 'Snapshot pre-import salvato correttamente');
+assert(A.restoreSnapshot() && A.S.name === 'Elena', 'restoreSnapshot ripristina profilo precedente in 1 clic');
+
+/* Recupero automatico da copia locale (.bak) se chiave primaria corrotta */
+A.save(true);
+sandbox.localStorage.setItem(A.KEY, '{corrotto');
+const recovered = A.load();
+assert(A.saveStatus.recovered === true && recovered.name === 'Elena', 'A.load recupera automaticamente da asdquest.v1.bak se il salvataggio primario è corrotto');
+
 console.log(`ASD Quest verify: ${pass} passed, ${fail} failed`);
 if (failures.length) {
   console.error('FAILURES:\n - ' + failures.join('\n - '));

@@ -13,8 +13,11 @@ window.AQ = window.AQ || {};
   A.diffDays = (a, b) => Math.round((A.parseD(b) - A.parseD(a)) / 864e5);
   A.fmtD = (s, opt) => A.parseD(s).toLocaleDateString('it-IT', opt || { day: 'numeric', month: 'short' });
 
-  /* ---------- stato ---------- */
+  /* ---------- stato e sistema di salvataggio ---------- */
   A.KEY = 'asdquest.v1';
+  A.BAK_KEY = 'asdquest.v1.bak';
+  A.SNAP_KEY = 'asdquest.v1.snap';
+  A.META_KEY = 'asdquest.v1.meta';
   A.fresh = () => ({
     v: 1, created: A.today(), name: '', gender: 'n', onboarded: false,
     xp: 30, petals: 20, bond: 0,
@@ -28,16 +31,37 @@ window.AQ = window.AQ || {};
     rel: { c: 0, t: 0, stage: 0, seen: {}, flags: {}, answers: {}, ev: {}, nick: '', lastOpen: null, qDay: null, dateDay: null, lastDate: null, examDone: null, ended: null, pout: null },
     session: null, stats: { min: 0, sessions: 0, quiz: 0, worry: 0, moodle: 0, night: 0, gifts: 0, firstBoss: '', maratona: 0 }
   });
-  A.load = () => {
-    let s = null;
-    try { s = JSON.parse(localStorage.getItem(A.KEY) || 'null'); } catch (e) { s = null; }
+
+  const num = (v, def, min = 0) => { const n = Number(v); return Number.isFinite(n) && n >= min ? n : def; };
+  const readJSON = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } };
+  const writeRaw = (key, str) => { localStorage.setItem(key, str); };
+
+  A.sanitizeState = raw => {
     const f = A.fresh();
-    if (!s || typeof s !== 'object') return f;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return f;
+    const s = Object.assign({}, raw);
     const legacyAch = s.achClaimed === undefined;
     for (const k in f) {
-      if (s[k] === undefined) s[k] = f[k];
-      else if (f[k] && typeof f[k] === 'object' && !Array.isArray(f[k]) && k !== 'session') s[k] = Object.assign({}, f[k], s[k]);
+      if (s[k] === undefined || s[k] === null) s[k] = f[k];
+      else if (Array.isArray(f[k])) { if (!Array.isArray(s[k])) s[k] = f[k]; }
+      else if (f[k] && typeof f[k] === 'object' && k !== 'session') {
+        s[k] = typeof s[k] === 'object' && !Array.isArray(s[k]) ? Object.assign({}, f[k], s[k]) : f[k];
+      }
     }
+    s.v = 1;
+    s.name = typeof s.name === 'string' ? s.name.slice(0, 30) : '';
+    if (!['m', 'f', 'n'].includes(s.gender)) s.gender = 'n';
+    s.onboarded = !!s.onboarded;
+    s.xp = Math.round(num(s.xp, f.xp, 0));
+    s.petals = Math.round(num(s.petals, f.petals, 0));
+    s.bond = Math.round(num(s.bond, f.bond, 0));
+    s.pity = Math.round(num(s.pity, 0, 0));
+    s.streak.count = Math.round(num(s.streak.count, 0, 0));
+    s.streak.best = Math.max(s.streak.count, Math.round(num(s.streak.best, 0, 0)));
+    s.streak.freezes = Math.min(2, Math.round(num(s.streak.freezes, 1, 0)));
+    if (!Array.isArray(s.owned.bg) || !s.owned.bg.length) s.owned.bg = ['aula'];
+    if (!s.owned.bg.includes('aula')) s.owned.bg.unshift('aula');
+    if (!Array.isArray(s.steps.list)) s.steps.list = [];
     /* migrazione salvataggi precedenti al sistema "Riscatta": gli obiettivi già sbloccati erano già stati premiati */
     if (legacyAch && s.ach && typeof s.ach === 'object') {
       Object.keys(s.ach).forEach(id => { s.achClaimed[id] = s.ach[id]; });
@@ -45,16 +69,169 @@ window.AQ = window.AQ || {};
     /* salvataggi di versioni precedenti: via le carte non più nel mazzo, gruppi vecchi → Fondamenti */
     const cardIds = new Set(A.CARDS.map(c => c.id)), groupIds = new Set(A.GROUPS.map(g => g.id));
     for (const id in s.cards) if (!cardIds.has(id)) delete s.cards[id];
-    s.custom.forEach(t => { if (!groupIds.has(t.g)) t.g = 'fond'; });
+    s.custom = s.custom.filter(t => t && typeof t === 'object' && typeof t.n === 'string').map(t => {
+      const copy = Object.assign({}, t);
+      if (!groupIds.has(copy.g)) copy.g = 'fond';
+      return copy;
+    });
     ['seen', 'flags', 'answers', 'ev'].forEach(k => { if (!s.rel[k] || typeof s.rel[k] !== 'object') s.rel[k] = {}; });
     ['unlocked', 'read', 'replies', 'fav', 'sealedSeen'].forEach(k => { if (!s.letters[k] || typeof s.letters[k] !== 'object') s.letters[k] = {}; });
     if (!Array.isArray(s.letters.surprises)) s.letters.surprises = [];
-    if (!['system', 'light', 'dark'].includes(s.settings.theme)) s.settings.theme = 'system';
+    s.settings.focus = Math.max(5, Math.min(240, Math.round(num(s.settings.focus, 25, 5))));
+    s.settings.brk = Math.max(1, Math.min(30, Math.round(num(s.settings.brk, 5, 1))));
+    s.settings.sound = s.settings.sound !== false;
+    s.settings.quiet = !!s.settings.quiet;
+    s.settings.intensity = s.settings.intensity === 'intensa' ? 'intensa' : 'dolce';
     s.settings.spicy = !!s.settings.spicy;
+    if (!['system', 'light', 'dark'].includes(s.settings.theme)) s.settings.theme = 'system';
     if (!s.settings.spicy && s.outfit === 'night') s.outfit = 'divisa';
     return s;
   };
-  A.save = () => { try { localStorage.setItem(A.KEY, JSON.stringify(A.S)); } catch (e) { /* archiviazione non disponibile */ } };
+
+  A.saveStatus = { ok: true, err: null, savedAt: null, size: 0, recovered: false };
+  A.saveMeta = () => {
+    const m = readJSON(A.META_KEY);
+    return Object.assign({ savedAt: null, size: 0, lastExportAt: null, exports: 0 }, m && typeof m === 'object' ? m : {});
+  };
+  const writeMeta = patch => {
+    try {
+      const next = Object.assign(A.saveMeta(), patch || {});
+      writeRaw(A.META_KEY, JSON.stringify(next));
+      return next;
+    } catch (e) { return A.saveMeta(); }
+  };
+
+  A.saveSummary = (st = A.S) => {
+    const s = st || A.fresh();
+    let lv = 1, rest = num(s.xp, 0, 0);
+    while (rest >= 80 + 20 * lv) { rest -= 80 + 20 * lv; lv++; }
+    let title = A.TITLES[0][1];
+    for (const [l, n] of A.TITLES) if (lv >= l) title = n;
+    let tier = 0;
+    A.BOND.forEach((b, i) => { if (num(s.bond, 0, 0) >= b.at) tier = i; });
+    const stage = (s.rel && s.rel.ended === 'couple') ? 'Insieme' : A.BOND[tier].n;
+    const min = num(s.stats && s.stats.min, 0, 0) || Object.values(s.days || {}).reduce((acc, d) => acc + num(d && d.min, 0, 0), 0);
+    const days = Object.values(s.days || {}).filter(d => d && (d.min > 0 || d.rest)).length;
+    return {
+      name: s.name || 'Profilo senza nome',
+      lv, title, xp: num(s.xp, 0, 0), petals: num(s.petals, 0, 0),
+      min, sessions: num(s.stats && s.stats.sessions, 0, 0), days,
+      streak: num(s.streak && s.streak.count, 0, 0),
+      cards: Object.keys(s.cards || {}).length,
+      ach: Object.keys(s.ach || {}).length,
+      stage
+    };
+  };
+
+  A.load = () => {
+    A.saveStatus.recovered = false;
+    let raw = readJSON(A.KEY);
+    if (!raw || typeof raw !== 'object') {
+      const bak = readJSON(A.BAK_KEY);
+      if (bak && typeof bak === 'object') {
+        raw = bak;
+        A.saveStatus.recovered = true;
+      }
+    }
+    const clean = A.sanitizeState(raw);
+    const meta = A.saveMeta();
+    A.saveStatus.savedAt = meta.savedAt;
+    A.saveStatus.size = meta.size || 0;
+    if (A.saveStatus.recovered) {
+      try { writeRaw(A.KEY, JSON.stringify(clean)); } catch (e) { /* ignore */ }
+    }
+    return clean;
+  };
+
+  let lastBakAt = 0;
+  A.save = (forceBak) => {
+    try {
+      const json = JSON.stringify(A.S);
+      writeRaw(A.KEY, json);
+      const now = Date.now();
+      const hasProgress = A.S.onboarded || A.S.xp > 30 || Object.keys(A.S.days || {}).length > 0;
+      if (hasProgress && (forceBak || now - lastBakAt > 4000)) {
+        try { writeRaw(A.BAK_KEY, json); lastBakAt = now; } catch (e) { /* bak opzionale se quota stretta */ }
+      }
+      const savedAt = new Date().toISOString();
+      A.saveStatus = { ok: true, err: null, savedAt, size: json.length, recovered: A.saveStatus.recovered };
+      writeMeta({ savedAt, size: json.length });
+      return true;
+    } catch (e) {
+      A.saveStatus.ok = false;
+      A.saveStatus.err = e && e.name === 'QuotaExceededError' ? 'Spazio di archiviazione del browser pieno' : 'Archiviazione locale non disponibile';
+      return false;
+    }
+  };
+
+  /* snapshot di sicurezza prima di import o reset (permettere annullamento in 1 clic) */
+  A.saveSnapshot = (reason = 'backup') => {
+    try {
+      const snap = { reason, savedAt: new Date().toISOString(), summary: A.saveSummary(A.S), state: A.S };
+      writeRaw(A.SNAP_KEY, JSON.stringify(snap));
+      return true;
+    } catch (e) { return false; }
+  };
+  A.getSnapshot = () => {
+    const sn = readJSON(A.SNAP_KEY);
+    return sn && sn.state && typeof sn.state === 'object' ? sn : null;
+  };
+  A.restoreSnapshot = () => {
+    const sn = A.getSnapshot();
+    if (!sn) return false;
+    const prev = A.S;
+    A.S = A.sanitizeState(sn.state);
+    A.save(true);
+    try {
+      writeRaw(A.SNAP_KEY, JSON.stringify({ reason: 'undo', savedAt: new Date().toISOString(), summary: A.saveSummary(prev), state: prev }));
+    } catch (e) { /* opzionale */ }
+    return true;
+  };
+
+  /* esportazione portabile (formato v2 con metadati, retrocompatibile in lettura con v1) */
+  A.exportBackup = () => {
+    const exportedAt = new Date().toISOString();
+    const summary = A.saveSummary(A.S);
+    const envelope = { app: 'asd-quest', format: 2, exportedAt, summary, state: A.S };
+    const json = JSON.stringify(envelope, null, 2);
+    const slug = (A.S.name || 'salvataggio').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'salvataggio';
+    const filename = `asd-quest-${slug}-${A.today()}.json`;
+    const meta = A.saveMeta();
+    writeMeta({ lastExportAt: exportedAt, exports: (meta.exports || 0) + 1 });
+    return { json, filename, exportedAt, summary, size: json.length };
+  };
+
+  /* validazione e anteprima di un backup (.json v2 o testo v1) prima di sovrascrivere */
+  A.parseBackup = txt => {
+    if (typeof txt !== 'string' || !txt.trim()) return { ok: false, error: 'Il file o il testo è vuoto.' };
+    if (txt.length > 5 * 1024 * 1024) return { ok: false, error: 'File troppo grande (massimo 5 MB).' };
+    let raw;
+    try { raw = JSON.parse(txt.trim()); } catch (e) { return { ok: false, error: 'Il file non è un JSON valido.' }; }
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, error: 'Formato del backup non riconosciuto.' };
+    let stateRaw = null, format = 1, exportedAt = null;
+    if (raw.app === 'asd-quest' && raw.state && typeof raw.state === 'object') {
+      stateRaw = raw.state;
+      format = raw.format || 2;
+      exportedAt = typeof raw.exportedAt === 'string' ? raw.exportedAt : null;
+    } else if (raw.v === 1 && ('xp' in raw || 'days' in raw || 'settings' in raw || 'rel' in raw)) {
+      stateRaw = raw;
+      format = 1;
+    } else {
+      return { ok: false, error: 'Questo file non sembra un salvataggio di ASD Quest.' };
+    }
+    const state = A.sanitizeState(stateRaw);
+    const summary = A.saveSummary(state);
+    return { ok: true, state, summary, format, exportedAt, size: txt.length };
+  };
+
+  A.applyBackup = (state, reason = 'pre-import') => {
+    if (!state || typeof state !== 'object') return false;
+    A.saveSnapshot(reason);
+    A.S = A.sanitizeState(state);
+    A.save(true);
+    return true;
+  };
+
   A.S = A.load();
 
   /* ---------- testi ---------- */

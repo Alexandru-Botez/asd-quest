@@ -23,24 +23,30 @@
   };
 
   /* ---------- notifiche a comparsa ed eventi ---------- */
+  const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   /* se una finestra è aperta (o si apre subito dopo), l'avviso va dentro la finestra, così non la copre */
-  const toast = (html, cls) => setTimeout(() => {
+  const toast = (html, cls, onMount) => setTimeout(() => {
     const t = document.createElement('div');
     t.className = 'toast ' + (cls || ''); t.innerHTML = html;
     const box = $('#modalBox');
-    if (!$('#modal').hidden && box) {
+    if (!$('#modal').hidden && box && !box.classList.contains('settings-modal')) {
       let host = box.querySelector('.mtoasts');
       if (!host) { host = document.createElement('div'); host.className = 'mtoasts'; box.insertBefore(host, box.children[2] || null); }
       while (host.children.length >= 3) host.firstChild.remove();
       host.appendChild(t);
+      if (onMount) onMount(t);
       return;
     }
     const tb = $('#toasts');
     while (tb.children.length >= 3) tb.firstChild.remove();
     tb.appendChild(t);
+    if (onMount) onMount(t);
     setTimeout(() => t.classList.add('out'), 2800);
     setTimeout(() => t.remove(), 3300);
   }, 0);
+  const hudPrev = { init: false, lv: 1, xp: 0, need: 100, pet: 0, st: 0, unread: 0 };
+  const animTok = { pet: 0, xp: 0, st: 0, lv: 0 };
+  let frozeDay = null;
   const flush = (speak) => {
     const lines = [], gain = { xp: 0, p: 0, bond: 0, why: [] };
     A.events.splice(0).forEach(e => {
@@ -62,6 +68,7 @@
         const lbl = e.letter.fmt === 'note' ? 'Nuovo bigliettino da Hana' : e.letter.fmt === 'card' ? 'Nuova cartolina da Hana' : 'Nuova lettera da Hana';
         toast(`<b>✉ ${lbl}</b><span>«${esc(A.T(e.letter.t))}»</span>`, 'pink');
       } else if (e.type === 'freeze') {
+        frozeDay = A.today();
         lines.push(A.pick(A.LINES.freeze));
       }
     });
@@ -70,18 +77,20 @@
     if (gain.xp) parts.push(`+${gain.xp} XP`);
     if (gain.p) parts.push(`+${gain.p} petali`);
     if (gain.bond) parts.push(`+${gain.bond} affinità`);
+    const fly = gain.p > 0;
     if (parts.length) {
       const why = gain.why.length > 2 ? `${gain.why.slice(0, 2).join(' · ')} e altre ${gain.why.length - 2}` : gain.why.join(' · ');
-      toast(`<b>${parts.join(' · ')}</b><span>${esc(why)}</span>`);
+      const onMount = fly ? el => flyPetals(el, $('#cPet'), Math.min(4, Math.max(3, Math.ceil(gain.p / 5)))) : null;
+      toast(`<b>${parts.join(' · ')}</b><span>${esc(why)}</span>`, '', onMount);
     }
-    hud();
+    hud({ fly });
     if (speak && lines.length) say(lines);
     return lines;
   };
 
   /* coriandoli di petali per i momenti importanti */
   const burst = () => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (reduceMotion()) return;
     const st = $('#stage');
     for (let i = 0; i < 22; i++) {
       const p = document.createElement('i');
@@ -95,28 +104,234 @@
     }
   };
 
-  /* ---------- barra in alto ---------- */
-  const hud = () => {
-    const li = A.levelInfo(), s = S();
-    $('#lvN').textContent = li.lv;
-    $('#lvTitle').textContent = A.title(li.lv);
-    $('#xpBar').style.width = (li.cur / li.need * 100).toFixed(1) + '%';
-    $('#xpTxt').textContent = `${li.cur} / ${li.need} XP`;
-    $('#petN').textContent = s.petals;
-    const sv = A.streakView();
-    $('#stN').textContent = sv.count;
-    $('#stFrz').textContent = sv.count === 1 ? 'giorno di fila' : 'giorni di fila';
-    $('#stFrz').parentNode.title = `Serie di giorni · ${s.streak.freezes} protezioni`;
-    const goal = s.settings.exam || A.PLAN_END, n = A.diffDays(A.today(), goal);
-    $('#cdN').textContent = n >= 0 ? n : '—';
-    $('#cdL').textContent = n < 0 ? 'piano concluso' : s.settings.exam ? (n === 1 ? 'giorno all’esame' : 'giorni all’esame') : (n === 1 ? 'giorno a fine piano' : 'giorni a fine piano');
+  /* ---------- barra in alto (docs/DESIGN-BARRA.md) ---------- */
+  const tickNum = (el, from, to, fmtFn, key) => {
+    if (!el) return;
+    const tok = ++animTok[key];
+    if (reduceMotion() || typeof requestAnimationFrame !== 'function' || typeof performance === 'undefined') {
+      el.textContent = fmtFn ? fmtFn(to) : String(to);
+      return;
+    }
+    const t0 = performance.now(), dur = 600;
+    const step = t => {
+      if (animTok[key] !== tok) return;
+      const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      const v = Math.round(from + (to - from) * e);
+      el.textContent = fmtFn ? fmtFn(v) : String(v);
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
+  const showPlus = (host, txt) => {
+    if (!host || reduceMotion()) return;
+    const p = document.createElement('span');
+    p.className = 'plus'; p.setAttribute('aria-hidden', 'true'); p.textContent = txt;
+    host.appendChild(p);
+    setTimeout(() => p.remove(), 1000);
+    host.classList.remove('bump'); void host.offsetWidth; host.classList.add('bump');
+  };
+  const flyPetals = (from, to, n) => {
+    if (reduceMotion() || !from || !to || typeof from.getBoundingClientRect !== 'function' || typeof to.getBoundingClientRect !== 'function' || typeof document.createElementNS !== 'function' || !document.body) return;
+    const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+    if ((!a.width && !a.height) || (!b.width && !b.height)) return;
+    for (let i = 0; i < n; i++) {
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      p.setAttribute('viewBox', '0 0 60 60');
+      p.setAttribute('aria-hidden', 'true');
+      p.classList.add('fly-petal');
+      p.innerHTML = '<use href="#petal" fill="currentColor"/>';
+      const x0 = a.left + a.width / 2 + (i - (n - 1) / 2) * 16;
+      const y0 = a.top + Math.min(12, a.height / 2);
+      const x1 = b.left + b.width / 2 - 8;
+      const y1 = b.top + b.height / 2 - 8;
+      p.style.left = x0 + 'px'; p.style.top = y0 + 'px';
+      document.body.appendChild(p);
+      if (typeof p.animate === 'function') {
+        const anim = p.animate([
+          { transform: 'translate(0,0) rotate(0deg) scale(1)', opacity: 1 },
+          { transform: `translate(${((x1 - x0) * 0.45 - 28 + i * 10).toFixed(1)}px,${((y1 - y0) * 0.55).toFixed(1)}px) rotate(${180 + i * 25}deg) scale(1.2)`, opacity: 1, offset: 0.5 },
+          { transform: `translate(${(x1 - x0).toFixed(1)}px,${(y1 - y0).toFixed(1)}px) rotate(${380 + i * 30}deg) scale(.55)`, opacity: 0.2 }
+        ], { duration: 660 + i * 95, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' });
+        anim.onfinish = () => p.remove();
+      } else {
+        p.remove();
+      }
+    }
+  };
+  const sparks = host => {
+    if (!host || reduceMotion()) return;
+    for (let i = 0; i < 10; i++) {
+      const sp = document.createElement('i');
+      sp.className = 'spark'; sp.setAttribute('aria-hidden', 'true');
+      const a = i / 10 * Math.PI * 2;
+      sp.style.setProperty('--x', (Math.cos(a) * 34).toFixed(1) + 'px');
+      sp.style.setProperty('--y', (Math.sin(a) * 34).toFixed(1) + 'px');
+      host.appendChild(sp);
+      setTimeout(() => sp.remove(), 720);
+    }
+  };
+  const syncAva = () => {
+    const b = $('#hudAvaB'), f = $('#hudAvaF');
+    const o = (A.Hana && A.Hana.outfit) || 'divisa';
+    const e = (A.Hana && A.Hana.expr) || 'normal';
+    if (b) { const src = `assets/hana/body-${o}.webp`; if (b.getAttribute('src') !== src) b.setAttribute('src', src); }
+    if (f) { const src = `assets/hana/face-${e}.webp`; if (f.getAttribute('src') !== src) f.setAttribute('src', src); }
+  };
+  const movePill = instant => {
+    const nav = $('#tabs'), pill = $('#navPill');
+    if (!nav || !pill) return;
+    const act = nav.querySelector('a[aria-current="page"]');
+    if (!act || typeof act.offsetWidth !== 'number' || !act.offsetWidth) {
+      pill.style.opacity = '0';
+      pill.style.width = '0px';
+      return;
+    }
+    const wasHidden = pill.style.opacity === '0' || !pill.style.width || pill.style.width === '0px';
+    if (instant || wasHidden || reduceMotion()) {
+      pill.style.transition = 'none';
+      pill.style.opacity = '1';
+      pill.style.width = act.offsetWidth + 'px';
+      pill.style.transform = `translateX(${act.offsetLeft}px)`;
+      void pill.offsetWidth;
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { pill.style.transition = ''; });
+      else pill.style.transition = '';
+      return;
+    }
+    pill.style.opacity = '1';
+    pill.style.width = act.offsetWidth + 'px';
+    pill.style.transform = `translateX(${act.offsetLeft}px)`;
+  };
+  const hud = (opts = {}) => {
+    const li = A.levelInfo(), s = S(), k = A.today(), d = A.day(k), tg = A.target(k);
+    const instant = !!opts.instant || !hudPrev.init || reduceMotion();
+
+    /* livello e anello XP */
+    const lvTitle = A.title(li.lv);
+    const pctOff = (100 - Math.min(100, li.need ? li.cur / li.need * 100 : 0)).toFixed(2);
+    const lvBox = $('#lvBox'), lvN = $('#lvN'), lvT = $('#lvTitle'), xpBar = $('#xpBar'), xpTxt = $('#xpTxt'), lvRing = $('#lvRing');
+    const lvDesc = `Livello ${li.lv} · ${lvTitle} · ${li.cur} / ${li.need} XP`;
+    if (lvBox) { lvBox.title = lvDesc; lvBox.setAttribute('aria-label', lvDesc); }
+    if (instant || li.lv < hudPrev.lv) {
+      animTok.lv++; animTok.xp++;
+      if (lvN) lvN.textContent = li.lv;
+      if (lvT) lvT.textContent = lvTitle;
+      if (xpBar) xpBar.style.strokeDashoffset = pctOff;
+      if (xpTxt) xpTxt.textContent = `${li.cur} / ${li.need} XP`;
+    } else if (li.lv > hudPrev.lv) {
+      const lvTok = ++animTok.lv; animTok.xp++;
+      if (xpBar) xpBar.style.strokeDashoffset = '0';
+      setTimeout(() => {
+        if (animTok.lv !== lvTok) return;
+        if (lvRing) { lvRing.classList.remove('popping'); void lvRing.offsetWidth; lvRing.classList.add('popping'); sparks(lvRing); }
+        if (lvN) lvN.textContent = li.lv;
+        if (lvT) lvT.textContent = lvTitle;
+        if (xpBar) {
+          xpBar.style.transition = 'none';
+          xpBar.style.strokeDashoffset = '100';
+          void xpBar.offsetWidth;
+          if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { xpBar.style.transition = ''; xpBar.style.strokeDashoffset = pctOff; });
+          else { xpBar.style.transition = ''; xpBar.style.strokeDashoffset = pctOff; }
+        }
+        tickNum(xpTxt, 0, li.cur, v => `${v} / ${li.need} XP`, 'xp');
+      }, 360);
+    } else if (li.cur !== hudPrev.xp || li.need !== hudPrev.need) {
+      if (lvN) lvN.textContent = li.lv;
+      if (lvT) lvT.textContent = lvTitle;
+      if (xpBar) xpBar.style.strokeDashoffset = pctOff;
+      if (li.cur > hudPrev.xp) tickNum(xpTxt, hudPrev.xp, li.cur, v => `${v} / ${li.need} XP`, 'xp');
+      else { animTok.xp++; if (xpTxt) xpTxt.textContent = `${li.cur} / ${li.need} XP`; }
+    }
+
+    /* petali */
+    const cPet = $('#cPet'), petN = $('#petN');
+    if (cPet) {
+      cPet.setAttribute('aria-label', `${s.petals} petali`);
+      cPet.title = `${s.petals} petali · spendili nel Negozio di Hana o per pescare carte`;
+    }
+    if (instant || s.petals < hudPrev.pet) {
+      animTok.pet++;
+      if (petN) petN.textContent = s.petals;
+    } else if (s.petals > hudPrev.pet) {
+      const fromP = hudPrev.pet, toP = s.petals, diff = toP - fromP, pTok = ++animTok.pet;
+      const go = () => {
+        if (animTok.pet !== pTok) return;
+        tickNum(petN, fromP, toP, null, 'pet');
+        showPlus(cPet, '+' + diff);
+      };
+      if (opts.fly) setTimeout(go, 420); else go();
+    }
+
+    /* serie e stato della fiamma (spenta / accesa / ghiaccio) */
+    const sv = A.streakView(), cSt = $('#cSt'), stN = $('#stN');
+    const stState = (sv.willFreeze || frozeDay === k) ? 'ice'
+      : (d.min > 0 || d.rest || s.streak.last === k) ? 'on'
+      : 'off';
+    const dayWord = sv.count === 1 ? 'giorno' : 'giorni';
+    const frzWord = s.streak.freezes === 1 ? '1 protezione' : `${s.streak.freezes} protezioni`;
+    const stNote = stState === 'ice'
+      ? (sv.willFreeze ? 'una protezione coprirà il giorno saltato se studi oggi' : 'una protezione ha salvato la serie oggi')
+      : stState === 'on' ? 'attiva oggi' : 'studia oggi per accenderla';
+    const stDesc = `Serie: ${sv.count} ${dayWord} · ${stNote} · ${frzWord}`;
+    if (cSt) {
+      cSt.classList.toggle('st-off', stState === 'off');
+      cSt.classList.toggle('st-on', stState === 'on');
+      cSt.classList.toggle('st-ice', stState === 'ice');
+      cSt.title = stDesc;
+      cSt.setAttribute('aria-label', stDesc);
+    }
+    if (instant || sv.count < hudPrev.st) {
+      animTok.st++;
+      if (stN) stN.textContent = sv.count;
+    } else if (sv.count > hudPrev.st) {
+      tickNum(stN, hudPrev.st, sv.count, null, 'st');
+      showPlus(cSt, '+' + (sv.count - hudPrev.st));
+    }
+
+    /* conto alla rovescia esame / fine piano */
+    const goal = s.settings.exam || A.PLAN_END, n = A.diffDays(k, goal);
+    const cdBox = $('#cdBox'), cdN = $('#cdN'), cdL = $('#cdL');
+    const cdFull = n < 0 ? 'Piano concluso'
+      : s.settings.exam ? (n === 0 ? 'Oggi è il giorno dell’esame!' : n === 1 ? '1 giorno all’esame' : `${n} giorni all’esame`)
+      : (n === 0 ? 'Ultimo giorno del piano' : n === 1 ? '1 giorno a fine piano' : `${n} giorni a fine piano`);
+    if (cdN) cdN.textContent = n >= 0 ? String(n) : '—';
+    if (cdL) { cdL.textContent = n >= 0 ? 'g' : ''; cdL.hidden = n < 0; }
+    if (cdBox) {
+      cdBox.title = cdFull;
+      cdBox.setAttribute('aria-label', cdFull);
+      cdBox.classList.toggle('urgent', n >= 0 && n <= 7);
+    }
+
+    /* notifiche su Hana (lettere non lette + traguardi da riscattare) */
     const unread = (A.Letters ? A.Letters.unreadCount() : 0) + (A.achUnclaimedCount ? A.achUnclaimedCount() : 0);
     const mb = $('#mailBadge');
+    const badgeChanged = hudPrev.init && unread !== hudPrev.unread;
     if (mb) { mb.textContent = unread > 9 ? '9+' : String(unread); mb.hidden = unread === 0; }
+    if (!instant && unread > hudPrev.unread) {
+      if (mb) { mb.classList.remove('bounce'); void mb.offsetWidth; mb.classList.add('bounce'); }
+      const hTab = $('#tabs a[data-tab="hana"]');
+      if (hTab) { hTab.classList.remove('beat'); void hTab.offsetWidth; hTab.classList.add('beat'); }
+    }
+    if (badgeChanged) movePill(true);
+
+    /* linea del giorno */
+    const dl = $('#dayline'), db = $('#dayBar'), dt = $('#dayTxt');
+    const pct = tg.min ? Math.min(100, d.min / tg.min * 100) : 100;
+    if (db) db.style.width = pct.toFixed(1) + '%';
+    if (dl) {
+      dl.classList.toggle('full', d.min >= tg.min);
+      dl.setAttribute('aria-valuemax', String(tg.min));
+      dl.setAttribute('aria-valuenow', String(d.min));
+      dl.title = `Oggi: ${d.min} / ${tg.min} min${d.min >= tg.min ? ' · obiettivo raggiunto!' : ''}`;
+    }
+    if (dt) dt.textContent = `oggi ${d.min}/${tg.min} min`;
+
+    syncAva();
+    hudPrev.init = true; hudPrev.lv = li.lv; hudPrev.xp = li.cur; hudPrev.need = li.need;
+    hudPrev.pet = s.petals; hudPrev.st = sv.count; hudPrev.unread = unread;
   };
 
   /* ---------- finestre ---------- */
-  let cleanup = null;
+  let cleanup = null, setModalOpen = false, setTab = 'tu', pendingImport = null, saveDebounce = null, exportFlash = null;
   const modal = (html, cls) => {
     if (cleanup) { cleanup(); cleanup = null; }
     const m = $('#modal');
@@ -126,7 +341,18 @@
     const f = $('#modalBox').querySelector('input,textarea,button:not(.x)');
     if (f) f.focus();
   };
-  const close = () => { if (cleanup) { cleanup(); cleanup = null; } $('#modal').hidden = true; render(); };
+  const close = () => {
+    if (setModalOpen) {
+      flushSettingsInputs();
+      setModalOpen = false;
+      pendingImport = null;
+      const g = $('.gear');
+      if (g) { g.setAttribute('aria-expanded', 'false'); g.setAttribute('aria-current', cur === 'opzioni' ? 'page' : 'false'); }
+    }
+    if (cleanup) { cleanup(); cleanup = null; }
+    $('#modal').hidden = true;
+    render();
+  };
 
   /* ---------- carte ---------- */
   const rar = r => A.RARITY[r].n;
@@ -491,11 +717,24 @@
     { id: 'perdono', n: 'Perdonarsi', d: 'Hai rimandato? Perdonarti ti aiuta a rimandare meno la prossima volta.', src: 'Wohl, Pychyl & Bennett 2010' }
   ];
   let moodReply = null;
+  const resolvedTheme = () => {
+    const t = S().settings.theme;
+    if (t === 'light' || t === 'dark') return t;
+    return typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  };
   const applyTheme = () => {
     const root = document.documentElement, t = S().settings.theme;
-    if (!root || !root.dataset) return;
-    if (t === 'light' || t === 'dark') root.dataset.theme = t;
-    else delete root.dataset.theme;
+    if (root && root.dataset) {
+      if (t === 'light' || t === 'dark') root.dataset.theme = t;
+      else delete root.dataset.theme;
+    }
+    const dark = resolvedTheme() === 'dark';
+    const ic = $('#themeIc'), btn = $('#themeBtn');
+    if (ic) ic.setAttribute('href', dark ? '#i-moon' : '#i-sun');
+    if (btn) {
+      btn.setAttribute('aria-label', dark ? 'Passa al tema chiaro' : 'Passa al tema scuro');
+      btn.title = dark ? 'Tema scuro · passa al tema chiaro' : 'Tema chiaro · passa al tema scuro';
+    }
   };
   /* nelle lettere lunghe, un invito a scorrere finché il riquadro della risposta non è visibile */
   const replyHint = () => {
@@ -829,49 +1068,349 @@
   /* miniature dei vestiti: Hana inquadrata dal busto in su */
   const drawThumbs = () => document.querySelectorAll('.pic[data-outfit]').forEach(el => { el.innerHTML = A.Hana.thumb(el.dataset.outfit); });
 
-  const vOpzioni = () => {
-    const s = S(), st = s.settings, g = s.gender === 'f' ? 'a' : s.gender === 'm' ? 'o' : 'o/a';
-    return `<section>${vhead('Opzioni')}
-      <form class="settings" data-form="settings">
-        <article class="card"><h3>Tu</h3>
-          <label class="field">Il tuo nome<input name="name" maxlength="30" value="${esc(s.name)}"></label>
-          <fieldset class="field"><legend>Come vuoi che Hana ti parli?</legend>
-            ${[['m', 'Al maschile (pronto)'], ['f', 'Al femminile (pronta)'], ['n', 'Neutro (pronto/a)']].map(([v, l]) => `<label class="radio"><input type="radio" name="gender" value="${v}" ${s.gender === v ? 'checked' : ''}> ${l}</label>`).join('')}
-          </fieldset>
-        </article>
-        <article class="card"><h3>Studio</h3>
-          <div class="row2">
-            <label class="field">Focus (minuti)<input name="focus" type="number" min="5" max="240" value="${st.focus}"></label>
-            <label class="field">Pausa (minuti)<input name="brk" type="number" min="1" max="30" value="${st.brk}"></label>
-          </div>
-          <label class="field">Data dell’esame, cioè dell’ultima prova (facoltativa)<input name="exam" type="date" value="${esc(st.exam)}"></label>
-          <label class="field">Premio abbinato: qualcosa che ti concedi solo mentre studi<input name="bundle" maxlength="80" placeholder="La mia playlist lo-fi preferita" value="${esc(st.bundle)}"></label>
-          <label class="radio"><input type="checkbox" name="quiet" ${st.quiet ? 'checked' : ''}> Niente messaggi di Hana durante le sessioni (come in Modalità Esame)</label>
-        </article>
-        <article class="card"><h3>Hana</h3>
-          <fieldset class="field"><legend>Carattere</legend>
-            <label class="radio"><input type="radio" name="intensity" value="dolce" ${st.intensity !== 'intensa' ? 'checked' : ''}> Dolce</label>
-            <label class="radio"><input type="radio" name="intensity" value="intensa" ${st.intensity === 'intensa' ? 'checked' : ''}> Intensa: broncio quando sparisci, un po’ di gelosia giocosa</label>
-          </fieldset>
-          <p class="small">In modalità intensa Hana non ti toglie mai niente e perdona subito. Nei giorni in cui al check-in dici di essere in ansia o sopraffatt${g}, torna dolce.</p>
-          <label class="radio spicy-opt"><input type="checkbox" name="spicy" ${st.spicy ? 'checked' : ''}> <span><b>Tono piccante (18+)</b>: Hana più diretta, provocante e sensuale (combinabile con Dolce o Intensa)</span></label>
-          <p class="small">Attiva dialoghi e provocazioni più spinte fin dall’inizio (crescenti con l’affinità), appuntamenti serali dedicati, la sottoveste in raso e posta extra. Le scene più intime si chiudono con una dissolvenza e nei giorni di ansia si mette in pausa da sola.</p>
-          <label class="radio"><input type="checkbox" name="sound" ${st.sound ? 'checked' : ''}> Suoni</label>
-        </article>
-        <article class="card"><h3>Aspetto</h3>
-          <fieldset class="field"><legend>Tema</legend>
-            ${[['system', 'Come il sistema'], ['light', 'Chiaro'], ['dark', 'Scuro']].map(([v, l]) => `<label class="radio"><input type="radio" name="theme" value="${v}" ${(st.theme || 'system') === v ? 'checked' : ''}> ${l}</label>`).join('')}
-          </fieldset>
-        </article>
-        <div class="save-bar"><button class="btn big">Salva opzioni</button></div>
-      </form>
-      <article class="card" style="margin-top:16px"><h3>Dati</h3>
-        <p class="small">I progressi restano solo in questo browser. Copia il backup per spostarli o conservarli.</p>
-        <div class="row"><button class="btn soft" data-act="export">Copia il backup</button><label class="btn ghost file">Importa da file<input type="file" accept=".json,application/json" id="importFile" hidden></label></div>
-        <textarea id="ioBox" rows="4" placeholder="Oppure incolla qui un backup e premi Importa"></textarea>
-        <div class="row"><button class="btn ghost" data-act="import">Importa dal testo</button><button class="btn danger" data-act="reset">Ricomincia da zero</button></div>
-      </article></section>`;
+  /* ---------- Impostazioni a finestra con menu laterale + Salvataggio & Dati ---------- */
+  const SET_TABS = [
+    ['tu', 'Profilo', 'i-user'],
+    ['studio', 'Studio', 'i-clock'],
+    ['hana', 'Hana', 'i-heart'],
+    ['aspetto', 'Aspetto', 'i-palette'],
+    ['dati', 'Salvataggio', 'i-db']
+  ];
+  const fmtBytes = n => n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1).replace('.', ',')} KB`;
+  const fmtHours = min => min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${min % 60 ? ' ' + (min % 60) + 'm' : ''}`;
+  const fmtRelTime = iso => {
+    if (!iso) return 'mai';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return 'mai';
+    const now = A.now(), k = A.dkey(d), tk = A.today(), yk = A.addDays(tk, -1);
+    const hm = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    if (k === tk) return `oggi alle ${hm}`;
+    if (k === yk) return `ieri alle ${hm}`;
+    return `${d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}, ${hm}`;
   };
+  const needsExportHint = (meta, sum) => {
+    const active = sum.min >= 20 || sum.sessions >= 1 || sum.cards >= 2;
+    if (!active) return false;
+    if (!meta.lastExportAt) return true;
+    const age = Date.now() - Date.parse(meta.lastExportAt);
+    return Number.isFinite(age) && age > 7 * 864e5;
+  };
+  const requestPersist = () => {
+    try { if (typeof navigator !== 'undefined' && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* opzionale */ }
+  };
+  const flashSaved = (msg) => {
+    const el = $('#setSaveInd');
+    if (!el) return;
+    const ok = A.saveStatus.ok;
+    el.className = 'save-ind ' + (ok ? 'ok pulse' : 'err');
+    el.innerHTML = `<i></i>${esc(ok ? (msg || 'Salvato') : (A.saveStatus.err || 'Errore salvataggio'))}`;
+    setTimeout(() => { if (el && el.classList) el.classList.remove('pulse'); }, 900);
+  };
+  const importPreviewHTML = () => {
+    if (!pendingImport) return '';
+    if (pendingImport.error) {
+      return `<div class="imp-box err" role="alert"><div class="imp-head"><strong>${icon('i-warn')} Impossibile leggere il salvataggio</strong></div><p class="small">${esc(pendingImport.error)}</p><div class="row"><button type="button" class="btn sm ghost" data-act="cancelimport">Chiudi avviso</button></div></div>`;
+    }
+    const p = pendingImport, curSum = A.saveSummary(S()), ps = p.summary;
+    const olderWarn = ps.min < curSum.min ? `<p class="imp-warn">${icon('i-warn')}<span>Questo file ha meno minuti di studio (${fmtHours(ps.min)}) del profilo attuale (${fmtHours(curSum.min)}). Prima di importare salveremo comunque una copia di sicurezza del profilo attuale.</span></p>` : '';
+    return `<div class="imp-box ok">
+      <div class="imp-head"><strong>Anteprima salvataggio pronto</strong><span class="pill">v${p.format}${p.exportedAt ? ' · ' + esc(fmtRelTime(p.exportedAt)) : ''}</span></div>
+      <div class="save-stats compact">
+        <div class="sstat"><b>${esc(ps.name)}</b><small>Profilo</small></div>
+        <div class="sstat"><b>Lv ${ps.lv}</b><small>${esc(ps.title)}</small></div>
+        <div class="sstat"><b>${fmtHours(ps.min)}</b><small>Serie ${ps.streak}g</small></div>
+        <div class="sstat"><b>${ps.cards}/${A.CARDS.length}</b><small>${esc(ps.stage)}</small></div>
+      </div>
+      ${olderWarn}
+      <div class="row"><button type="button" class="btn" data-act="confirmimport">${icon('i-check')} Ripristina questo salvataggio</button><button type="button" class="btn ghost" data-act="cancelimport">Annulla</button></div>
+    </div>`;
+  };
+  const dataPaneHTML = () => {
+    const s = S(), meta = A.saveMeta(), sum = A.saveSummary(s), snap = A.getSnapshot();
+    const size = A.saveStatus.size || meta.size || JSON.stringify(s).length;
+    const warn = needsExportHint(meta, sum);
+    const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+    const snapLbl = snap ? ({ 'pre-import': 'prima dell’ultimo import', 'pre-reset': 'prima dell’ultimo reset', undo: 'dallo stato precedente' }[snap.reason] || 'come copia locale') : '';
+    return `<div class="set-head"><h3>Salvataggio e condivisione</h3><p class="small">Ogni progresso si salva automaticamente in questo browser con una copia locale di emergenza. Scarica un file per fare backup o spostare il gioco su un altro dispositivo.</p></div>
+      <div class="set-card save-health ${A.saveStatus.ok ? '' : 'is-err'}">
+        <div class="sh-top">
+          <div class="sh-status"><i class="sdot ${A.saveStatus.ok ? 'ok' : 'err'}"></i><div><b>${A.saveStatus.ok ? 'Salvataggio automatico attivo' : esc(A.saveStatus.err || 'Archiviazione non disponibile')}</b><small>Salvato: ${esc(fmtRelTime(meta.savedAt || A.saveStatus.savedAt))} · File: ${esc(fmtRelTime(meta.lastExportAt))}</small></div></div>
+          <span class="pill">${fmtBytes(size)} · protetto</span>
+        </div>
+        <div class="save-stats">
+          <div class="sstat"><b>Lv ${sum.lv}</b><small>${esc(sum.title)}</small></div>
+          <div class="sstat"><b>${fmtHours(sum.min)}</b><small>${sum.sessions} ${sum.sessions === 1 ? 'sessione' : 'sessioni'}</small></div>
+          <div class="sstat"><b>${sum.cards}/${A.CARDS.length}</b><small>Carte</small></div>
+          <div class="sstat"><b>${esc(sum.stage)}</b><small>${sum.ach}/${A.ACH.length} traguardi</small></div>
+        </div>
+        ${warn ? `<p class="save-tip">Consiglio: salva un file <code>.json</code> di tanto in tanto per tenere i tuoi progressi al sicuro anche fuori dal browser.</p>` : ''}
+      </div>
+
+      <div class="set-card">
+        <div class="sc-title"><h4>Esporta e condividi</h4><p class="small">Crea un file portabile con tutto il profilo, la storia con Hana, le lettere e le carte.</p></div>
+        <div class="save-cta">
+          <button type="button" class="btn ${exportFlash === 'dl' ? 'ok-flash' : ''}" data-act="downloadsave">${icon(exportFlash === 'dl' ? 'i-check' : 'i-download')} ${exportFlash === 'dl' ? 'File scaricato!' : 'Salva su file (.json)'}</button>
+          <button type="button" class="btn soft ${exportFlash === 'cp' ? 'ok-flash' : ''}" data-act="export">${icon(exportFlash === 'cp' ? 'i-check' : 'i-copy')} ${exportFlash === 'cp' ? 'Copiato!' : 'Copia codice'}</button>
+          ${canShare ? `<button type="button" class="btn ghost" data-act="sharesave">Condividi…</button>` : ''}
+        </div>
+      </div>
+
+      <div class="set-card">
+        <div class="sc-title"><h4>Importa da file</h4><p class="small">Ripristina un salvataggio da un altro computer, telefono o backup precedente. Vedrai l’anteprima prima di sostituire i dati.</p></div>
+        <label class="dropzone" id="dropzone" for="importFile">
+          <span class="dz-ic" aria-hidden="true">${icon('i-upload')}</span>
+          <strong>Trascina qui il file .json oppure clicca per sceglierlo</strong>
+          <small>Compatibile con tutti i salvataggi ASD Quest (nuovi file .json e vecchi backup)</small>
+          <input type="file" accept=".json,application/json" id="importFile" hidden>
+        </label>
+        <div id="importPreview">${importPreviewHTML()}</div>
+        <details class="paste-drawer">
+          <summary>Oppure incolla un codice backup copiato</summary>
+          <div class="paste-in">
+            <textarea id="ioBox" rows="3" placeholder="Incolla qui il testo JSON del backup..."></textarea>
+            <button type="button" class="btn sm soft" data-act="import">Analizza codice</button>
+          </div>
+        </details>
+      </div>
+
+      ${snap ? `<div class="set-card snap-card">
+        <div class="snap-row">
+          <div><h4>Rete di sicurezza locale</h4><p class="small">Copia automatica salvata ${esc(snapLbl)} (${esc(fmtRelTime(snap.savedAt))}): <b>${esc(snap.summary.name)}</b> · Lv ${snap.summary.lv} · ${fmtHours(snap.summary.min)}</p></div>
+          <button type="button" class="btn sm soft" data-act="restoresnap">${icon('i-undo')} Ripristina</button>
+        </div>
+      </div>` : ''}
+
+      <div class="set-card danger-zone">
+        <div class="sc-title"><h4>Zona pericolosa</h4><p class="small">Cancella i progressi in questo browser per ricominciare dal giorno 1. Prima della cancellazione salviamo una copia recuperabile qui sopra.</p></div>
+        <div class="row">
+          <button type="button" class="btn sm ghost" data-act="downloadsave">${icon('i-download')} Scarica prima un backup</button>
+          <button type="button" class="btn sm danger" data-act="reset">Ricomincia da zero</button>
+        </div>
+      </div>`;
+  };
+  const renderSettingsShell = (inModal) => {
+    const s = S(), st = s.settings, g = s.gender === 'f' ? 'a' : s.gender === 'm' ? 'o' : 'o/a';
+    const meta = A.saveMeta(), sum = A.saveSummary(s), warn = needsExportHint(meta, sum);
+    const goal = st.exam || A.PLAN_END, nDays = A.diffDays(A.today(), goal);
+    const examHint = st.exam ? (nDays >= 0 ? `Mancano ${nDays} ${nDays === 1 ? 'giorno' : 'giorni'}` : 'Data passata') : `Fine piano: ${A.fmtD(A.PLAN_END)}`;
+    return `<div class="settings-shell ${inModal ? 'in-modal' : 'inline'}" id="settingsShell">
+      <aside class="set-nav" aria-label="Categorie impostazioni">
+        <div class="set-nav-top"><h2>Impostazioni</h2></div>
+        <div class="set-menu" role="tablist">
+          ${SET_TABS.map(([k, lbl, ic]) => `<button type="button" class="set-item ${setTab === k ? 'on' : ''}" role="tab" aria-selected="${setTab === k}" data-act="settab" data-arg="${k}">${icon(ic)}<span>${lbl}</span>${k === 'dati' && warn ? '<i class="set-dot" aria-hidden="true" title="Consigliato un backup su file"></i>' : ''}</button>`).join('')}
+        </div>
+        <div class="set-foot">
+          <span class="save-ind ${A.saveStatus.ok ? 'ok' : 'err'}" id="setSaveInd"><i></i>${A.saveStatus.ok ? 'Salvato automaticamente' : esc(A.saveStatus.err || 'Errore')}</span>
+        </div>
+      </aside>
+      <div class="set-main">
+        <form class="set-form" data-form="settings">
+          <div class="set-pane" data-pane="tu" role="tabpanel" ${setTab === 'tu' ? '' : 'hidden'}>
+            <div class="set-head"><h3>Profilo</h3><p class="small">Il tuo nome e il modo in cui Hana si rivolge a te nei dialoghi e nelle lettere.</p></div>
+            <div class="set-card profile-banner">
+              <span class="pb-badge" aria-hidden="true">${sum.lv}</span>
+              <div><b>${esc(sum.name)}</b><small>Livello ${sum.lv} · ${esc(sum.title)} · ${fmtHours(sum.min)} di studio · ${esc(sum.stage)}</small></div>
+            </div>
+            <div class="set-card">
+              <label class="field">Il tuo nome<input name="name" data-set="name" maxlength="30" placeholder="Come ti chiami?" value="${esc(s.name)}"></label>
+              <div class="field">
+                <span class="flbl">Come vuoi che Hana ti parli?</span>
+                <div class="seg-ctrl" role="group" aria-label="Genere nei dialoghi">
+                  ${[['m', 'Maschile', 'pronto'], ['f', 'Femminile', 'pronta'], ['n', 'Neutro', 'pronto/a']].map(([v, l, ex]) => `<button type="button" class="seg-btn ${s.gender === v ? 'on' : ''}" data-act="setval" data-arg="gender:${v}" aria-pressed="${s.gender === v}"><b>${l}</b><small>${ex}</small></button>`).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="set-pane" data-pane="studio" role="tabpanel" ${setTab === 'studio' ? '' : 'hidden'}>
+            <div class="set-head"><h3>Studio e sessioni</h3><p class="small">Durata predefinita del timer, data della prova e notifiche durante il focus.</p></div>
+            <div class="set-card">
+              <div class="set-split">
+                <div><b>Durata Focus</b><small>Minuti di ogni sessione standard</small></div>
+                <div class="preset-row">
+                  ${[15, 25, 45, 50].map(m => `<button type="button" class="chip sm ${st.focus === m ? 'on' : ''}" data-act="setval" data-arg="focus:${m}">${m}m</button>`).join('')}
+                  <input class="num-in" name="focus" data-set="focus" type="number" min="5" max="240" aria-label="Minuti di focus" value="${st.focus}">
+                </div>
+              </div>
+              <div class="set-div"></div>
+              <div class="set-split">
+                <div><b>Durata Pausa</b><small>Riposo consigliato tra due sessioni</small></div>
+                <div class="preset-row">
+                  ${[3, 5, 10, 15].map(m => `<button type="button" class="chip sm ${st.brk === m ? 'on' : ''}" data-act="setval" data-arg="brk:${m}">${m}m</button>`).join('')}
+                  <input class="num-in" name="brk" data-set="brk" type="number" min="1" max="30" aria-label="Minuti di pausa" value="${st.brk}">
+                </div>
+              </div>
+            </div>
+            <div class="set-card">
+              <div class="set-split">
+                <label class="field" style="flex:1">Data dell’esame (facoltativa)<input name="exam" data-set="exam" type="date" value="${esc(st.exam)}"></label>
+                <span class="pill" id="examHintPill">${esc(examHint)}</span>
+              </div>
+              <label class="field">Premio abbinato<input name="bundle" data-set="bundle" maxlength="80" placeholder="Qualcosa che ti concedi solo mentre studi (es. playlist lo-fi)" value="${esc(st.bundle)}"></label>
+              <label class="sw-row">
+                <span><b>Modalità silenziosa in sessione</b><small>Niente messaggi di Hana durante il focus (come in Modalità Esame)</small></span>
+                <span class="switch"><input type="checkbox" name="quiet" data-set="quiet" ${st.quiet ? 'checked' : ''}><i></i></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="set-pane" data-pane="hana" role="tabpanel" ${setTab === 'hana' ? '' : 'hidden'}>
+            <div class="set-head"><h3>Hana</h3><p class="small">Scegli come si comporta Hana e gestisci i suoni del gioco.</p></div>
+            <div class="set-card">
+              <span class="flbl">Carattere</span>
+              <div class="choice-cards" role="group" aria-label="Carattere di Hana">
+                <button type="button" class="ccard ${st.intensity !== 'intensa' ? 'on' : ''}" data-act="setval" data-arg="intensity:dolce" aria-pressed="${st.intensity !== 'intensa'}">
+                  <div class="cc-top"><b>Dolce</b><span class="cc-chk">${icon('i-check')}</span></div>
+                  <small>Sempre accogliente e comprensiva, anche quando salti qualche giorno.</small>
+                </button>
+                <button type="button" class="ccard ${st.intensity === 'intensa' ? 'on' : ''}" data-act="setval" data-arg="intensity:intensa" aria-pressed="${st.intensity === 'intensa'}">
+                  <div class="cc-top"><b>Intensa</b><span class="cc-chk">${icon('i-check')}</span></div>
+                  <small>Broncio leggero e gelosia giocosa se sparisci, ma perdona subito e torna dolce se sei in ansia o sopraffatt${g}.</small>
+                </button>
+              </div>
+            </div>
+            <div class="set-card">
+              <label class="sw-row">
+                <span><b>Tono piccante (18+) <em class="tag18">18+</em></b><small>Hana più diretta, provocante e sensuale fin dall’inizio (combinabile con Dolce o Intensa). Sblocca appuntamenti serali, sottoveste in raso e posta extra; si sospende da sola nei giorni di ansia.</small></span>
+                <span class="switch"><input type="checkbox" name="spicy" data-set="spicy" ${st.spicy ? 'checked' : ''}><i></i></span>
+              </label>
+              <div class="set-div"></div>
+              <label class="sw-row">
+                <span><b>Effetti sonori</b><small>Piccoli toni morbidi all’inizio e fine sessione, carte e traguardi</small></span>
+                <span class="switch"><input type="checkbox" name="sound" data-set="sound" ${st.sound ? 'checked' : ''}><i></i></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="set-pane" data-pane="aspetto" role="tabpanel" ${setTab === 'aspetto' ? '' : 'hidden'}>
+            <div class="set-head"><h3>Aspetto</h3><p class="small">Scegli i colori dell’interfaccia. Il cambio è immediato e sincronizzato con l’icona nella barra in alto.</p></div>
+            <div class="set-card">
+              <span class="flbl">Tema</span>
+              <div class="theme-cards" role="group" aria-label="Tema dell'interfaccia">
+                ${[['system', 'Sistema', 'Segue il dispositivo'], ['light', 'Chiaro', 'Rosa pastello e crema'], ['dark', 'Scuro', 'Prugna morbido da sera']].map(([v, l, d]) => {
+                  const on = (st.theme || 'system') === v;
+                  return `<button type="button" class="tcard t-${v} ${on ? 'on' : ''}" data-act="setval" data-arg="theme:${v}" aria-pressed="${on}">
+                    <span class="tprev" aria-hidden="true"><i></i><i></i></span>
+                    <b>${l}</b><small>${d}</small>
+                  </button>`;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="set-pane" data-pane="dati" id="setDataPane" role="tabpanel" ${setTab === 'dati' ? '' : 'hidden'}>
+            ${dataPaneHTML()}
+          </div>
+        </form>
+      </div>
+    </div>`;
+  };
+  const openSettings = (tab) => {
+    if (tab && SET_TABS.some(t => t[0] === tab)) setTab = tab;
+    pendingImport = null;
+    setModalOpen = true;
+    modal(renderSettingsShell(true), 'settings-modal');
+    const g = $('.gear');
+    if (g) { g.setAttribute('aria-expanded', 'true'); g.setAttribute('aria-current', 'page'); }
+  };
+  const refreshDataPane = () => {
+    const dp = $('#setDataPane');
+    if (dp) dp.innerHTML = dataPaneHTML();
+  };
+  const syncSettingsVisuals = () => {
+    const sh = $('#settingsShell'); if (!sh) return;
+    const s = S(), st = s.settings;
+    sh.querySelectorAll('[data-act="setval"]').forEach(b => {
+      const [k, v] = (b.dataset.arg || '').split(':');
+      const on = k === 'gender' ? s.gender === v
+        : k === 'focus' ? st.focus === +v
+        : k === 'brk' ? st.brk === +v
+        : k === 'intensity' ? (v === 'intensa' ? st.intensity === 'intensa' : st.intensity !== 'intensa')
+        : k === 'theme' ? (st.theme || 'system') === v : false;
+      b.classList.toggle('on', on);
+      if (b.hasAttribute('aria-pressed')) b.setAttribute('aria-pressed', String(on));
+    });
+    const fIn = sh.querySelector('input[data-set="focus"]'), bIn = sh.querySelector('input[data-set="brk"]');
+    if (fIn && document.activeElement !== fIn) fIn.value = st.focus;
+    if (bIn && document.activeElement !== bIn) bIn.value = st.brk;
+    const eh = $('#examHintPill');
+    if (eh) {
+      const goal = st.exam || A.PLAN_END, nDays = A.diffDays(A.today(), goal);
+      eh.textContent = st.exam ? (nDays >= 0 ? `Mancano ${nDays} ${nDays === 1 ? 'giorno' : 'giorni'}` : 'Data passata') : `Fine piano: ${A.fmtD(A.PLAN_END)}`;
+    }
+    const pb = sh.querySelector('.profile-banner');
+    if (pb) {
+      const sum = A.saveSummary(s);
+      const b = pb.querySelector('b'), sm = pb.querySelector('small');
+      if (b) b.textContent = sum.name;
+      if (sm) sm.textContent = `Livello ${sum.lv} · ${sum.title} · ${fmtHours(sum.min)} di studio · ${sum.stage}`;
+    }
+  };
+  const applySetting = (key, rawVal) => {
+    const s = S(), st = s.settings;
+    if (key === 'name') s.name = String(rawVal || '').trim().slice(0, 30);
+    else if (key === 'gender' && ['m', 'f', 'n'].includes(rawVal)) s.gender = rawVal;
+    else if (key === 'focus') st.focus = Math.max(5, Math.min(240, Math.round(+rawVal || 25)));
+    else if (key === 'brk') st.brk = Math.max(1, Math.min(30, Math.round(+rawVal || 5)));
+    else if (key === 'exam') st.exam = String(rawVal || '');
+    else if (key === 'bundle') st.bundle = String(rawVal || '').trim().slice(0, 80);
+    else if (key === 'quiet') st.quiet = !!rawVal;
+    else if (key === 'sound') st.sound = !!rawVal;
+    else if (key === 'intensity') st.intensity = rawVal === 'intensa' ? 'intensa' : 'dolce';
+    else if (key === 'spicy') {
+      const was = !!st.spicy;
+      st.spicy = !!rawVal;
+      if (!st.spicy && s.outfit === 'night') { s.outfit = 'divisa'; A.Hana.draw(); }
+      if (A.Letters) A.Letters.sync();
+      if (!was && st.spicy) say(['heated|Ah, quindi togliamo i filtri, {nick}? ...Bene. Avevo giusto voglia di smettere di fare solo la brava tutor.'].concat(flush()));
+    } else if (key === 'theme') {
+      st.theme = ['light', 'dark'].includes(rawVal) ? rawVal : 'system';
+      applyTheme();
+    }
+    A.save();
+    requestPersist();
+    hud();
+    syncSettingsVisuals();
+    flashSaved('Salvato');
+    if (setModalOpen && cur !== 'opzioni' && VIEWS[cur]) {
+      $('#view').innerHTML = VIEWS[cur]();
+      if (TAB[cur] === 'hana' && hanaSub === 'stile') drawThumbs();
+    }
+  };
+  const flushSettingsInputs = () => {
+    clearTimeout(saveDebounce);
+    const sh = $('#settingsShell'); if (!sh) return;
+    let changed = false;
+    const s = S(), st = s.settings;
+    const g = sel => sh.querySelector(sel);
+    const nIn = g('input[data-set="name"]'); if (nIn && nIn.value.trim().slice(0, 30) !== s.name) { s.name = nIn.value.trim().slice(0, 30); changed = true; }
+    const fIn = g('input[data-set="focus"]'); if (fIn) { const v = Math.max(5, Math.min(240, Math.round(+fIn.value || 25))); if (v !== st.focus) { st.focus = v; changed = true; } }
+    const bIn = g('input[data-set="brk"]'); if (bIn) { const v = Math.max(1, Math.min(30, Math.round(+bIn.value || 5))); if (v !== st.brk) { st.brk = v; changed = true; } }
+    const eIn = g('input[data-set="exam"]'); if (eIn && eIn.value !== st.exam) { st.exam = eIn.value; changed = true; }
+    const buIn = g('input[data-set="bundle"]'); if (buIn && buIn.value.trim().slice(0, 80) !== st.bundle) { st.bundle = buIn.value.trim().slice(0, 80); changed = true; }
+    if (changed) { A.save(); hud(); }
+  };
+  const stageImport = (txt) => {
+    const parsed = A.parseBackup(txt);
+    pendingImport = parsed.ok ? parsed : { error: parsed.error };
+    const box = $('#importPreview');
+    if (box) box.innerHTML = importPreviewHTML();
+    else if (parsed.ok) {
+      A.applyBackup(parsed.state, 'pre-import');
+      afterStateReplace('happy|Salvataggio importato! Bentornat[o|a], {nick}.');
+    } else say('worried|' + parsed.error);
+  };
+  const afterStateReplace = (line) => {
+    hudPrev.init = false; frozeDay = null; pendingImport = null;
+    if (A.Letters) A.Letters.sync(true);
+    applyTheme(); A.Hana.draw(); A.drawScene($('#scene'));
+    if (setModalOpen) {
+      $('#modalBox').innerHTML = `<button class="x" data-act="close" aria-label="Chiudi">×</button>` + renderSettingsShell(true);
+    }
+    render();
+    if (line) say(line);
+  };
+  const vOpzioni = () => `<section class="settings-inline">${renderSettingsShell(false)}</section>`;
 
   const VIEWS = {
     oggi: vOggi, percorso: () => vPercorso(), mappa: () => vPercorso('piano'), argomenti: () => vPercorso('argomenti'),
@@ -884,19 +1423,26 @@
     carte: 'carte', rifugio: 'rifugio',
     hana: 'hana', relazione: 'hana', posta: 'hana', stile: 'hana', guardaroba: 'hana', traguardi: 'hana'
   };
-  let cur = 'oggi';
+  let cur = 'oggi', prevTab = null;
   const render = () => {
     let h = location.hash.slice(1);
     if (!VIEWS[h]) h = 'oggi';
     const keep = $('#topicSel') ? $('#topicSel').value : '';
-    cur = h;
-    document.querySelectorAll('#tabs a').forEach(a => a.setAttribute('aria-current', a.dataset.tab === TAB[h] ? 'page' : 'false'));
-    $('.gear').setAttribute('aria-current', h === 'opzioni' ? 'page' : 'false');
+    const nextTab = TAB[h] || null;
+    const tabChanged = prevTab !== null && nextTab !== prevTab;
+    cur = h; prevTab = nextTab;
+    document.querySelectorAll('#tabs a').forEach(a => a.setAttribute('aria-current', a.dataset.tab === nextTab ? 'page' : 'false'));
+    $('.gear').setAttribute('aria-current', (h === 'opzioni' || setModalOpen) ? 'page' : 'false');
     $('#view').innerHTML = VIEWS[h]();
     if (keep && $('#topicSel')) $('#topicSel').value = keep;
     topicLabel();
-    if (TAB[h] === 'hana' && hanaSub === 'stile') drawThumbs();
+    if (nextTab === 'hana' && hanaSub === 'stile') drawThumbs();
     hud();
+    movePill(!tabChanged);
+    if (tabChanged && nextTab && !reduceMotion()) {
+      const act = $('#tabs a[aria-current="page"]');
+      if (act) { act.classList.remove('pop-ic'); void act.offsetWidth; act.classList.add('pop-ic'); }
+    }
   };
   const topicLabel = () => { const sel = $('#topicSel'), l = $('#topicLbl'); if (sel && l) l.textContent = sel.value || 'nessuno'; };
 
@@ -1111,6 +1657,39 @@
   /* ---------- azioni ---------- */
   const ACT = {
     close,
+    theme: (a, b) => {
+      S().settings.theme = resolvedTheme() === 'dark' ? 'light' : 'dark';
+      A.save();
+      if (b && !reduceMotion()) {
+        b.classList.remove('spin');
+        void b.offsetWidth;
+        b.classList.add('spin');
+        setTimeout(() => b.classList.remove('spin'), 400);
+      }
+      applyTheme();
+      syncSettingsVisuals();
+      if (cur === 'opzioni' && !setModalOpen) render();
+    },
+    settings: tab => openSettings(tab),
+    settab: tab => {
+      if (!SET_TABS.some(t => t[0] === tab)) return;
+      flushSettingsInputs();
+      setTab = tab;
+      const sh = $('#settingsShell'); if (!sh) return;
+      sh.querySelectorAll('.set-item').forEach(b => {
+        const on = b.dataset.arg === tab;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-selected', String(on));
+      });
+      sh.querySelectorAll('.set-pane').forEach(p => { p.hidden = p.dataset.pane !== tab; });
+      if (tab === 'dati') refreshDataPane();
+      const sm = sh.querySelector('.set-main'); if (sm) sm.scrollTop = 0;
+    },
+    setval: arg => {
+      const i = String(arg || '').indexOf(':');
+      if (i < 1) return;
+      applySetting(arg.slice(0, i), arg.slice(i + 1));
+    },
     start: m => { close(); startSession(+m || S().settings.focus); },
     five: () => { close(); startSession(5, 'five'); },
     startbreak: () => { close(); startSession(S().settings.brk, 'break'); },
@@ -1265,58 +1844,104 @@
       if (A.sceneOpen(sc)) S().bg = id; else if (!A.buy('bg', id)) return;
       A.save(); A.drawScene($('#scene')); render(); hud();
     },
-    export: (a, b) => {
-      const txt = JSON.stringify(S());
-      $('#ioBox').value = txt;
-      const ok = () => { b.textContent = 'Copiato'; setTimeout(() => { b.textContent = 'Copia il backup'; }, 1600); };
-      try { navigator.clipboard.writeText(txt).then(ok, () => { $('#ioBox').select(); b.textContent = 'Selezionato: copia con Ctrl+C'; }); } catch (e) { $('#ioBox').select(); }
+    downloadsave: () => {
+      const pack = A.exportBackup();
+      requestPersist();
+      try {
+        const blob = new Blob([pack.json], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url; link.download = pack.filename;
+        document.body.appendChild(link); link.click(); link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch (e) { /* fallback in ambienti senza Blob/URL */ }
+      exportFlash = 'dl';
+      refreshDataPane();
+      setTimeout(() => { if (exportFlash === 'dl') { exportFlash = null; refreshDataPane(); } }, 2000);
+      flashSaved('Backup scaricato');
+      toast(`<b>Salvataggio esportato</b><span>${esc(pack.filename)}</span>`);
     },
-    import: () => importText($('#ioBox').value),
+    sharesave: () => {
+      const pack = A.exportBackup();
+      requestPersist();
+      try {
+        const file = typeof File === 'function' ? new File([pack.json], pack.filename, { type: 'application/json' }) : null;
+        if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({ title: 'Salvataggio ASD Quest', text: 'Backup dei progressi di ASD Quest con Hana', files: [file] }).catch(() => {});
+        } else if (navigator.share) {
+          navigator.share({ title: 'Salvataggio ASD Quest', text: pack.json }).catch(() => {});
+        }
+      } catch (e) { /* annullato */ }
+      refreshDataPane();
+    },
+    export: () => {
+      const pack = A.exportBackup();
+      const done = (selectFallback) => {
+        exportFlash = 'cp';
+        refreshDataPane();
+        if (selectFallback) {
+          const io = $('#ioBox');
+          if (io) { io.value = pack.json; const det = io.closest('details'); if (det) det.open = true; io.select(); }
+        }
+        setTimeout(() => { if (exportFlash === 'cp') { exportFlash = null; refreshDataPane(); } }, 2000);
+        flashSaved('Codice copiato');
+      };
+      try { navigator.clipboard.writeText(pack.json).then(() => done(false), () => done(true)); }
+      catch (e) { done(true); }
+    },
+    import: () => { const io = $('#ioBox'); stageImport(io ? io.value : ''); },
+    confirmimport: () => {
+      if (!pendingImport || !pendingImport.ok) return;
+      A.applyBackup(pendingImport.state, 'pre-import');
+      afterStateReplace('happy|Salvataggio importato! Bentornat[o|a], {nick}.');
+      toast('<b>Salvataggio ripristinato</b><span>Il profilo precedente resta nella rete di sicurezza locale</span>');
+    },
+    cancelimport: () => {
+      pendingImport = null;
+      const box = $('#importPreview'); if (box) box.innerHTML = '';
+      const f = $('#importFile'); if (f) f.value = '';
+    },
+    restoresnap: () => {
+      if (!A.restoreSnapshot()) return;
+      afterStateReplace('happy|Ho recuperato il salvataggio precedente. Tutto al sicuro, {nick}!');
+      toast('<b>Profilo precedente ripristinato</b><span>Puoi tornare indietro di nuovo in qualsiasi momento</span>');
+    },
     reset: (a, b) => {
-      if (b.dataset.sure) { try { localStorage.removeItem(A.KEY); } catch (e) { } A.S = A.fresh(); A.save(); location.hash = 'oggi'; A.Hana.draw(); A.drawScene($('#scene')); render(); greet(); return; }
+      if (b.dataset.sure) {
+        clearTimeout(saveDebounce);
+        A.saveSnapshot('pre-reset');
+        try { localStorage.removeItem(A.KEY); localStorage.removeItem(A.BAK_KEY); } catch (e) { }
+        A.S = A.fresh(); A.save(true);
+        hudPrev.init = false; frozeDay = null; pendingImport = null; setModalOpen = false;
+        const g = $('.gear');
+        if (g) { g.setAttribute('aria-expanded', 'false'); g.setAttribute('aria-current', 'false'); }
+        $('#modal').hidden = true;
+        location.hash = 'oggi'; applyTheme(); A.Hana.draw(); A.drawScene($('#scene')); render(); greet();
+        toast('<b>Profilo azzerato</b><span>Una copia del profilo precedente è recuperabile in Impostazioni → Salvataggio</span>');
+        return;
+      }
       b.dataset.sure = '1'; b.textContent = 'Sicur' + (S().gender === 'f' ? 'a' : S().gender === 'm' ? 'o' : 'o/a') + '? Tocca di nuovo per cancellare tutto';
     }
   };
-  const importText = txt => {
-    try {
-      const o = JSON.parse(txt);
-      if (!o || typeof o !== 'object' || o.v !== 1) throw new Error('formato');
-      localStorage.setItem(A.KEY, JSON.stringify(o));
-      A.S = A.load(); if (A.Letters) A.Letters.sync(true); A.Hana.draw(); A.drawScene($('#scene')); render();
-      say('happy|Backup importato! Bentornat[o|a], {nick}.');
-    } catch (e) { say('worried|Questo testo non sembra un backup di ASD Quest.'); }
+  const readImportFile = file => {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { pendingImport = { error: 'File troppo grande (massimo 5 MB).' }; const box = $('#importPreview'); if (box) box.innerHTML = importPreviewHTML(); return; }
+    const r = new FileReader();
+    r.onload = () => stageImport(String(r.result || ''));
+    r.onerror = () => { pendingImport = { error: 'Errore nella lettura del file.' }; const box = $('#importPreview'); if (box) box.innerHTML = importPreviewHTML(); };
+    r.readAsText(file);
   };
 
   /* ---------- moduli ---------- */
   const FORMS = {
     onboard: f => {
       S().name = f.name.value.trim().slice(0, 30); S().gender = f.gender.value; S().onboarded = true; S().seen.p0 = A.today();
-      A.save(); close(); render();
+      A.save(true); requestPersist(); close(); render();
       const p = A.phaseOf(A.today());
       say(A.LINES.after_intro.concat(A.LINES.chapter[p.id] || []), { choices: [{ label: 'Solo 5 minuti', fn: () => startSession(5, 'five') }, { label: `Focus · ${S().settings.focus} min`, fn: () => startSession(S().settings.focus) }] });
       S().seen[p.id] = A.today(); A.save();
     },
-    settings: f => {
-      const s = S();
-      s.name = f.name.value.trim().slice(0, 30) || s.name;
-      s.gender = f.gender.value || s.gender;
-      s.settings.focus = Math.max(5, Math.min(240, +f.focus.value || 25));
-      s.settings.quiet = f.quiet.checked;
-      s.settings.brk = Math.max(1, Math.min(30, +f.brk.value || 5));
-      s.settings.exam = f.exam.value || '';
-      s.settings.bundle = f.bundle.value.trim();
-      s.settings.sound = f.sound.checked;
-      const wasSpicy = !!s.settings.spicy;
-      s.settings.intensity = f.intensity.value === 'intensa' ? 'intensa' : 'dolce';
-      s.settings.spicy = !!(f.spicy && f.spicy.checked);
-      if (!s.settings.spicy && s.outfit === 'night') { s.outfit = 'divisa'; A.Hana.draw(); }
-      s.settings.theme = ['light', 'dark'].includes(f.theme.value) ? f.theme.value : 'system';
-      applyTheme();
-      if (A.Letters) A.Letters.sync();
-      A.save(); render();
-      if (!wasSpicy && s.settings.spicy) say(['heated|Ah, quindi togliamo i filtri, {nick}? ...Bene. Avevo giusto voglia di smettere di fare solo la brava tutor.'].concat(flush()));
-      else say(['happy|Salvato!'].concat(flush()));
-    },
+    settings: () => { flushSettingsInputs(); flashSaved('Salvato'); },
     addtopic: f => {
       const n = f.n.value.trim(); if (!n) return;
       S().custom.push({ id: 'c_' + Date.now().toString(36), g: f.g.value, n });
@@ -1380,9 +2005,38 @@
     });
     document.addEventListener('change', e => {
       if (e.target.id === 'importFile' && e.target.files[0]) {
-        const r = new FileReader(); r.onload = () => importText(r.result); r.readAsText(e.target.files[0]);
+        readImportFile(e.target.files[0]);
+      } else if (e.target.dataset && e.target.dataset.set) {
+        const k = e.target.dataset.set;
+        applySetting(k, e.target.type === 'checkbox' ? e.target.checked : e.target.value);
       }
     });
+    document.addEventListener('input', e => {
+      if (!e.target.dataset || !e.target.dataset.set || e.target.type === 'checkbox') return;
+      const k = e.target.dataset.set, v = e.target.value;
+      clearTimeout(saveDebounce);
+      saveDebounce = setTimeout(() => applySetting(k, v), 320);
+    });
+    document.addEventListener('dragover', e => {
+      const dz = e.target && e.target.closest ? e.target.closest('#dropzone') : null;
+      if (!dz) return;
+      e.preventDefault();
+      dz.classList.add('drag');
+    });
+    document.addEventListener('dragleave', e => {
+      const dz = e.target && e.target.closest ? e.target.closest('#dropzone') : null;
+      if (dz && (!e.relatedTarget || !dz.contains(e.relatedTarget))) dz.classList.remove('drag');
+    });
+    document.addEventListener('drop', e => {
+      const dz = e.target && e.target.closest ? e.target.closest('#dropzone') : null;
+      if (!dz) return;
+      e.preventDefault();
+      dz.classList.remove('drag');
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) readImportFile(file);
+    });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { flushSettingsInputs(); A.save(true); } });
+    window.addEventListener('pagehide', () => { flushSettingsInputs(); A.save(true); });
     $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') close(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal').hidden) close(); });
     $('#hana').addEventListener('click', () => {
@@ -1395,9 +2049,13 @@
       if (e.key !== A.KEY) return;
       A.S = A.load();
       if (S().session && !tickT) runTimer(); else if (!S().session && tickT) stopTimerUI();
-      A.Hana.draw(); A.drawScene($('#scene')); render();
+      applyTheme(); A.Hana.draw(); A.drawScene($('#scene')); render();
     });
-    window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+    const onScroll = () => { const h = $('#hud'); if (h) h.classList.toggle('compact', (window.scrollY || 0) > 30); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', () => movePill(true));
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => movePill(true));
+    window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); onScroll(); });
     /* su mobile la striscia di Hana si può ridurre; si riapre da sola quando Hana parla */
     $('#shrink').addEventListener('click', e => {
       e.stopPropagation();
@@ -1414,10 +2072,13 @@
     setInterval(() => { if (!S().session) hud(); }, 60000);
     if (A.Letters) A.Letters.sync(true);
     render();
+    onScroll();
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => movePill(true));
     if (S().session) runTimer(); // se il tempo è già scaduto, il primo tick chiude la sessione
     greet();
+    if (A.saveStatus.recovered) toast('<b>Salvataggio recuperato</b><span>Ripristinato automaticamente dalla copia locale di sicurezza</span>');
     flush();
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
-  A.ui = { render, startSession, flush, toast };
+  A.ui = { render, startSession, flush, toast, hud, syncAva, movePill, openSettings };
 })();

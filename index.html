@@ -25,19 +25,70 @@
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
   <symbol id="i-chest" viewBox="0 0 24 24"><path d="M4 11h16v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 11V9a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2"/><path d="M10.5 11v3h3v-3"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1.5a2.5 2.5 0 0 0 0-5H12a2 2 0 0 1 0-4h4.5A4.5 4.5 0 0 0 12 3z"/><circle cx="7.5" cy="10.5" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="15" cy="7.5" r="1"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v6c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3V6"/><path d="M4.5 12v6c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3v-6"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 18.5v1a1.5 1.5 0 0 0 1.5 1.5h13a1.5 1.5 0 0 0 1.5-1.5v-1"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M4 18.5v1a1.5 1.5 0 0 0 1.5 1.5h13a1.5 1.5 0 0 0 1.5-1.5v-1"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M10.3 4.3 2.5 17.8A2 2 0 0 0 4.2 20.8h15.6a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4.5"/><circle cx="12" cy="17.2" r=".7"/></symbol>
 </svg>
 
-<header class="hud">
-  <div class="brand">ASD Quest <span>con Hana</span></div>
-  <div class="lvl" title="Livello">
-    <b id="lvN" class="badge">1</b>
-    <div class="lvinfo"><span id="lvTitle">Matricola</span><div class="xp"><i id="xpBar"></i></div><small id="xpTxt">0 / 100 XP</small></div>
+<header class="hud" id="hud">
+  <div class="brand">
+    <a class="ava" id="hudAva" href="#hana" aria-label="Vai da Hana" title="Vai da Hana">
+      <span class="ava-in"><img class="b" id="hudAvaB" src="assets/hana/body-divisa.webp" alt="" draggable="false"><img class="f" id="hudAvaF" src="assets/hana/face-normal.webp" alt="" draggable="false"></span>
+    </a>
+    <span class="bt">ASD Quest <em>con Hana</em></span>
   </div>
-  <div class="stat" title="Petali"><svg class="ic pink"><use href="#petal"/></svg><b id="petN">0</b><small>petali</small></div>
-  <div class="stat" title="Serie di giorni"><svg class="ic orange"><use href="#flame"/></svg><b id="stN">0</b><small id="stFrz">serie</small></div>
-  <div class="stat cd" id="cdBox"><b id="cdN">33</b><small id="cdL">giorni a fine piano</small></div>
-  <a class="gear" href="#opzioni" aria-label="Opzioni" title="Opzioni"><svg class="ic line"><use href="#i-gear"/></svg></a>
+  <nav class="tabs" id="tabs" aria-label="Sezioni">
+    <span class="nav-pill" id="navPill" aria-hidden="true"></span>
+    <a href="#oggi" data-tab="oggi" title="Oggi" aria-label="Oggi"><svg class="ic line" aria-hidden="true"><use href="#i-home"/></svg><span>Oggi</span></a>
+    <a href="#percorso" data-tab="percorso" title="Percorso" aria-label="Percorso"><svg class="ic line" aria-hidden="true"><use href="#i-path"/></svg><span>Percorso</span></a>
+    <a href="#carte" data-tab="carte" title="Carte" aria-label="Carte"><svg class="ic line" aria-hidden="true"><use href="#i-cards"/></svg><span>Carte</span></a>
+    <a href="#hana" data-tab="hana" title="Hana" aria-label="Hana"><svg class="ic line" aria-hidden="true"><use href="#i-heart"/></svg><span>Hana</span><b class="nbadge" id="mailBadge" hidden>0</b></a>
+    <a href="#rifugio" data-tab="rifugio" title="Rifugio" aria-label="Rifugio"><svg class="ic line" aria-hidden="true"><use href="#i-umbrella"/></svg><span>Rifugio</span></a>
+  </nav>
+  <div class="hud-r">
+    <a class="lv" id="lvBox" href="#traguardi" aria-label="Livello 1 · Matricola" title="Livello 1 · Matricola">
+      <span class="lv-ring" id="lvRing">
+        <svg viewBox="0 0 42 42" aria-hidden="true">
+          <circle class="trk" cx="21" cy="21" r="18" pathLength="100"/>
+          <circle class="arc" id="xpBar" cx="21" cy="21" r="18" pathLength="100" style="stroke-dashoffset:100"/>
+        </svg>
+        <b id="lvN">1</b>
+      </span>
+      <span class="lt"><span id="lvTitle">Matricola</span><small id="xpTxt">0 / 100 XP</small></span>
+    </a>
+    <div class="hchips">
+      <a class="hchip" id="cPet" href="#relazione" aria-label="0 petali" title="Petali · spendili nel Negozio di Hana o per pescare carte">
+        <svg class="ic pink" viewBox="0 0 60 60" aria-hidden="true"><use href="#petal"/></svg>
+        <b id="petN">0</b>
+      </a>
+      <a class="hchip st-off" id="cSt" href="#oggi" aria-label="Serie: 0 giorni" title="Serie di giorni">
+        <span class="flame" aria-hidden="true"><svg class="ic fill"><use href="#flame"/></svg></span>
+        <b id="stN">0</b>
+      </a>
+      <a class="hchip cdc" id="cdBox" href="#percorso" aria-label="Giorni all’esame" title="Giorni all’esame">
+        <b id="cdN">33</b><small id="cdL">g</small>
+      </a>
+    </div>
+    <div class="hud-tools">
+      <button type="button" class="iconbtn theme-btn" id="themeBtn" data-act="theme" aria-label="Cambia tema" title="Cambia tema">
+        <svg class="ic line" aria-hidden="true"><use id="themeIc" href="#i-moon"/></svg>
+      </button>
+      <button type="button" class="iconbtn gear" id="gearBtn" data-act="settings" aria-label="Impostazioni" title="Impostazioni" aria-haspopup="dialog" aria-expanded="false">
+        <svg class="ic line" aria-hidden="true"><use href="#i-gear"/></svg>
+      </button>
+    </div>
+  </div>
 </header>
+<div class="dayline" id="dayline" role="progressbar" aria-label="Minuti di studio di oggi" aria-valuemin="0" aria-valuemax="180" aria-valuenow="0" title="Minuti di oggi"><i id="dayBar"></i><span id="dayTxt">oggi 0/180 min</span></div>
 
 <div class="app">
   <section class="stage" id="stage" aria-label="Scena con Hana">
@@ -61,15 +112,8 @@
   </section>
 
   <div class="side">
-    <nav class="tabs" id="tabs" aria-label="Sezioni">
-      <a href="#oggi" data-tab="oggi"><svg class="ic line"><use href="#i-home"/></svg><span>Oggi</span></a>
-      <a href="#percorso" data-tab="percorso"><svg class="ic line"><use href="#i-path"/></svg><span>Percorso</span></a>
-      <a href="#carte" data-tab="carte"><svg class="ic line"><use href="#i-cards"/></svg><span>Carte</span></a>
-      <a href="#hana" data-tab="hana"><svg class="ic line"><use href="#i-heart"/></svg><span>Hana</span><b class="nbadge" id="mailBadge" hidden>0</b></a>
-      <a href="#rifugio" data-tab="rifugio"><svg class="ic line"><use href="#i-umbrella"/></svg><span>Rifugio</span></a>
-    </nav>
     <main id="view" class="view"></main>
-    <footer class="foot">I progressi restano in questo browser · <a href="#rifugio">Rifugio</a> per i momenti difficili</footer>
+    <footer class="foot">I progressi restano in questo browser · <button type="button" class="link foot-link" data-act="settings" data-arg="dati">Salvataggio e backup</button> · <a href="#rifugio">Rifugio</a> per i momenti difficili</footer>
   </div>
 </div>
 
