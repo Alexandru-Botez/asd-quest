@@ -110,7 +110,8 @@ Definito in `AQ.fresh()` dentro `js/game.js`:
   settings: {
     sound: true, focus: 25, brk: 5,
     bundle: '', exam: '', quiet: false,
-    intensity: 'dolce'      // 'dolce' | 'intensa'
+    intensity: 'dolce',     // 'dolce' | 'intensa'
+    theme: 'system'         // 'system' | 'light' | 'dark' (applicato come data-theme su <html>)
   },
   rel: {
     c: 0, t: 0,             // contatori nascosti: complice vs tenero

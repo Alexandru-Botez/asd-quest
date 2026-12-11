@@ -31,22 +31,22 @@
     if (!$('#modal').hidden && box) {
       let host = box.querySelector('.mtoasts');
       if (!host) { host = document.createElement('div'); host.className = 'mtoasts'; box.insertBefore(host, box.children[2] || null); }
+      while (host.children.length >= 3) host.firstChild.remove();
       host.appendChild(t);
       return;
     }
-    $('#toasts').appendChild(t);
+    const tb = $('#toasts');
+    while (tb.children.length >= 3) tb.firstChild.remove();
+    tb.appendChild(t);
     setTimeout(() => t.classList.add('out'), 2800);
     setTimeout(() => t.remove(), 3300);
   }, 0);
   const flush = (speak) => {
-    const lines = [];
+    const lines = [], gain = { xp: 0, p: 0, bond: 0, why: [] };
     A.events.splice(0).forEach(e => {
       if (e.type === 'toast') {
-        const parts = [];
-        if (e.xp) parts.push(`+${e.xp} XP`);
-        if (e.p) parts.push(`+${e.p} petali`);
-        if (e.bond) parts.push(`+${e.bond} affinità`);
-        if (parts.length) toast(`<b>${parts.join(' · ')}</b><span>${esc(e.why)}</span>`);
+        gain.xp += e.xp || 0; gain.p += e.p || 0; gain.bond += e.bond || 0;
+        if (e.why && !gain.why.includes(e.why)) gain.why.push(e.why);
       } else if (e.type === 'level') {
         sfx('level'); burst();
         A.Dlg.vars.level = e.level; A.Dlg.vars.title = e.title;
@@ -65,6 +65,15 @@
         lines.push(A.pick(A.LINES.freeze));
       }
     });
+    /* le ricompense arrivate insieme diventano un solo avviso */
+    const parts = [];
+    if (gain.xp) parts.push(`+${gain.xp} XP`);
+    if (gain.p) parts.push(`+${gain.p} petali`);
+    if (gain.bond) parts.push(`+${gain.bond} affinità`);
+    if (parts.length) {
+      const why = gain.why.length > 2 ? `${gain.why.slice(0, 2).join(' · ')} e altre ${gain.why.length - 2}` : gain.why.join(' · ');
+      toast(`<b>${parts.join(' · ')}</b><span>${esc(why)}</span>`);
+    }
     hud();
     if (speak && lines.length) say(lines);
     return lines;
@@ -253,7 +262,7 @@
   const vOggi = () => {
     const s = S(), k = A.today(), p = A.phaseOf(k), t = A.target(k), d = A.day(k), qs = A.questsFor(k);
     const sv = A.streakView(), due = A.dueCards().length, ses = s.session;
-    const topics = A.allTopics().map(x => `<option>${esc(x.n)}</option>`).join('');
+    const topics = A.GROUPS.map(g => `<optgroup label="${esc(g.n)}">${A.allTopics().filter(x => x.g === g.id).map(x => `<option>${esc(x.n)}</option>`).join('')}</optgroup>`).join('');
     const dates = `${esc(p.ch)} · ${A.fmtD(p.from)}${p.id === 'p6' ? '' : ' – ' + A.fmtD(p.to)}`;
     const quests = `<article class="card"><div class="ch"><h3>Missioni di oggi</h3><span class="val">${qs.filter(q => q.done).length}/${qs.length}</span></div>
         <ul class="list">${qs.map(q => `<li class="li ${q.done ? 'done' : ''}"><div class="li-top"><span>${esc(q.t)}</span><span class="val">+${q.xp} XP · +${q.p} petali</span></div>${bar(q.prog, q.n)}</li>`).join('')}</ul>
@@ -366,6 +375,20 @@
     { id: 'perdono', n: 'Perdonarsi', d: 'Hai rimandato? Perdonarti ti aiuta a rimandare meno la prossima volta.', src: 'Wohl, Pychyl & Bennett 2010' }
   ];
   let moodReply = null;
+  const applyTheme = () => {
+    const root = document.documentElement, t = S().settings.theme;
+    if (!root || !root.dataset) return;
+    if (t === 'light' || t === 'dark') root.dataset.theme = t;
+    else delete root.dataset.theme;
+  };
+  /* nelle lettere lunghe, un invito a scorrere finché il riquadro della risposta non è visibile */
+  const replyHint = () => {
+    const box = $('#modalBox'), hint = box && box.querySelector('.scroll-hint'), rb = box && box.querySelector('.reply-box');
+    if (!hint || !rb || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([en]) => { hint.hidden = en.isIntersecting; }, { root: box, threshold: 0.35 });
+    io.observe(rb);
+    cleanup = () => io.disconnect();
+  };
   const moodGo = k => { const m = A.LINES.mood[k]; moodReply = null; if (m.tool === 'focus') startSession(25); else if (m.tool === 'five') startSession(5, 'five'); else tools[m.tool](); };
   const vRifugio = () => {
     const d = A.day();
@@ -373,7 +396,7 @@
       <div class="stack">
       <article class="card"><h3>Come ti senti adesso?</h3>
         <div class="moods">${Object.entries(A.LINES.mood).map(([k, m]) => `<button class="mood-b ${d.mood === k ? 'on' : ''}" data-act="mood" data-arg="${k}"><i class="dot m-${k}"></i>${esc(m.l)}</button>`).join('')}</div>
-        ${moodReply && A.LINES.mood[moodReply] ? `<div class="mood-reply" aria-live="polite"><span class="who-s">Hana</span>${A.LINES.mood[moodReply].say.map(l => `<p>${esc(A.Dlg.fill(A.parseLine(l).t))}</p>`).join('')}
+        ${moodReply && A.LINES.mood[moodReply] ? `<div class="mood-reply"><p><b>Strumento consigliato per «${esc(A.LINES.mood[moodReply].l)}»</b><span class="small">Hana te lo spiega nel fumetto.</span></p>
           <div class="row"><button class="btn" data-act="moodgo" data-arg="${moodReply}">${esc(A.LINES.mood[moodReply].btn)}</button><button class="btn ghost" data-act="moodlater">Più tardi</button></div></div>` : ''}</article>
       <div><h3 class="sub" style="margin-top:8px">Strumenti</h3>
       <div class="tools">${TOOLS.map(t => `<button class="tool" data-act="tool" data-arg="${t.id}"><b>${esc(t.n)}</b><span>${T(t.d)}</span><small>${esc(t.src)}</small></button>`).join('')}</div></div>
@@ -425,7 +448,8 @@
       <h2>${esc(d.title)}</h2>
       <div class="lbody">${d.body.map(p => `<p>${letterText(p)}</p>`).join('')}</div>
       <footer class="lfoot"><span class="lsign">${esc(d.sign)}</span>${recDate ? `<small>Ricevuta il ${A.fmtD(recDate)}</small>` : ''}</footer>
-    </article>${replyHtml}`, 'letterv');
+    </article>${replyHtml}${d.replies.length && !rep ? '<button class="scroll-hint" data-act="toreply" hidden>Scorri per rispondere ↓</button>' : ''}`, 'letterv');
+    replyHint();
     A.Hana.set(id === 't3' || id === 't4' || id === 'p6' ? 'shy' : id === 'e_panic' || id === 'h_exam' ? 'calm' : 'love');
     hud();
   };
@@ -641,7 +665,9 @@
         <li class="${couple ? 'on' : r.ended === 'friend' ? 'done' : ''}" title="${couple ? 'Insieme (raggiunta)' : r.ended === 'friend' ? 'Amicizia profonda' : 'Insieme · dopo l’esame'}"><i>♥</i><span>${couple ? 'Insieme' : r.ended === 'friend' ? 'Amici' : 'Esame'}</span></li>
       </ol>`;
       const nextHint = next
-        ? `Mancano <b>${Math.max(0, next.at - s.bond)} punti</b> per «${esc(next.n)}»${next.from && k < next.from ? ` (non prima del ${A.fmtD(next.from)})` : ''}.`
+        ? (next.from && k < next.from && s.bond >= next.at
+          ? `<b>Punti raggiunti!</b> «${esc(next.n)}» si sblocca il ${A.fmtD(next.from)}.`
+          : `Mancano <b>${Math.max(0, next.at - s.bond)} punti</b> per «${esc(next.n)}»${next.from && k < next.from ? ` (non prima del ${A.fmtD(next.from)})` : ''}.`)
         : couple ? 'Siete insieme: gli appuntamenti di coppia e le lettere speciali sono sbloccati.' : 'Hai raggiunto l’ultima tappa prima dell’esame.';
 
       body = `<div class="hana-pane grid">
@@ -716,6 +742,12 @@
           </fieldset>
           <p class="small">In modalità intensa Hana non ti toglie mai niente e perdona subito. Nei giorni in cui al check-in dici di essere in ansia o sopraffatt${g}, torna dolce.</p>
           <label class="radio"><input type="checkbox" name="sound" ${st.sound ? 'checked' : ''}> Suoni</label>
+          <div>${save}</div>
+        </article>
+        <article class="card"><h3>Aspetto</h3>
+          <fieldset class="field"><legend>Tema</legend>
+            ${[['system', 'Come il sistema'], ['light', 'Chiaro'], ['dark', 'Scuro']].map(([v, l]) => `<label class="radio"><input type="radio" name="theme" value="${v}" ${(st.theme || 'system') === v ? 'checked' : ''}> ${l}</label>`).join('')}
+          </fieldset>
           <div>${save}</div>
         </article>
       </form>
@@ -1056,6 +1088,7 @@
       render();
     },
     moodgo: k => moodGo(k),
+    toreply: () => { const rb = $('#modalBox').querySelector('.reply-box'); if (rb) rb.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
     moodlater: () => { moodReply = null; render(); say('normal|Va bene. Io sono qui quando vuoi.'); },
     tool: id => tools[id](),
     bmode: (m, b) => { bMode = m; b.parentNode.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); },
@@ -1150,6 +1183,8 @@
       s.settings.bundle = f.bundle.value.trim();
       s.settings.sound = f.sound.checked;
       s.settings.intensity = f.intensity.value === 'intensa' ? 'intensa' : 'dolce';
+      s.settings.theme = ['light', 'dark'].includes(f.theme.value) ? f.theme.value : 'system';
+      applyTheme();
       A.save(); render(); say('happy|Salvato!');
     },
     addtopic: f => {
@@ -1193,6 +1228,10 @@
 
   /* ---------- avvio ---------- */
   const boot = () => {
+    applyTheme();
+    /* su mobile lo scroll verso un elemento tiene conto dell'altezza di Hana in alto */
+    const stage = document.querySelector('.stage');
+    if (stage && typeof ResizeObserver !== 'undefined') new ResizeObserver(() => document.documentElement.style.setProperty('--stage-h', stage.offsetHeight + 'px')).observe(stage);
     A.drawScene($('#scene'));
     A.Hana.mount($('#hana'));
     A.Dlg.init($('#dlg'), $('#dlgText'), $('#choices'));
