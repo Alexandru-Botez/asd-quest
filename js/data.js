@@ -1,13 +1,13 @@
 /* ASD Quest — contenuti di gioco: piano, argomenti, carte, missioni, dialoghi. */
 window.AQ = window.AQ || {};
 
-/* Il piano di studio (dal tavolo originale, spostato all'11 dicembre). */
+/* Il piano di studio (dal tavolo originale, spostato al 13 dicembre). */
 AQ.PLAN_END = '2027-01-12';
 /* star: livello che tutti gli argomenti devono raggiungere entro la fine del capitolo (1 appunti, 2 esercizi, 3 orale). */
 AQ.PHASES = [
-  { id: 'p0', ch: 'Prologo', title: 'Il patto', from: '2026-12-01', to: '2026-12-10', min: 20,
+  { id: 'p0', ch: 'Prologo', title: 'Il patto', from: '2026-12-01', to: '2026-12-12', min: 20,
     fase: 'Riscaldamento', hours: '20 minuti', desc: 'Conosci Hana e prova una sessione corta prima di iniziare.' },
-  { id: 'p1', ch: 'Capitolo 1', title: 'Il quaderno disordinato', from: '2026-12-11', to: '2026-12-18', min: 180, star: 1,
+  { id: 'p1', ch: 'Capitolo 1', title: 'Il quaderno disordinato', from: '2026-12-13', to: '2026-12-18', min: 180, star: 1,
     fase: 'Appunti', hours: '3 ore', desc: 'Passa da Notion a Obsidian e integra le dispense della prof.' },
   { id: 'p2', ch: 'Capitolo 2', title: 'La palestra degli esercizi', from: '2026-12-19', to: '2026-12-23', min: 150, star: 2,
     fase: 'Teoria → esercizi', hours: '2–3 ore', desc: 'Ripassa un argomento e rifai gli esercizi collegati.' },
