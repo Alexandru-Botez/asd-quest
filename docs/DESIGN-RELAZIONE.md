@@ -91,7 +91,7 @@ Il sistema lettere è completamente rinnovato (`js/letters.js`) e salvato in `S(
   - **Buste sigillate** (lettere lunghe, luogo/orario, sigillo a petalo, firma evolutiva);
   - **Bigliettini / Post-it** (brevi note infilate tra gli appunti);
   - **Cartoline** (con intestazione illustrata dagli scenari del gioco).
-- **22 contenuti totali:**
+- **24 contenuti totali (22 base + 2 dedicati al Tono piccante 18+):**
   - **4 buste di tappa** (riscritte, dinamiche per tono, risposte salvate, barattolo vittorie e tensione romantica/sensuale crescente);
   - **4 traguardi di studio** (3 sessioni, primo boss sconfitto col suo nome esatto, 7 giorni di serie / 10 ore, prima simulazione Moodle);
   - **3 momenti del Rifugio / cura** (lettera d'emergenza *«Da aprire quando la testa fa rumore»* con le tue vittorie reali, bigliettino di perdono al rientro, bigliettino notturno);

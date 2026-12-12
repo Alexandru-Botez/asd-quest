@@ -29,8 +29,8 @@ I progressi restano nel `localStorage` del browser (`asdquest.v1`). Dalla pagina
   - *Argomenti:* i 19 argomenti del corso divisi in 5 gruppi, ciascuno con un **boss** da sconfiggere portando tutti gli argomenti al livello «Orale» (appunti → esercizi → spiegazione a voce); ogni livello ha una scadenza legata a un capitolo.
 - **Carte:** 34 carte collezionabili (Comuni, Rare, Epiche, Leggendarie con garanzia epica ogni 10 pescate). Ogni carta è una domanda d'esame ripassata con un sistema a scatole distanziato (Leitner).
 - **Hana** *(Bento Hub in cima con 5 tessere vive: Relazione · Posta · Stile · Tessera · Traguardi)*:
-  - **Relazione, Negozio & Diario:** timeline orizzontale delle 6 tappe da *Conoscente* a *Insieme*, tono dinamico *Complice* vs *Tenero*, modalità *Dolce* o *Intensa*, 15 **appuntamenti interattivi**, **Negozio** con regali visivi e protezione serie, e **Diario dei ricordi** per rileggere le 14 scene della storia;
-  - **Posta di Hana:** 22 contenuti tra buste sigillate, cartoline illustrate e bigliettini/post-it (inclusa una lettera d'emergenza per l'ansia, una busta sigillata fino alla mattina dell'esame e 6 bigliettini a sorpresa), con **risposte a scelta**, **indizi** di sblocco, preferite ★ e badge non lette;
+  - **Relazione, Negozio & Diario:** timeline orizzontale delle 6 tappe da *Conoscente* a *Insieme*, doppio tono *Complice* / *Tenero* (storia della relazione + tono di oggi), modalità *Dolce* o *Intensa* (+ *Tono piccante 18+*), 18 **appuntamenti interattivi** (15 base + 3 dedicati 18+), **Promesse condivise**, **Negozio** con regali visivi e protezione serie, e **Diario dei ricordi** per rileggere le 14 scene della storia;
+  - **Posta di Hana:** 24 contenuti (16 buste/cartoline/post-it + 6 bigliettini a sorpresa + 2 extra 18+, inclusa lettera d'emergenza per l'ansia e busta sigillata fino alla mattina dell'esame), con **risposte a scelta**, **indizi** di sblocco, preferite ★ e badge non lette;
   - **Stile:** personalizzazione estetica con Vestiti e Scenari di Hana;
   - **Tessera dello studente** con XP, 11 titoli legati agli argomenti e 5 petali che si illuminano sconfiggendo i boss. Il Sakura evolve ogni due livelli dal 2 al 20. Dalla **Galleria Sakura** puoi vedere quanto manca al prossimo rango e rivedere le promozioni conquistate. Per aprire la tessera tocca il livello nella barra in alto.
   - **Traguardi:** 29 obiettivi in 4 fasce (*Bronzo / Argento / Oro / Hana*, inclusi 3 segreti), contatore delle **stelline conquistate (`★`)**, barre di avanzamento live, box *Vicini al traguardo* e **riscatto premio animato**.
@@ -79,23 +79,31 @@ In **Opzioni → Dati**, il backup completo include anche i testi del Rifugio, l
 asd-quest/
 ├── index.html              # Struttura della pagina e ordine di caricamento script
 ├── css/
-│   └── style.css           # Stili, temi chiaro/scuro, layout desktop e mobile
+│   ├── style.css           # Stili globali, temi chiaro/scuro, layout desktop e mobile
+│   └── emblem.css          # Stili della Tessera e Galleria Sakura V4
 ├── js/
 │   ├── data.js             # Piano, argomenti, 34 carte, missioni, obiettivi, linee base
-│   ├── game.js             # Stato, localStorage, AQ.T(), XP, serie, carte/Leitner, boss
-│   ├── hana.js             # Hana e scenari a immagini (assets/), dialogo typewriter
-│   ├── story.js            # Scene della storia, appuntamenti interattivi, domande, eventi
-│   ├── rel.js              # Motore della relazione (tappe, tono, assenze, saluti, poke)
-│   ├── letters.js          # Sistema «La Posta di Hana» (22 lettere/cartoline/post-it + risposte)
-│   └── ui.js               # Viste, timer, strumenti del Rifugio, modali, delega eventi
+│   ├── game.js             # Stato, localStorage/backup, AQ.T(), XP, serie, carte/Leitner, boss
+│   ├── hana-rig.js         # Motore 2.0: registro vestiti OUTFIT_SPEC, 24 ossa, gesti e regia
+│   ├── hana.js             # Hana WebGL LiveMesh, occhi a livelli e scenari (assets/)
+│   ├── dlg.js              # Parser battute (AQ.parseLine) e motore dialogo typewriter (AQ.Dlg)
+│   ├── story/              # Contenuti narrativi modulari: scenes.js, dates.js, events.js, promises.js
+│   ├── rel.js              # Motore della relazione (regia, promesse, doppio tono, assenze, poke)
+│   ├── letters.js          # Sistema «La Posta di Hana» (24 lettere/cartoline/post-it + risposte)
+│   ├── ui/                 # Viste e sottosistemi UI: shared, sakura, study, hana, rifugio, settings
+│   ├── ui.js               # Nucleo UI: HUD, modali, timer, router SPA, delega ACT/FORMS, boot
+│   └── types.js            # Contratti JSDoc @typedef (zero-build, per IDE e agenti AI)
+├── tools/
+│   ├── gen_code_map.js     # Rigenera/verifica docs/CODE_MAP.md (zero dipendenze)
+│   └── build_eye_layers.py # Ricava gli atlanti occhi a livelli dai face-*.webp
 ├── tests/
-│   └── verify.js           # Test automatici zero-dipendenze (Node.js)
+│   └── verify.js           # Test automatici zero-dipendenze + fitness functions (Node.js)
 ├── docs/
+│   ├── CODE_MAP.md         # Indice automatico di moduli, simboli, sezioni e doc
 │   ├── ARCHITECTURE.md     # Guida tecnica: script, stato, DSL e ricette di modifica
-│   ├── DESIGN-RELAZIONE.md # Design della relazione con Hana e del sistema lettere
-│   ├── DESIGN-UI.md        # Design dell'interfaccia «Hana sempre presente»
+│   ├── DESIGN-*.md         # Specifiche di barra, Oggi, livelli/Sakura, Motore 2.0, relazione
 │   └── RESEARCH.md         # Studi scientifici dietro le meccaniche di studio e il Rifugio
-├── AGENTS.md               # Contesto rapido e regole per agenti AI
+├── AGENTS.md               # Indice snello e invarianti per agenti AI
 └── README.md               # Questo file
 ```
 

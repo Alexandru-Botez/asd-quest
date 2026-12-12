@@ -442,12 +442,6 @@ window.AQ = window.AQ || {};
 
   /* snapshot di sicurezza prima di import o reset (permettere annullamento in 1 clic) */
   const snapshotJSON = reason => JSON.stringify({ reason, savedAt: new Date().toISOString(), summary: A.saveSummary(A.S), state: A.S });
-  A.saveSnapshot = (reason = 'backup') => {
-    try {
-      writeRaw(A.SNAP_KEY, snapshotJSON(reason));
-      return true;
-    } catch (e) { return saveError(e); }
-  };
   A.getSnapshot = () => {
     const sn = readJSON(A.SNAP_KEY);
     if (!sn || !validState(sn.state)) return null;

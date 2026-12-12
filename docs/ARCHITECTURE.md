@@ -10,43 +10,48 @@ Questo documento spiega come è organizzato il codice, in che ordine vengono car
 - **Namespace globale unico (`window.AQ`):** ogni file JS è una IIFE che registra dati o funzioni su `window.AQ`. Non usa moduli ES (`import`/`export`) così l'app funziona anche aprendo direttamente `index.html` da disco (`file://`), senza server obbligatorio.
 - **Stato persistito in `localStorage`:** chiave `asdquest.v1` con migrazione retrocompatibile automatica in `AQ.load()`.
 - **Separazione contenuti / motore / UI:**
-  - `data.js`, `story.js`, `letters.js` contengono soprattutto contenuti e dichiarazioni;
+  - `data.js`, `js/story/*.js`, `letters.js` contengono contenuti e dichiarazioni;
   - `game.js` e `rel.js` contengono regole di stato e progressione;
-  - `hana.js` gestisce le immagini di Hana e degli scenari (`assets/`) e il dialogo typewriter;
-  - `ui.js` gestisce rendering delle viste, timer, modali e delega degli eventi.
+  - `hana-rig.js`, `hana.js` e `dlg.js` gestiscono rig osseo/gesti, rendering WebGL/scenari (`assets/`) e motore dialogo typewriter;
+  - `js/ui/*.js` e `ui.js` gestiscono viste, timer, modali, Sakura V4, Impostazioni e delega eventi;
+  - `js/types.js` documenta i contratti `@typedef` (zero-build) e `docs/CODE_MAP.md` mantiene l'indice automatico di file, simboli e sezioni.
 
 ---
 
 ## 2. Ordine di caricamento degli script (INVARIABILE)
 
-In `index.html` gli script devono essere caricati **esattamente** in questo ordine:
+In `index.html` i fogli di stile (`css/style.css`, `css/emblem.css`) e gli script devono essere caricati **esattamente** nell'ordine verificato da `EXPECTED_SCRIPTS` in `tests/verify.js` (vedi anche l'indice sempre aggiornato in `docs/CODE_MAP.md`):
 
 ```text
-1. js/data.js     → Costanti di gioco: piano (PHASES, con `star` = livello argomenti
-                    da raggiungere entro fine capitolo), boss/argomenti (GROUPS, TOPICS),
-                    carte (CARDS), missioni (QUESTS), tappe (BOND), vestiti, scenari,
-                    regali, obiettivi (ACH), titoli con requisiti sugli argomenti (TITLES),
-                    fasce dello stemma (TIERS) e linee base (LINES).
-2. js/game.js     → Date locali (offset per test), stato AQ.S, persistenza (load/save),
-                    resolver testi AQ.T(), XP/livelli, titoli (checkTitles), serie, missioni, carte/Leitner,
-                    boss, coda AQ.events.
-3. js/hana.js     → Hana a immagini: vestito intero + ritaglio del viso per espressione,
-                    palpebre e bocca animate, popup se un'immagine manca; Hana viva in WebGL
-                    (LiveMesh, vedi §4.3); scenari
-                    (SCENE_SVG restituisce un <image> per miniature e cartoline), parser battute parseLine() e motore
-                    dialogo typewriter AQ.Dlg.
-4. js/story.js    → Contenuti narrativi: scene della storia (STORY, SCENE_BY),
-                    appuntamenti interattivi (DATES), domande del giorno (QUESTIONS),
-                    assenze (ABSENCE), eventi casuali (EVENTS).
-5. js/rel.js      → Motore relazione (AQ.Rel): calcolo contesto relCtx(), riproduzione
-                    scene con scelte, appuntamenti, domande, eventi, poke, saluti e
-                    protezione anti-broncio all'apertura.
-6. js/letters.js  → Sistema «La Posta di Hana» (AQ.LETTERS, AQ.LETTER_BY, AQ.Letters):
-                    22 lettere/cartoline/bigliettini, sblocchi automatici, busta a tempo,
-                    pool sorprese, preferite e risposte a scelta.
-7. js/ui.js       → Viste SPA hash-based (#oggi, #percorso, #carte, #hana, #rifugio,
-                    #opzioni), timer focus/esame, strumenti Rifugio, modali, toast,
-                    delega eventi (ACT, FORMS) e avvio boot().
+ 1. js/data.js            → Costanti di gioco: piano (PHASES), boss/argomenti (GROUPS, TOPICS),
+                            34 carte (CARDS), missioni (QUESTS), tappe (BOND), vestiti (OUTFITS),
+                            scenari (SCENES), regali, 29 traguardi (ACH), 11 titoli (TITLES),
+                            ranghi Sakura (TIERS) e linee base (LINES).
+ 2. js/game.js            → Date locali (offset per test), stato AQ.S, persistenza/backup/migrazione,
+                            resolver testi AQ.T(), XP/livelli/titoli, serie, missioni, Leitner,
+                            registro Moodle, boss, coda AQ.events.
+ 3. js/hana-rig.js        → Motore 2.0: registro unico vestiti (OUTFIT_SPEC), maschera capelli (RIG),
+                            scheletro 24 ossa (BONES, SKIN), gesti (GESTURES), fisica (Body) e regia (Director).
+ 4. js/hana.js            → Hana a immagini + WebGL LiveMesh (§4.3), occhi a livelli, facciata AQ.Hana,
+                            popup errore asset, scenari (AQ.SCENE_SVG, AQ.drawScene).
+ 5. js/dlg.js             → Parser battute AQ.parseLine() e motore dialogo typewriter AQ.Dlg.
+ 6. js/story/scenes.js    → 14 scene principali della storia (AQ.STORY, AQ.SCENE_BY).
+ 7. js/story/dates.js     → 18 appuntamenti interattivi: amici, ripasso, coppia, 18+ (AQ.DATES).
+ 8. js/story/events.js    → 18 domande del giorno (AQ.QUESTIONS), assenze (AQ.ABSENCE), eventi (AQ.EVENTS).
+ 9. js/story/promises.js  → Ripasso esercizi (AQ.exerciseScene), 12 scene promesse (AQ.PROMISE_SCENES),
+                            iniziative quotidiane di Hana (AQ.INITIATIVES).
+10. js/rel.js             → Motore relazione (AQ.Rel): contesto relCtx() con doppio tono (storia + oggi),
+                            regia unificata direct(), promesse, scene ramificate, domande, poke e assenze.
+11. js/letters.js         → Sistema «La Posta di Hana» (AQ.LETTERS, AQ.LETTER_BY, AQ.Letters):
+                            24 contenuti (16 principali + 6 sorprese + 2 piccanti 18+), busta a tempo e risposte.
+12. js/ui/shared.js       → Helper UI puri, componenti base e stato effimero centralizzato (AQ._ui.st).
+13. js/ui/sakura.js       → Emblema Sakura V4 su Canvas 2D, gemme e cinema promozioni (AQ.Sakura).
+14. js/ui/study.js        → Viste di studio: Oggi, Percorso (Piano + Argomenti), Carte.
+15. js/ui/hana.js         → Viste di Hana: Relazione, Posta, Stile, Tessera Sakura e Traguardi.
+16. js/ui/rifugio.js      → Vista Il Rifugio, strumenti CBT/respiro, spezzettatore e template.
+17. js/ui/settings.js     → Finestra Impostazioni a menu laterale, esportazione/importazione e backup.
+18. js/ui.js              → Nucleo UI: HUD, modali, timer focus/esame, router SPA (14 route hash),
+                            onboarding/greet, quiz, delega eventi (ACT, FORMS) e avvio boot().
 ```
 
 ---
@@ -97,7 +102,7 @@ Definito in `AQ.fresh()` dentro `js/game.js`:
   achClaimed: { achId: 'YYYY-MM-DD' }, // traguardi già riscattati (migrazione auto dai vecchi salvataggi)
   owned: { bg: ['aula'] },
   bg: 'aula',               // 'aula'|'biblio'|'camera'|'tempio'|'sakura'
-  outfit: 'divisa',         // 'divisa'|'felpa'|'cardigan'|'winter'|'date'|'kimono'|'toga'
+  outfit: 'divisa',         // 'divisa'|'felpa'|'cardigan'|'winter'|'date'|'kimono'|'toga'|'night'
 
   /* Rifugio */
   wins: [{ d, t, auto }],   // barattolo delle vittorie (max 200)
@@ -130,12 +135,14 @@ Definito in `AQ.fresh()` dentro `js/game.js`:
     motion: 'full'          // 'full' | 'lite' | 'off' (data-motion su <html>; AQ.motion() = 'off' se il sistema chiede «riduci movimento»)
   },
   rel: {
-    c: 0, t: 0,             // contatori nascosti: complice vs tenero
+    c: 0, t: 0,             // contatori cumulativi (historyTone): complice vs tenero
+    todayTone: null,        // { tone: 'c'|'t', day: 'YYYY-MM-DD', serious: bool, weight: number } | null
     stage: 0,               // indice tappa 0..4 (da AQ.BOND)
     seen: { sceneId: 'YYYY-MM-DD' },
     flags: {},              // scelte salvate (gift, help, answer, exam, herNick, early, promise, ...)
     answers: {},            // risposte alle domande del giorno { q_id: valore }
     ev: {},                 // ultima data di ciascun evento casuale
+    promises: [],           // impegni condivisi [{ id, what, when: { at, afterDay }, status, outcome, ... }]
     nick: '',               // soprannome scelto in R1 ('' = usa name)
     lastOpen: null, qDay: null, dateDay: null, lastDate: null,
     examDone: null, ended: null, // 'couple' | 'friend' | null
@@ -189,15 +196,15 @@ Il cambio di piano archivia anche il profilo uscente in `asdquest.v1.campaign`, 
 In `AQ.Dlg.fill()` vengono poi sostituiti eventuali segnaposto temporanei in `AQ.Dlg.vars` (`{min}`, `{streak}`, `{level}`, `{title}`, `{rarity}`).
 
 ### 4.2 Formato delle battute di Hana (`"espressione|testo"`)
-Le 13 espressioni valide definite in `js/hana.js` (`EXPR`) sono:
-`normal`, `happy`, `proud`, `calm`, `surprised`, `worried`, `focus`, `wink`, `sleepy`, `love`, `pout`, `shy`, `teary`.
+Le 14 espressioni valide definite in `js/hana.js` (`AQ.Hana.EXPR`) sono:
+`normal`, `happy`, `proud`, `calm`, `surprised`, `worried`, `focus`, `wink`, `sleepy`, `love`, `pout`, `shy`, `teary`, `heated`.
 Ogni espressione corrisponde a `assets/hana/face-<espressione>.webp`.
 
 Se manca il prefisso (es. didascalie tra parentesi), l'espressione corrente di Hana resta invariata.
 
 ### 4.3 Scenari e vestiti validi
 - **Scenari (`AQ.SCENES` / `AQ.SCENE_SVG`):** `aula`, `biblio`, `camera`, `tempio`, `sakura` nel negozio; `bar`, `fuochi`, `inverno` disponibili solo per scene e appuntamenti.
-- **Vestiti (`AQ.OUTFITS`):** `divisa`, `felpa`, `cardigan`, `winter`, `date`, `kimono`, `toga` (immagini `assets/hana/body-<vestito>.webp`).
+- **Vestiti (`AQ.OUTFITS` + `AQ._hanaRig.OUTFIT_SPEC`):** `divisa`, `felpa`, `cardigan`, `winter`, `date`, `kimono`, `toga`, `night` (immagini `assets/hana/body-<vestito>.webp`; `night` visibile con `settings.spicy`). Tutti i parametri fisici/scheletrici di un vestito vivono in un unico registro `OUTFIT_SPEC` in `js/hana-rig.js`.
 
 **Hana viva in WebGL (`LiveMesh` in `js/hana.js`).** Il vestito è disegnato su una griglia 96×144 deformata nel vertex shader
 (respiro, busto, ciuffo, capelli, fiocco, gonna, poi le 24 ossa del corpo); il viso dell'espressione è composto nello
@@ -232,7 +239,7 @@ shader sopra la testa in movimento. Regole:
   sono in `prove-stile/sorgenti/v3-capelli-fedeli/closed_fin`, senza l'opzione tutte le espressioni ricavano la palpebra da `eyes-closed.webp`. Finché un atlante non è caricato gli occhi restano quelli
   del disegno. `calm` e `happy` hanno già gli occhi chiusi e non ne hanno; in `wink` si muove solo l'occhio destro.
 
-### 4.4 Scene della storia e appuntamenti (`js/story.js`)
+### 4.4 Scene della storia e appuntamenti (`js/story/*.js`)
 ```js
 {
   id: 'R3b',
@@ -280,9 +287,9 @@ shader sopra la testa in movimento. Regole:
 ```
 
 ### 4.6 Eventi e delega UI (`AQ.events`, `data-act`, `data-form`)
-- La logica in `game.js`, `rel.js` e `letters.js` non manipola il DOM: spinge oggetti in `AQ.events` (`toast`, `level`, `ach`, `allquests`, `bond`, `letter`, `freeze`).
+- `game.js` e `letters.js` non manipolano il DOM: spingono oggetti tipizzati in `AQ.events` (`toast`, `level`, `title`, `emblem`, `ach`, `allquests`, `bond`, `letter`, `freeze`). `rel.js` gestisce le transizioni di scena (`fade`/`warm` su `#stage`) e chiama `AQ.ui` a fine scena per sincronizzare toast e vista.
 - `ui.js` svuota la coda con `flush(speak)` per mostrare toast, suoni, coriandoli e aggiornare `#mailBadge` e la barra di stato.
-- Tutti i click sui controlli passano da un singolo listener delegato su `document` tramite `data-act="chiaveInACT"` e `data-arg="valore"`, e tutti i form tramite `data-form="chiaveInFORMS"`.
+- Tutti i click sui controlli passano da un singolo listener delegato su `document` tramite `data-act="chiaveInACT"` e `data-arg="valore"`, e tutti i form tramite `data-form="chiaveInFORMS"` (validati su tutti i moduli `js/ui/*.js` da `tests/verify.js`).
 - Tutto l'HTML dinamico inserito via template string passa sempre da `esc(...)` (o `T(...)`, che fa `esc(AQ.T(s))`) per prevenire XSS.
 
 ---
@@ -292,6 +299,7 @@ shader sopra la testa in movimento. Regole:
 - **Aggiungere una carta di ripasso:** aggiungi un oggetto in `AQ.CARDS` (`js/data.js`) con `id`, `r` (`c|r|e|l`), `n`, `cx`, `f`, `q`, `a`.
 - **Aggiungere un argomento:** aggiungi in `AQ.TOPICS` (`js/data.js`) associandolo a uno dei `g` in `AQ.GROUPS`.
 - **Aggiungere una lettera o cartolina:** aggiungi un oggetto in `AQ.LETTERS` (`js/letters.js`) con `ok(c)`, `lockedTitle`, `hint`, `body(c)` e (opzionale) `replies`. Verrà sincronizzata, mostrata con indizio e protetta dal badge non lette automaticamente.
-- **Aggiungere un appuntamento:** aggiungi in `AQ.DATES` (`js/story.js`) con `kind` (`'amici'|'ripasso'|'coppia'`) e almeno una scelta `ch`.
+- **Aggiungere un appuntamento:** aggiungi in `AQ.DATES` (`js/story/dates.js`) con `kind` (`'amici'|'ripasso'|'coppia'`) e almeno una scelta `ch`.
+- **Aggiornare la mappa del codice dopo cambi strutturali:** esegui `node tools/gen_code_map.js`.
 - **Testare senza aspettare i giorni reali:** dalla console del browser puoi spostare la data virtuale con `AQ.offset = 10` (avanza di 10 giorni) e chiamare `AQ.Letters.sync(); AQ.ui.render();`.
 - **Verificare prima di ogni commit:** esegui `node tests/verify.js`.

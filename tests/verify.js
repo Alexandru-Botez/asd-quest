@@ -10,7 +10,12 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const EXPECTED_SCRIPTS = ['js/data.js', 'js/game.js', 'js/hana.js', 'js/story.js', 'js/rel.js', 'js/letters.js', 'js/ui.js'];
+const EXPECTED_SCRIPTS = [
+  'js/data.js', 'js/game.js', 'js/hana-rig.js', 'js/hana.js', 'js/dlg.js',
+  'js/story/scenes.js', 'js/story/dates.js', 'js/story/events.js', 'js/story/promises.js',
+  'js/rel.js', 'js/letters.js',
+  'js/ui/shared.js', 'js/ui/sakura.js', 'js/ui/study.js', 'js/ui/hana.js', 'js/ui/rifugio.js', 'js/ui/settings.js', 'js/ui.js'
+];
 
 let pass = 0, fail = 0;
 const failures = [];
@@ -145,8 +150,9 @@ A.LETTERS.forEach(l => {
   (l.replies || []).forEach(r => checkExpr(r.react, `letter:${l.id}:reply:${r.id}`));
 });
 
-/* ---------- 4. Controllo handler data-act e data-form in index.html e ui.js ---------- */
+/* ---------- 4. Controllo handler data-act e data-form in index.html e moduli UI ---------- */
 const uiSrc = fs.readFileSync(path.join(ROOT, 'js/ui.js'), 'utf8');
+const allUiSrc = foundScripts.filter(f => f === 'js/ui.js' || f.startsWith('js/ui/')).map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
 const actBlock = uiSrc.match(/const ACT = \{([\s\S]*?)\n  \};/);
 const formBlock = uiSrc.match(/const FORMS = \{([\s\S]*?)\n  \};/);
 assert(!!actBlock && !!formBlock, 'Blocchi ACT e FORMS individuati in js/ui.js');
@@ -155,7 +161,7 @@ const formKeys = new Set([...formBlock[1].matchAll(/^\s{4}([a-zA-Z0-9_]+)\s*:/gm
 // Shorthand methods/properties like `close,`
 [...actBlock[1].matchAll(/^\s{4}([a-zA-Z0-9_]+)\s*,/gm)].forEach(m => actKeys.add(m[1]));
 
-const combinedMarkup = indexHtml + '\n' + uiSrc;
+const combinedMarkup = indexHtml + '\n' + allUiSrc;
 [...combinedMarkup.matchAll(/data-act="([a-zA-Z0-9_]+)"/g)].forEach(m => {
   assert(actKeys.has(m[1]), `data-act="${m[1]}" non trovato in ACT di js/ui.js`);
 });
@@ -1474,6 +1480,51 @@ Object.entries(expectedAmb).forEach(([scId, cls]) => {
   sandbox.localStorage.removeItem = removeBefore;
   assert(A.eraseProfile() && !A.save(true) && storage.size === 1 && storage.get('esterno') === 'intatto' &&
     !A.load().name && !A.previousCampaign(), 'Cancellazione circoscritta a tutte le copie ASD Quest, anche dopo pagehide');
+}
+
+/* ---------- 21. Fitness functions: modularità, ignore AI, Single Source of Truth e freschezza doc ---------- */
+{
+  /* 21a. Tutti i CSS e gli script dichiarati in index.html esistono su disco */
+  const foundCss = [...indexHtml.matchAll(/<link\s+rel="stylesheet"\s+href="([^"]+)"/g)].map(m => m[1]);
+  assert(foundCss.includes('css/style.css') && foundCss.includes('css/emblem.css'), 'index.html carica css/style.css e css/emblem.css');
+  foundCss.concat(foundScripts).forEach(rel => assert(fs.existsSync(path.join(ROOT, rel)), `Asset codice presente su disco: ${rel}`));
+
+  /* 21b. File ignore per agenti AI presenti e filtrano prove-stile/ */
+  ['.aiignore', '.claudeignore', '.cursorignore'].forEach(f => {
+    const full = path.join(ROOT, f);
+    const ok = fs.existsSync(full) && fs.readFileSync(full, 'utf8').includes('prove-stile/');
+    assert(ok, `${f} presente e protegge il contesto escludendo prove-stile/`);
+  });
+
+  /* 21c. Doc-freshness: ogni percorso locale citato in AGENTS.md esiste realmente */
+  const agentsMd = fs.readFileSync(path.join(ROOT, 'AGENTS.md'), 'utf8');
+  assert(agentsMd.split('\n').length <= 120, `AGENTS.md resta snello (<=120 righe, attuale ${agentsMd.split('\n').length})`);
+  const referencedPaths = [...new Set([...agentsMd.matchAll(/`((?:js|css|docs|tools|tests|prove-stile)\/[A-Za-z0-9_.\-\/]+\.(?:js|css|md|py))`/g)].map(m => m[1]))];
+  assert(referencedPaths.length >= 15, `AGENTS.md contiene puntatori concreti ai moduli (${referencedPaths.length})`);
+  referencedPaths.forEach(rel => assert(fs.existsSync(path.join(ROOT, rel)), `Percorso citato in AGENTS.md esistente: ${rel}`));
+
+  /* 21d. Freschezza automatica di docs/CODE_MAP.md */
+  const { buildMap } = require(path.join(ROOT, 'tools/gen_code_map.js'));
+  const curMap = fs.readFileSync(path.join(ROOT, 'docs/CODE_MAP.md'), 'utf8').replace(/\r\n/g, '\n');
+  assert(curMap === buildMap(), 'docs/CODE_MAP.md allineato al codice (rigenera con: node tools/gen_code_map.js)');
+
+  /* 21e. Single Source of Truth: OUTFITS <-> OUTFIT_SPEC e validExprs <-> AQ.Hana.EXPR */
+  const outfitSpec = A._hanaRig && A._hanaRig.OUTFIT_SPEC;
+  assert(!!outfitSpec && A.OUTFITS.every(o => !!outfitSpec[o.id]), 'Ogni vestito in AQ.OUTFITS è registrato nel registro unico OUTFIT_SPEC');
+  assert(!!A.Hana.EXPR && [...validExprs].every(e => e in A.Hana.EXPR), 'Ogni espressione valida è presente in AQ.Hana.EXPR');
+
+  /* 21f. Budget anti-monolite sui moduli estratti + assenza selettori CSS morti rimossi */
+  foundScripts.filter(f => f.startsWith('js/story/') || f.startsWith('js/ui/')).forEach(rel => {
+    const nLines = fs.readFileSync(path.join(ROOT, rel), 'utf8').split('\n').length;
+    assert(nLines <= 650, `Modulo ${rel} sotto budget anti-monolite (${nLines} <= 650 righe)`);
+  });
+  const uiLines = fs.readFileSync(path.join(ROOT, 'js/ui.js'), 'utf8').split('\n').length;
+  assert(uiLines <= 1700, `js/ui.js core resta compatto (${uiLines} <= 1700 righe)`);
+  const cssNow = fs.readFileSync(path.join(ROOT, 'css/style.css'), 'utf8');
+  assert(cssNow.includes('.tt.locked .sk-gem'), 'Fix bug visivo: .tt.locked .sk-gem attivo in css/style.css');
+  ['.tess-cover', '.next-step', '.diary-grid', '.hana-seg'].forEach(dead => {
+    assert(!cssNow.includes(dead), `Selettore CSS morto "${dead}" non è rientrato in css/style.css`);
+  });
 }
 
 console.log(`ASD Quest verify: ${pass} passed, ${fail} failed`);

@@ -66,7 +66,7 @@ Mostra la stessa espressione e lo stesso vestito della scena (contenta, fiera, p
 
 ## Dettagli tecnici
 
-- **`index.html`**: la `<nav class="tabs">` entra nell'`<header class="hud">` tra titolo e livello; nuovi elementi per anello XP, pillole, pulsante tema, linea del giorno. Gli id usati da `hud()` restano (`lvN`, `petN`, `stN`, `cdN`, `mailBadge`).
+- **`index.html`**: la `<nav class="tabs">` entra nell'`<header class="hud">` tra titolo e livello; nuovi elementi per anello XP, pillole, pulsante tema, linea del giorno. Gli id chiave usati da `hud()` sono `lvBox`, `lvMark`, `lvTitle`, `xpBar`, `xpTxt`, `petN`, `stN`, `cdN`, `mailBadge`.
 - **`js/ui.js`**:
   - `hud()` ricorda i valori precedenti (livello, XP, petali, serie, notifiche) e lancia le animazioni solo quando cambiano;
   - `flush()` passa all'aggiornamento della barra il riquadro dell'avviso, così i petali volano da lì;

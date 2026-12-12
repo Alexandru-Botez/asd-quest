@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "checkJs": false,
+    "allowJs": true,
+    "noEmit": true
+  },
+  "include": ["js/**/*.js", "tests/**/*.js"],
+  "exclude": ["prove-stile", "assets"]
+}

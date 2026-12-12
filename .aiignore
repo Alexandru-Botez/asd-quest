@@ -1,0 +1,11 @@
+# Esclusioni per agenti AI (risparmio token e riduzione rumore grep/indicizzazione)
+# Per i sorgenti immagine di Hana vedi prove-stile/sorgenti/v3-capelli-fedeli/LEGGIMI.md solo se devi rigenerare asset.
+prove-stile/
+assets/
+docs/archive/
+.claude/
+.git/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

@@ -50,7 +50,7 @@ window.AQ = window.AQ || {};
     });
   };
 
-  /* ---------- catalogo: 16 lettere/cartoline/post-it + 6 bigliettini a sorpresa ---------- */
+  /* ---------- catalogo: 24 pezzi (16 lettere/cartoline/post-it + 6 sorprese + 2 piccanti 18+) ---------- */
   A.LETTERS = [
     /* === A. LETTERE DI TAPPA (4 buste lunghe) === */
     {

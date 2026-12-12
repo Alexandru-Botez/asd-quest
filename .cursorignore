@@ -1,0 +1,10 @@
+# Esclusioni per Cursor (risparmio token e riduzione rumore grep/indicizzazione)
+prove-stile/
+assets/
+docs/archive/
+.claude/
+.git/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
