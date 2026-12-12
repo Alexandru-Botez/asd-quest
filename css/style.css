@@ -148,6 +148,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 :root[data-theme=dark] .scene:is([data-scene=aula],[data-scene=sakura],[data-scene=biblio],[data-scene=bar]) .scene-img{filter:brightness(.78) saturate(.95)}
 
 /* Hana: 4 livelli separati (posizionamento -> parallasse -> reazioni/parlato -> respiro per emozione) */
+/* niente riquadro attorno a Hana: da tastiera si sottolinea il suo nome nella targhetta */
+.hana:focus-visible{outline:none}
+.hana:focus-visible~.dlg .who{text-decoration:underline;text-underline-offset:3px}
 .hana{position:absolute;z-index:2;bottom:-2%;left:50%;height:min(100cqh,150cqw);aspect-ratio:1024/1536;transform:translateX(-50%);cursor:pointer;filter:drop-shadow(0 10px 18px rgba(60,20,50,.26));transition:left .5s,height .5s,filter .4s ease}
 .hana[data-expr=heated]{filter:drop-shadow(0 10px 22px rgba(229,72,126,.36))}
 .hana[data-expr=love]{filter:drop-shadow(0 10px 20px rgba(255,118,162,.32))}

@@ -3,6 +3,8 @@
 Uso (serve Pillow e NumPy, solo per chi prepara gli asset, non per giocare):
     python tools/build_eye_layers.py            # rigenera assets/hana/eyes-<espressione>.webp
     python tools/build_eye_layers.py --prova DIR  # salva anche gli atlanti in PNG in DIR, per guardarli
+    python tools/build_eye_layers.py --chiusi DIR # occhi chiusi disegnati per ogni espressione:
+                                                  # DIR/face-<espressione>.png, 236x202 come il viso
 
 Non servono i disegni originali: legge assets/hana/face-<espressione>.webp ed
 eyes-closed.webp (gli occhi chiusi disegnati per l'espressione normale).
@@ -32,6 +34,7 @@ EX, EY = EYES_BOX[0] - FACE_BOX[0], EYES_BOX[1] - FACE_BOX[1]   # 6, 46: strisci
 TW, TH = EYES_BOX[2] - EYES_BOX[0], EYES_BOX[3] - EYES_BOX[1]    # 224 x 80
 PAD = 8
 GLASSES = ('focus',)       # espressioni con gli occhiali: la montatura resta sempre davanti
+CLOSED = {'calm': (0, 1), 'happy': (0, 1), 'wink': (0,)}
 EXPRESSIONS = ['normal', 'calm', 'happy', 'proud', 'love', 'shy', 'heated', 'sleepy',
                'pout', 'worried', 'teary', 'surprised', 'focus', 'wink']
 # Zone di ricerca degli occhi nel viso (centro e semiassi in pixel del ritaglio 236x202)
@@ -208,6 +211,10 @@ def sclera_tile(rgb, eye):
     known = erode(W, 1) if erode(W, 1).sum() >= 10 else W
     todo = (I | (eye['E'] & dilate(eye['O'], 3) & ~eye['O'])) & ~W   # il bianco visibile resta com'è
     rows = np.nonzero(known.any(1))[0]
+    if rows.size == 0:
+        # nessun bianco visibile (occhio socchiuso): bianco leggermente azzurrato come ripiego
+        out[todo] = (0.93, 0.93, 0.96)
+        return out
     for y in np.nonzero(todo.any(1))[0]:
         ry = rows[np.argmin(np.abs(rows - y))]
         xs = np.nonzero(known[ry])[0]
@@ -235,7 +242,7 @@ def lid_transfer(closed_art):
     return k, mask
 
 
-def closed_tile(rgb, C, eyes, k, kmask, ref_eyes, art=None):
+def closed_tile(rgb, C, eyes, k, kmask, ref_eyes, art=None, own=False, glasses=False):
     """Occhio chiuso con la pelle di questa espressione e le ciglia della tavola, allineate occhio per occhio."""
     h, w = rgb.shape[:2]
     out = rgb.copy()
@@ -255,6 +262,15 @@ def closed_tile(rgb, C, eyes, k, kmask, ref_eyes, art=None):
             dy = int(np.clip(round(np.percentile(ys, 92) - np.percentile(rys, 92)), -6, 6))
         zone_k = shift(kmask, dy, dx, False) & dilate(R, 8) & ~C['hair']
         region = R | zone_k
+        if own:
+            # disegno completo fatto su questo viso: si usa tutta la zona ridisegnata, ciocche comprese
+            changed = keep(np.abs(art - rgb).max(-1) > 0.035, lambda p: len(p) >= 12)
+            region = (dilate(changed, 1) & dilate(eye['O'] | eye['L'], 14)) | R
+            if glasses:
+                # la montatura è quella del viso: via le sue linee e i pezzi viola ridisegnati
+                rim = (rgb.max(-1) < 0.62) & ~dilate(eye['O'] | eye['L'], 1)
+                violet = (art[..., 2] > art[..., 0] + 0.02) & (art[..., 2] > art[..., 1] + 0.06)
+                region &= ~dilate(keep(rim, lambda p: len(p) >= 20) | violet, 1)
         if art is not None:
             out[region] = art[region]
         else:
@@ -310,9 +326,12 @@ def crop(a):
     return a[EY:EY + TH, EX:EX + TW]
 
 
-def build(name, face, ref_eyes, k, kmask, closed_art):
+def build(name, face, ref_eyes, k, kmask, closed_art, own=False):
     rgb = face[..., :3]
     C, eyes = eye_layers(face, name in GLASSES)
+    # occhi chiusi per disegno (come eyeL/eyeR di MESH_MOOD in js/hana.js): non fidarsi del riconoscimento
+    for i in CLOSED.get(name, ()):
+        eyes[i] = None
     if all(e is None for e in eyes):
         return None, eyes
     h, w = rgb.shape[:2]
@@ -333,9 +352,9 @@ def build(name, face, ref_eyes, k, kmask, closed_art):
         ir_a[al] = 1.0
         O[eye['O']] = 1.0
     art = None
-    if name == 'normal' and closed_art is not None:
+    if (own or name == 'normal') and closed_art is not None:
         art = closed_art
-    cl, cover = closed_tile(rgb, C, eyes, k, kmask, ref_eyes, art)
+    cl, cover = closed_tile(rgb, C, eyes, k, kmask, ref_eyes, art, own, name in GLASSES)
     cov = cover.astype(float)
     # bordo morbido di un pixel per la pelle della palpebra (non per i capelli vicini)
     soft = np.clip((cov * 4 + sum(shift(cov, dy, dx) for dy, dx in N4)) / 8.0, 0, 1) * dilate(cover, 1)
@@ -354,6 +373,7 @@ def build(name, face, ref_eyes, k, kmask, closed_art):
 
 def main(argv):
     proof = argv[argv.index('--prova') + 1] if '--prova' in argv else None
+    own_dir = argv[argv.index('--chiusi') + 1] if '--chiusi' in argv else None
     closed = load('eyes-closed.webp')
     normal = load('face-normal.webp')
     # tavola degli occhi chiusi incollata sul viso normale, nelle coordinate del viso
@@ -365,7 +385,14 @@ def main(argv):
     made = []
     for name in EXPRESSIONS:
         face = load(f'face-{name}.webp')
-        img, eyes = build(name, face, ref_eyes, k, kmask, art)
+        own = os.path.join(own_dir, f'face-{name}.png') if own_dir else None
+        if own and os.path.exists(own):
+            # occhi chiusi disegnati proprio su questo viso: niente allineamento, ciglia ricavate da lì
+            art_e = np.asarray(Image.open(own).convert('RGB')).astype(float) / 255.0
+            k_e, kmask_e = lid_transfer(art_e)
+            img, eyes = build(name, face, [None, None], k_e, kmask_e, art_e, own=True)
+        else:
+            img, eyes = build(name, face, ref_eyes, k, kmask, art)
         path = os.path.join(HANA, f'eyes-{name}.webp')
         if img is None:
             if os.path.exists(path):

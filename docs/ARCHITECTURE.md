@@ -221,7 +221,9 @@ shader sopra la testa in movimento. Regole:
   dati). Lo shader (`applyEyes`) fa scorrere l'iride solo dentro l'apertura, quindi ciglia, ciocche e montatura degli occhiali
   restano davanti; nel battito la palpebra scende colonna per colonna seguendo la forma dell'occhio, con la pelle e il rossore
   della stessa espressione. Gli atlanti si ricavano dai `face-*.webp` con `python tools/build_eye_layers.py` (lo lancia anche
-  `build_assets.py`): **dopo aver cambiato un viso vanno rigenerati**. Finché un atlante non è caricato gli occhi restano quelli
+  `build_assets.py`): **dopo aver cambiato un viso vanno rigenerati**. Con
+  `--chiusi DIR` usa gli occhi chiusi disegnati per ogni espressione (`DIR/face-<espressione>.png`, 236×202): quelli attuali
+  sono fatti così, senza l'opzione tutte le espressioni ricavano la palpebra da `eyes-closed.webp`. Finché un atlante non è caricato gli occhi restano quelli
   del disegno. `calm` e `happy` hanno già gli occhi chiusi e non ne hanno; in `wink` si muove solo l'occhio destro.
 
 ### 4.4 Scene della storia e appuntamenti (`js/story.js`)
