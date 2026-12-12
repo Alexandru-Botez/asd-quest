@@ -6,7 +6,7 @@
 
 | # | File | Righe | ~Token | Esportazioni / Ruolo |
 |---:|---|---:|---:|---|
-| 1 | `js/data.js` | 366 | 10,228 | AQ.PLAN_END, AQ.PHASES, AQ.GROUPS, AQ.TOPICS, AQ.STAR_LABELS, AQ.TOPIC_CARDS, AQ.OLD_TOPICS, AQ.ERROR_CAUSES (+12) |
+| 1 | `js/data.js` | 366 | 10,227 | AQ.PLAN_END, AQ.PHASES, AQ.GROUPS, AQ.TOPICS, AQ.STAR_LABELS, AQ.TOPIC_CARDS, AQ.OLD_TOPICS, AQ.ERROR_CAUSES (+12) |
 | 2 | `js/game.js` | 1301 | 15,366 | AQ.offset, AQ.now, AQ.dkey, AQ.today, AQ.parseD, AQ.addDays, AQ.diffDays, AQ.fmtD (+96) |
 | 3 | `js/hana-rig.js` | 411 | 6,282 | Motore 2.0 di Hana: registro unificato vestiti, maschera capelli, scheletro 24 ossa, gesti |
 | 4 | `js/hana.js` | 1217 | 16,507 | AQ.assetError, AQ.Hana, AQ.SCENE_SVG, AQ.drawScene |
