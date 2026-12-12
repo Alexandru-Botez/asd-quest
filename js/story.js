@@ -18,7 +18,12 @@ window.AQ = window.AQ || {};
           ch: [
             { l: 'Bene, credo davvero', set: { exam: 'bene' }, lines: ['happy|Lo sapevo! Lo sapevo che ce l\'avresti fatta!', 'proud|Ogni giorno che hai aperto il quaderno si è appena ripagato con gli interessi.'] },
             { l: 'Non lo so, è stata tosta', set: { exam: 'boh' }, lines: ["calm|È normalissimo uscire così: vuol dire che hai spremuto ogni neurone che avevi.", "happy|Adesso non devi pensarci più per almeno ventiquattr'ore. È un ordine."] },
-            { l: 'Male, ho paura di non averlo passato', set: { exam: 'male' }, lines: ["calm|Vieni qui. (Ti stringe forte un braccio.) Un voto non cancella un mese di lavoro: io l'ho visto, giorno per giorno.", "normal|Se servirà, il prossimo appello lo spazziamo via insieme. Ma adesso non è di questo che ti voglio parlare."] }
+            { l: 'Male, ho paura di non averlo passato', tone: 't', serious: true, set: { exam: 'male' }, lines: [
+              c => c.historyTone === 'c'
+                ? "calm|Vieni qui. (Ti stringe forte un braccio.) Di solito ci scherzi sempre sopra, quindi se me lo dici così so quanto ti pesa. Un voto non cancella un mese di lavoro: io l'ho visto, giorno per giorno."
+                : "calm|Vieni qui. (Ti stringe forte un braccio.) Un voto non cancella un mese di lavoro: io l'ho visto, giorno per giorno.",
+              "normal|Se servirà, il prossimo appello lo spazziamo via insieme. Ma adesso non è di questo che ti voglio parlare."
+            ] }
           ] },
         /* ramo alto (Confidente / Qualcosa di più): confessione piena e appassionata */
         { if: x => x.stage >= 3,
@@ -120,7 +125,7 @@ window.AQ = window.AQ || {};
               : 'proud|Abbiamo fatto un mese incredibile. Il prossimo esame? Lo prepariamo insieme, se vuoi. Da amici veri.',
             'happy|Fine della prima storia. Ma il quaderno ha ancora un sacco di pagine bianche.'
           ] }
-      ] : c.tone === 'c' ? [
+      ] : c.historyTone === 'c' ? [
         { lines: [
             'happy|Sai qual è la cosa più assurda? Un mese fa eri solo un nome in cima a un piano di studio.',
             'wink|Adesso sei [mio|mia|mio], {nick}. E non ho nessuna intenzione di restituirti.',
@@ -196,9 +201,27 @@ window.AQ = window.AQ || {};
             'normal|Ti ho preso un piccolo regalo, te lo do quando ci vediamo. E tu... hai pensato a qualcosa per me?'
           ],
           ch: [
-            { l: 'Un quaderno con i ciliegi', tone: 't', set: { gift: 'quaderno' }, lines: ['love|Con i ciliegi?! Lo sai che li fotografo ogni primavera... te lo sei ricordat[o|a]. Non ci scriverò mai una brutta copia, giuro.'] },
-            { l: 'Una tazza «O(1) matcha»', tone: 'c', set: { gift: 'tazza' }, lines: ['happy|Ahah! Accesso costante al matcha. È il regalo più nerd e più azzeccato che potessi ricevere.'] },
-            { l: 'Due biglietti per una mostra di fotografia', tone: 't', set: { gift: 'mostra' }, lines: ['surprised|Due biglietti? Cioè... ci andiamo insieme?', "shy|Dopo l'esame. È un appuntamento? No, non rispondere. Lo decido io: sì, è un appuntamento."] }
+            { l: 'Un quaderno con i ciliegi', tone: 't', set: { gift: 'quaderno' }, lines: [
+              'love|Con i ciliegi?! Lo sai che li fotografo ogni primavera... te lo sei ricordat[o|a]. Non ci scriverò mai una brutta copia, giuro.',
+              'shy|Cosa dovrei scrivere sulla prima pagina, secondo te?'
+            ], ch: [
+              { l: 'La prima cosa che faremo dopo l\'esame', tone: 't', lines: ['love|Allora la lascio mezza vuota per adesso... e la riempiamo insieme appena esci da quell\'aula.'] },
+              { l: 'Tutte le volte che ho avuto ragione sugli algoritmi', tone: 'c', lines: ['wink|Ahah, allora resterà quasi tutto bianco! ...Però una pagina te la concedo volentieri.'] }
+            ] },
+            { l: 'Una tazza «O(1) matcha»', tone: 'c', set: { gift: 'tazza' }, lines: [
+              'happy|Ahah! Accesso costante al matcha. È il regalo più nerd e più azzeccato che potessi ricevere.',
+              'wink|Secondo te se la porto in biblioteca al turno la bibliotecaria capo mi fa storie?'
+            ], ch: [
+              { l: 'Dille che è materiale didattico per la tesi', tone: 'c', lines: ['happy|Geniale! «Tazza O(1): supporto essenziale alla ricerca». Approvato!'] },
+              { l: 'Portala pure: così pensi a me mentre fai il turno', tone: 't', lines: ['shy|...Come se avessi bisogno di una tazza per pensarti, {nick}. Ma la porto lo stesso.'] }
+            ] },
+            { l: 'Due biglietti per una mostra di fotografia', tone: 't', set: { gift: 'mostra' }, lines: [
+              'surprised|Due biglietti? Cioè... ci andiamo insieme?',
+              "shy|Dopo l'esame. È un appuntamento? No, non rispondere. Lo decido io: sì, è un appuntamento."
+            ], ch: [
+              { l: 'È un appuntamento vero: non accetto ripensamenti', tone: 't', lines: ['love|Segnato sul calendario col pennarello rosa. Non vedo l\'ora, davvero.'] },
+              { l: 'Dipende: dopo la mostra dove mi porti?', tone: 'c', lines: ['wink|Oh, adesso fai pure richieste? ...Lasciati sorprendere, {nick}.'] }
+            ] }
           ] },
         { lines: [
             'calm|Senti, {nick}... ti volevo dire perché ho voluto aiutarti fin dal primo giorno.',
@@ -248,15 +271,24 @@ window.AQ = window.AQ || {};
           ch: [
             { l: 'Respiriamo insieme, come fai tu con me', tone: 't', set: { help: 'respiro' }, lines: [
               'calm|(Appoggia una mano sul petto e segue il tuo ritmo.) Due inspirazioni, una lunga espirazione... stai usando i miei trucchi contro di me.',
-              "happy|Funziona davvero. Il cuore batte ancora forte, ma adesso è carica, non panico. Riprovo dall'inizio, guardando solo te."
+              "happy|Funziona davvero. Riprovo la prima frase guardando solo te: «Il mio progetto ottimizza le query dinamiche su grafi sparsi...» Com'è andata la voce stavolta?"
+            ], ch: [
+              { l: 'Ferma e sicura: si sente che ci credi davvero', tone: 't', lines: ['love|(Sorride sollevata.) Ok, allora mi basta immaginare che in prima fila ci sei tu.'] },
+              { l: 'Perfetta: tieni quel mezzo secondo di pausa dopo il titolo', tone: 'c', lines: ['proud|Annotato in grassetto sulle slide! Con la tua regia non sbaglio più.'] }
             ] },
             { l: 'La fai ridere con una battuta assurda', tone: 'c', set: { help: 'ridere' }, lines: [
               "happy|Ahah! Smettila, non posso presentare la tesi immaginando il relatore con un pivot in tutù!",
-              'calm|...Però mi hai appena tolto un macigno dalle spalle. Ok, riproviamo sul serio.'
+              'calm|...Però mi hai appena tolto un macigno dalle spalle. Adesso sul serio: secondo te parto dal problema o subito dai risultati?'
+            ], ch: [
+              { l: 'Dal problema: agganci subito chi ascolta', tone: 'c', lines: ['focus|Hai ragione, così capiscono subito perché serviva inventare qualcosa di nuovo. Ripartiamo da lì!'] },
+              { l: 'Dalla parte che ti entusiasma di più', tone: 't', lines: ['shy|Quando parlo della mia struttura ad albero dinamica mi si accendono gli occhi... sì, parto da quella!'] }
             ] },
             { l: 'Le fai le domande più difficili da commissario', tone: 'c', set: { help: 'domande' }, lines: [
               'surprised|Modalità commissario spietato? Ok... ok. Chiedi pure, rispondo.',
-              'proud|Ce l\'ho fatta! Non mi sono bloccata neanche una volta! Se reggo le tue domande, quelli veri sono una passeggiata.'
+              'proud|Ce l\'ho fatta! Non mi sono bloccata neanche una volta! Dimmi una cosa: se mi chiedono i limiti del mio metodo, come la gioco?'
+            ], ch: [
+              { l: 'Dichiara tu il limite prima che te lo chiedano', tone: 'c', lines: ['happy|Mossa da scacchi! Glielo tolgo di bocca e mostro già come lo gestisco. Sei un genio!'] },
+              { l: 'Rispondi con calma: conosci quel lavoro meglio di chiunque', tone: 't', lines: ['love|Hai ragione... ci ho lavorato mesi, lo so davvero. Grazie per avermelo ricordato.'] }
             ] }
           ] },
         { lines: ['love|Grazie, {nick}. Di solito sono sempre io quella che fa coraggio a te. Farsi salvare da te... è strano, e mi piace da impazzire.'] }
@@ -271,13 +303,36 @@ window.AQ = window.AQ || {};
             "teary|Al primo appello sono andata nel panico e ho consegnato in bianco l'esercizio sui grafi. Poi sono corsa in bagno e ho pianto per venti minuti."
           ],
           ch: [
-            { l: "Anch'io ho una paura matta di fallire", tone: 't', lines: [
-              'calm|Lo so. E non c\'è niente di cui vergognarsi: quella paura la conosco a memoria.',
-              "love|La differenza è che tu non sei da sol[o|a] come lo ero io. Ci sono io qui accanto."
+            { l: "Anch'io ho una paura matta di fallire", tone: 't', serious: true, lines: [
+              c => c.historyTone === 'c'
+                ? 'calm|Anche quando di solito ci scherzi sopra per alleggerire, so bene quanto pesa quella paura. Non c\'è niente di cui vergognarsi.'
+                : 'calm|Lo so. E non c\'è niente di cui vergognarsi: quella paura la conosco a memoria.',
+              "normal|Dimmi la verità: qual è la parte che ti mette più in ansia quando pensi all'appello?"
+            ], ch: [
+              { l: 'Restare con il foglio bianco sui grafi', tone: 't',
+                promise: c => ({ id: 'graphs_review', what: 'Fare insieme uno schema anti-panico sui grafi', at: 'after', afterDay: A.addDays(c.today, 1), topic: 'graph' }),
+                lines: [
+                  'love|Allora facciamo un patto: domani alla pausa costruiamo insieme uno schema anti-panico sui grafi, passo per passo.',
+                  'calm|La differenza rispetto a me l\'anno scorso è che tu non sei da sol[o|a]. Ci sono io qui accanto.'
+                ] },
+              { l: 'Non riuscire a dimostrare quanto ho studiato', tone: 't',
+                lines: [
+                  'calm|Quella è la paura più ingiusta di tutte, lo so bene.',
+                  'love|Per questo ci alleniamo a spiegarlo a voce qui, senza voti in mezzo. Ci sono io accanto a te.'
+                ] }
             ] },
             { l: 'Allora sei la prova vivente che si può fare', tone: 'c', lines: [
               'surprised|...Non l\'avevo mai vista così. Mi piace come ragioni.',
-              'happy|Hai ragione: sono la prova vivente. E tu sarai la seconda, ci scommetto un matcha.'
+              'wink|Vuoi mettere alla prova la tua teoria con una scommessa da biblioteca?'
+            ], ch: [
+              { l: 'Ci sto: se passo i grafi offri tu il matcha', tone: 'c',
+                promise: c => ({ id: 'graphs_review', what: 'Sfida lampo sui grafi con matcha in palio', at: 'after', afterDay: A.addDays(c.today, 1), topic: 'graph' }),
+                lines: ['happy|Segnato sul quaderno! Domani alla pausa vediamo chi conosce meglio BFS e Dijkstra.'] },
+              { l: 'Solo se stavolta mi racconti come hai superato il secondo appello', tone: 't',
+                lines: [
+                  'calm|Ho smesso di studiare da sola fino alle tre e ho iniziato a disegnare gli alberi a mano, uno al giorno.',
+                  'happy|Esattamente il metodo che stiamo facendo insieme adesso. E tu sarai la seconda prova vivente!'
+                ] }
             ] }
           ] },
         { lines: [
@@ -355,8 +410,28 @@ window.AQ = window.AQ || {};
       beats: [
         { lines: ['wink|Palestra degli esercizi aperta! Ti propongo una sfida.', 'focus|Domani, una sessione a testa sullo stesso argomento: chi risolve più esercizi vince. Chi perde offre il matcha.'],
           ch: [
-            { l: 'Preparati a pagare', tone: 'c', set: { challenge: 'sfida' }, lines: ['happy|Ohh, che spavalderia! Mi piace.', 'wink|Attent[o|a] però: io gli heap li costruisco a occhi chiusi. In O(n), naturalmente. Domani tiriamo le somme!'] },
-            { l: 'E se ci allenassimo insieme?', tone: 't', set: { challenge: 'insieme' }, lines: ['surprised|Insieme? Così non vale... cioè, vale. Anzi, è molto meglio.', 'love|Niente sfida, allora: ci alleniamo insieme. Il matcha però domani te lo porto lo stesso.'] }
+            { l: 'Preparati a pagare', tone: 'c', set: { challenge: 'sfida' }, lines: [
+              'happy|Ohh, che spavalderia! Mi piace.',
+              'wink|Attent[o|a] però: io gli heap li costruisco a occhi chiusi, in O(n). Su che terreno vuoi giocare domani?'
+            ], ch: [
+              { l: 'Alberi e rotazioni: ti sfido in casa tua', tone: 'c',
+                promise: c => ({ id: 'challenge_duel', what: 'Sfida di esercizi su alberi e rotazioni con matcha in palio', at: 'after', afterDay: A.addDays(c.today, 1), topic: 'tree' }),
+                lines: ['proud|Coraggios[o|a]! Alberi e rotazioni contro di me? Domani tiro fuori la penna rossa!'] },
+              { l: 'Grafi e cammini minimi: zero sconti', tone: 'c',
+                promise: c => ({ id: 'challenge_duel', what: 'Sfida di esercizi sui grafi con matcha in palio', at: 'after', afterDay: A.addDays(c.today, 1), topic: 'graph' }),
+                lines: ['wink|Sfida sui grafi accettata! Preparati a vedere un Dijkstra da manuale domani.'] }
+            ] },
+            { l: 'E se ci allenassimo insieme?', tone: 't', set: { challenge: 'insieme' }, lines: [
+              'surprised|Insieme? Così non vale... cioè, vale. Anzi, è molto meglio.',
+              'calm|Allora il matcha domani te lo porto lo stesso. Come preferisci organizzare la sessione in coppia?'
+            ], ch: [
+              { l: 'Un esercizio a testa spiegandocelo a voce', tone: 't',
+                promise: c => ({ id: 'study_team', what: 'Allenarci insieme spiegandoci un esercizio a testa a voce', at: 'after', afterDay: A.addDays(c.today, 1) }),
+                lines: ['love|Il mio metodo preferito: spiegare a voce fissa tutto il doppio. Affare fatto!'] },
+              { l: 'Stesso esercizio in parallelo e poi confronto', tone: 'c',
+                promise: c => ({ id: 'study_team', what: 'Fare lo stesso esercizio in parallelo e confrontare le soluzioni', at: 'after', afterDay: A.addDays(c.today, 1) }),
+                lines: ['happy|Così vediamo subito due modi diversi di ragionare sullo stesso problema. A domani, squadra!'] }
+            ] }
           ] }
       ] },
 
@@ -371,14 +446,35 @@ window.AQ = window.AQ || {};
           ch: [
             { l: 'Le stringi la mano e intrecci le dita', tone: 't', lines: [
               'love|(Le sue dita si chiudono subito intorno alle tue; il pollice ti sfiora piano la mano.) ...',
-              "calm|Ecco. Qualunque punteggio esca, oggi hai retto una prova vera, lunga come quella d'esame. Questo conta più di tutto."
+              "calm|Ecco. Qualunque punteggio esca, oggi hai retto una prova vera. Vuoi guardare subito gli errori o aspettare domani?"
+            ], ch: [
+              { l: 'Aspettiamo domani a mente fresca', tone: 't', lines: ['happy|Scelta da professionista. Adesso si stacca e si respira.'] },
+              { l: 'Guardiamo solo l\'esercizio che mi è riuscito meglio', tone: 't', lines: ['love|Geniale: partire da quello che ha funzionato toglie subito il veleno all\'ansia.'] }
             ] },
             { l: 'Fonte? Voglio la bibliografia', tone: 'c', lines: [
               'happy|Fonte: Hana et al., 2026. Studio revisionato da me medesima, campione n = 2.',
-              'shy|(Ti prende comunque la mano senza aspettare.) Dammi la mano e basta, {nick}.'
+              'shy|(Ti prende comunque la mano senza aspettare.) E il campione n = 2 cosa dice: ha funzionato almeno un po\'?'
+            ], ch: [
+              { l: 'Dati confermati: ansia dimezzata in O(1)', tone: 'c', lines: ['wink|Pubblichiamo subito il paper! E il campione va replicato anche dopo l\'esame, per rigore scientifico.'] },
+              { l: 'Sì... averti accanto mi ha davvero calmat[o|a]', tone: 't', lines: ['love|(Ti stringe un po\' più forte.) Allora non la tolgo finché non scende del tutto il battito.'] }
+            ] },
+            { l: 'Questa prova mi ha pesato davvero', tone: 't', serious: true, lines: [
+              c => c.historyTone === 'c'
+                ? 'calm|(Smette subito di scherzare e ti guarda con tutta la serietà che ha.) Di solito con me ci ridi sopra... quindi se me lo dici così, ti ascolto sul serio.'
+                : 'calm|(Abbassa il quaderno e ti stringe piano entrambe le mani.) Grazie per non aver fatto finta che vada tutto bene.',
+              'normal|Dimmi cosa ti aiuta di più adesso: sfogarti due minuti senza parlare di voti, oppure chiudere tutto e rendere più leggera anche domani?'
+            ], ch: [
+              { l: 'Sfogarmi due minuti senza parlare di voti', tone: 't', lines: [
+                'calm|Sono tutta orecchie. Non correggo, non faccio schemi, non parlo di punteggi. Ci sono solo io qui con te.'
+              ] },
+              { l: 'Chiudiamo tutto e teniamo leggera anche domani', tone: 't',
+                promise: c => ({ id: 'light_day', what: 'Tenere la giornata leggera senza inseguire la perfezione', at: 'open', afterDay: A.addDays(c.today, 1) }),
+                lines: [
+                  'love|Patto firmato. Per oggi il computer si spegne, e domani mattina partiamo piano senza forzare. Te lo ricordo io.'
+                ] }
             ] }
           ] },
-        { lines: ["normal|Domani si corregge con calma. Gli errori di oggi sono i punti dell'esame vero."] }
+        { lines: [c => c.seriousToday ? "calm|Stasera solo riposo vero, {nick}. Domani si vede con tutta la calma del mondo." : "normal|Domani si corregge con calma. Gli errori di oggi sono i punti dell'esame vero."] }
       ] },
 
     /* non ha un momento suo: parte dal pulsante «Dirle cosa provi» */
@@ -400,13 +496,36 @@ window.AQ = window.AQ || {};
   A.DATES = [
     { id: 'bar1', kind: 'amici', t: 'Matcha al bar', bg: 'bar', outfit: 'date', beats: [{ lines: [
       'happy|Due matcha, per favore! Uno per me e uno per la persona più costante che conosco.',
-      c => c.ans.q_drink === 'caffè' || c.ans.q_drink === 'energy drink'
+      c => c.flags.tasteDrink === 'coffee_rival'
+        ? 'wink|Ok ok, scherzo: per te ho ordinato il tuo amato caffè, anche se continuo a pensare che il matcha amaro vinca a mani basse.'
+        : c.flags.tasteDrink === 'matcha_convert'
+        ? 'happy|E stavolta lo bevi davvero anche tu il matcha, come avevi promesso! Sono quasi commossa.'
+        : c.ans.q_drink === 'caffè' || c.ans.q_drink === 'energy drink'
         ? `normal|Anzi, per te un ${c.ans.q_drink === 'caffè' ? 'caffè' : 'succo: niente energy drink con me'}. Me l'avevi detto tu.`
         : "calm|Hai fatto tutto l'obiettivo di oggi. Te lo sei meritat[o|a].",
-      c => c.tone === 'c' ? 'wink|Non è un appuntamento, eh. È... rifornimento strategico.' : 'shy|Non è un appuntamento. È che... mi piace proprio stare qui con te.'
+      c => {
+        const kept = c.promises.find(p => p.status === 'kept');
+        if (kept) return `love|E sai cosa mi è piaciuto di più in questi giorni? Che abbiamo davvero mantenuto il nostro patto («${kept.what}»).`;
+        return c.tone === 'c' ? 'wink|Non è un appuntamento, eh. È... rifornimento strategico.' : 'shy|Non è un appuntamento. È che... mi piace proprio stare qui con te.';
+      }
     ], ch: [
-      { l: 'Sì sì, «rifornimento strategico»', tone: 'c', lines: ['pout|Ehi, non ridere! Ho detto che è strategico!', 'wink|...Però la schiuma sul naso te la pulisco io.'] },
-      { l: 'Anche a me piace stare qui con te', tone: 't', lines: ['shy|(Abbassa lo sguardo nella tazza, sorridendo fino alle orecchie.) ...Bevi prima che si raffreddi, dai.'] }
+      { l: 'Sì sì, «rifornimento strategico»', tone: 'c', lines: [
+        'pout|Ehi, non ridere! Ho detto che è strategico!',
+        'wink|Allora dimmi: cosa aggiungiamo all\'ordine per renderlo un rifornimento degno di questo nome?'
+      ], ch: [
+        { l: 'Un dolce da dividere a metà', tone: 't', lines: ['shy|(Arrossisce subito e spinge il piattino al centro.) ...Ok, forse un po\' sembra un appuntamento davvero.'] },
+        { l: 'Un altro giro: il conto lo pago io', tone: 'c', lines: ['happy|Affare fatto! E in cambio la schiuma sul naso te la pulisco io.'] }
+      ] },
+      { l: 'Anche a me piace stare qui con te', tone: 't', lines: [
+        'shy|(Abbassa lo sguardo nella tazza, sorridendo fino alle orecchie.) ...Non dire certe cose mentre sto bevendo, che mi va di traverso!',
+        'calm|Senti... quando finisce questo esame, ci torniamo qui senza nemmeno un foglio nello zaino?'
+      ], ch: [
+        { l: 'Promesso: senza zaino e senza timer', tone: 't',
+          promise: c => ({ id: 'matcha_celebrate', what: 'Tornare al bar per un matcha senza libri né timer', at: 'open', afterDay: A.addDays(c.today, 2) }),
+          lines: ['love|Segnato. È ufficialmente la mia ricompensa preferita.'] },
+        { l: 'Solo se prometti di non citare la notazione O-grande', tone: 'c',
+          lines: ['wink|Impossibile, durerei O(1) minuti... però ci provo per te, {nick}.'] }
+      ] }
     ] }] },
 
     { id: 'bar2', kind: 'amici', t: 'Tavolino nell\'angolo', bg: 'bar', outfit: 'date', beats: [{ lines: [
@@ -415,9 +534,27 @@ window.AQ = window.AQ || {};
         ? 'shy|(Sotto il tavolo le vostre ginocchia si toccano. Hana sussulta appena, ma non sposta la gamba.) ...Fa caldo qui dentro, vero?'
         : 'happy|Un quarto d\'ora senza parlare di complessità o ricorrenze. Riusciamo a resistere?'
     ], ch: [
-      { l: 'Non sposto il ginocchio nemmeno io', tone: 'c', if: c => c.stage >= 3, lines: ['shy|(Ti guarda dritt[o|a] negli occhi, le guance accese.) ...Stai giocando col fuoco, {nick}. Mi piace.'] },
-      { l: 'Raccontami una cosa che non c\'entra con ASD', tone: 't', lines: ['happy|Allora: da piccola volevo fare la fotografa di viaggi. Poi ho scoperto che adoro anche capire come funzionano le cose dentro.'] },
-      { l: 'Scommetto che la prima a citare un algoritmo sei tu', tone: 'c', lines: ['wink|Impossibile! Io ho una disciplina di ferro — cioè, O(1) di disciplina... ah, ho perso subito!'] }
+      { l: 'Non sposto il ginocchio nemmeno io', tone: 'c', if: c => c.stage >= 3, lines: [
+        'shy|(Ti guarda dritt[o|a] negli occhi, le guance accese.) ...Stai giocando col fuoco, {nick}. Mi piace.',
+        'calm|Senti... quando smette di piovere torniamo subito ai libri o allunghiamo un po\' la strada?'
+      ], ch: [
+        { l: 'Allunghiamo la strada, anche se piove ancora', tone: 't', lines: ['love|Abbiamo un ombrello solo... e sinceramente non mi dispiace per niente.'] },
+        { l: 'Dipende: quanto tempo hai voglia di perdere con me?', tone: 'c', lines: ['wink|Con te non è mai tempo perso. Finiamo la tazza e poi vediamo dove ci porta la sera.'] }
+      ] },
+      { l: 'Raccontami una cosa che non c\'entra con ASD', tone: 't', lines: [
+        'happy|Allora: da piccola volevo fare la fotografa di viaggi. Poi ho scoperto che adoro anche capire come funzionano le cose dentro.',
+        'normal|E tu? Se avessi una macchina fotografica adesso, cosa ti verrebbe voglia di fotografare?'
+      ], ch: [
+        { l: 'Le luci della città riflesse sulla pioggia', tone: 't', lines: ['love|Abbiamo esattamente lo stesso occhio. Un pomeriggio ti presto la mia reflex!'] },
+        { l: 'Te mentre fingi di non fissare il mio quaderno', tone: 'c', lines: ['shy|Ehi! Io non fisso nessuno... cioè, non così tanto! ...Sei terribile.'] }
+      ] },
+      { l: 'Scommetto che la prima a citare un algoritmo sei tu', tone: 'c', lines: [
+        'wink|Impossibile! Io ho una disciplina di ferro — cioè, O(1) di disciplina... ah, ho perso subito!',
+        'happy|Ok, penalità onesta: scegli tu cosa devo fare adesso per farmi perdonare.'
+      ], ch: [
+        { l: 'Scegli tu il prossimo posto dove usciremo', tone: 't', lines: ['love|Accettato! Conosco una libreria-caffè con le poltrone in fondo che ti farà impazzire.'] },
+        { l: 'Un altro round: se perdi di nuovo offri un dolce', tone: 'c', lines: ['proud|Sfida accettata! Stavolta cucio la bocca con lo scotch... senza citare nessuna struttura dati!'] }
+      ] }
     ] }] },
 
     { id: 'chiusura', kind: 'amici', t: 'Biblioteca dopo la chiusura', bg: 'biblio', outfit: 'cardigan', beats: [{ lines: [
@@ -427,8 +564,20 @@ window.AQ = window.AQ || {};
         ? 'shy|(Le vostre mani si sfiorano sulla stessa pagina. Lei si china vicino alla tua spalla; senti il suo respiro caldo vicino all\'orecchio.)'
         : 'happy|Due nerd in una biblioteca vuota sotto una sola lampada. È il mio posto felice.'
     ], ch: [
-      { l: 'Le prendi piano la mano sulla pagina', tone: 't', lines: [c => c.stage >= 3 ? 'love|(Resta immobile un secondo, poi intreccia le dita alle tue.) ...Ok. Non stavo più leggendo da un pezzo.' : 'shy|Oh! Hai le mani fredde... tieni, le scaldiamo un secondo.'] },
-      { l: '«Quindi siamo ufficialmente complici di effrazione»', tone: 'c', lines: ['wink|Shh! Se ci scopre la bibliotecaria capo diamo la colpa a Dijkstra.'] }
+      { l: 'Le prendi piano la mano sulla pagina', tone: 't', lines: [
+        c => c.stage >= 3 ? 'love|(Resta immobile un secondo, poi intreccia le dita alle tue.) ...Ok. Non stavo più leggendo da un pezzo.' : 'shy|Oh! Hai le mani fredde... tieni, le scaldiamo un secondo.',
+        'calm|Si sta così bene qui nel silenzio... ti capita mai di desiderare che il tempo rallenti un po\'?'
+      ], ch: [
+        { l: 'Sì, soprattutto in momenti come questo', tone: 't', lines: ['love|(Ti appoggia piano la testa sulla spalla per un istante.) ...Anche a me, {nick}.'] },
+        { l: 'Solo se non c\'è la bibliotecaria dietro lo scaffale', tone: 'c', lines: ['happy|(Ride soffocando il suono dietro una mano.) Shh! Che se ci sente ci mette a riordinare Fisica!'] }
+      ] },
+      { l: '«Quindi siamo ufficialmente complici di effrazione»', tone: 'c', lines: [
+        'wink|Shh! Se ci scopre la bibliotecaria capo diamo la colpa a Dijkstra.',
+        'normal|Guarda qui sul margine: qualcuno nel 1994 ha scritto «non capirò mai questo teorema». Ci lasciamo un bigliettino anche noi?'
+      ], ch: [
+        { l: 'Scriviamo: «Noi invece ci siamo riusciti insieme»', tone: 't', lines: ['love|Che bella idea... tra trent\'anni qualcuno lo troverà e sorriderà.'] },
+        { l: 'Disegniamo un albero AVL con la faccina felice', tone: 'c', lines: ['happy|Firmato «Due complici in O(log n)»! Fatto!'] }
+      ] }
     ] }] },
 
     { id: 'telefono', kind: 'amici', t: 'Telefonata notturna', bg: 'camera', outfit: 'felpa', beats: [{ lines: [
@@ -440,8 +589,35 @@ window.AQ = window.AQ || {};
         ? 'shy|...Sono passati quaranta minuti. Ok, altri cinque. Ultimi. Forse.'
         : 'happy|Sentirti prima di dormire mi fa stare tranquilla.'
     ], ch: [
-      { l: 'Restiamo ancora un po\', non ho sonno', tone: 't', lines: ['love|Sì... parliamo piano. Anche solo stare in silenzio sulla stessa chiamata mi basta.'] },
-      { l: '«Cinque minuti» in notazione asintotica è O(infinito)', tone: 'c', lines: ['happy|(Ride piano nel microfono.) Ti odio quando hai ragione. Altri dieci minuti e poi basta!'] }
+      { l: 'Restiamo ancora un po\', non ho sonno', tone: 't', lines: [
+        'love|Sì... parliamo piano. Anche solo stare in silenzio sulla stessa chiamata mi basta.',
+        'sleepy|Che cosa ti sta girando in testa prima di dormire stasera?'
+      ], ch: [
+        { l: 'Che sono felice di fare questo percorso con te', tone: 't', lines: ['love|(Un piccolo sorriso nella voce.) ...Adesso sì che posso chiudere gli occhi in pace. Buonanotte, {nick}.'] },
+        { l: 'Qualche formula che ancora mi insegue', tone: 'c', lines: ['calm|Mettila fuori dalla porta fino a domattina: stanotte ci pensa il sonno a sistemarla.'] }
+      ] },
+      { l: '«Cinque minuti» in notazione asintotica è O(infinito)', tone: 'c', lines: [
+        'happy|(Ride piano nel microfono.) Ti odio quando hai ragione. Altri dieci minuti e poi basta!',
+        'wink|E stavolta scegli tu: parliamo dell\'esame o fingiamo per dieci minuti che non esista?'
+      ], ch: [
+        { l: 'Fingiamo che non esista: raccontami un sogno assurdo', tone: 'c', lines: ['happy|Stanotte ho sognato che il mio gatto discuteva la tesi al posto mio e prendeva pure la lode!'] },
+        { l: 'Niente esame: dimmi solo cosa fai domani mattina', tone: 't', lines: ['calm|Sveglia presto, matcha caldo e poi ti tengo il posto. Buonanotte, {nick}.'] }
+      ] },
+      { l: 'Oggi una cosa mi pesa, posso parlarne?', tone: 't', serious: true, lines: [
+        c => c.historyTone === 'c'
+          ? 'calm|(La voce cambia subito: niente scherzi, solo attenzione piena.) Di solito con me ridi e sdrammatizzi... quindi se me lo chiedi così, sono tutta per te. Parla pure, senza fretta.'
+          : 'calm|(Senti che si mette seduta sul letto per ascoltarti meglio.) Certo che puoi. Non guardare l\'ora: dimmi tutto quello che ti pesa.',
+        'normal|Vuoi solo che ti ascolti in silenzio finché non ti svuoti, oppure domani alleggeriamo il ritmo insieme?'
+      ], ch: [
+        { l: 'Mi bastava solo qualcuno che ascoltasse sul serio', tone: 't', lines: [
+          'love|Allora resto qui sulla linea quanto ti serve. Nessun consiglio non richiesto, nessun timer: solo io che ti ascolto.'
+        ] },
+        { l: 'Domani proviamo a fare una giornata più leggera', tone: 't',
+          promise: c => ({ id: 'light_day', what: 'Partire piano domani con una giornata leggera senza pressioni', at: 'open', afterDay: A.addDays(c.today, 1) }),
+          lines: [
+            'calm|Promesso: domani mattina ti ricordo io di andare piano e di non pretendere la luna. Adesso dormi tranquill[o|a], {nick}.'
+          ] }
+      ] }
     ] }] },
 
     { id: 'parco', kind: 'amici', t: 'Passeggiata al parco', bg: 'sakura', beats: [{ lines: [
@@ -463,10 +639,60 @@ window.AQ = window.AQ || {};
 
     { id: 'ripasso1', kind: 'ripasso', t: 'Ripassiamo insieme', bg: 'aula', beats: [{ lines: [
       'focus|Oggi era giorno di prova, quindi il nostro «appuntamento» è un ripasso leggero. Niente esercizi nuovi.',
-      "normal|Dimmi tre cose che ti hanno dato filo da torcere nella prova. Solo tre. Domani le sistemiamo e diventano tre punti gratis."
+      "normal|Dimmi sinceramente cosa ti ha messo più in difficoltà oggi: così decidiamo cosa ha davvero senso fare adesso."
     ], ch: [
-      { l: 'Spiegamelo tu: con la tua voce lo capisco subito', tone: 't', lines: ['shy|Ah sì? Allora siediti più vicino che ti faccio lo schema sul foglio... e poi un matcha ce lo siamo guadagnati.'] },
-      { l: 'Tre errori? Scommetto che domani li azzero tutti', tone: 'c', lines: ['wink|Così ti voglio! Aggressiv[o|a] sui grafi, zero pietà per Moodle.'] }
+      { l: 'Le rotazioni AVL', tone: 'c', set: { ripassoTopic: 'avl' }, lines: [
+        'focus|Ah, gli AVL! Ti capisco: finché li guardi sui lucidi sembrano puliti, poi sulla carta ti si intrecciano i puntatori.',
+        'normal|Quale passaggio ti blocca di più: capire quando serve la rotazione doppia (LR/RL) o aggiornare i fattori di bilanciamento?'
+      ], ch: [
+        { l: 'Distinguere LR e RL al volo', tone: 'c',
+          promise: c => ({ id: 'avl_teach', what: 'Spiegarti le rotazioni AVL con lo schema a frecce', at: 'after', afterDay: A.addDays(c.today, 1), topic: 'tree' }),
+          lines: [
+            'happy|Perfetto, allora è solo questione di occhio: se il ramo fa uno zig-zag serve sempre la doppia, prima raddrizzi sotto e poi giri sopra.',
+            'wink|Domani alla prossima pausa ti spiego io gli AVL con lo schema a frecce su un foglio pulito. Promesso!'
+          ] },
+        { l: 'Aggiornare i fattori di bilanciamento', tone: 't',
+          promise: c => ({ id: 'avl_teach', what: 'Ripassare insieme i fattori di bilanciamento AVL', at: 'after', afterDay: A.addDays(c.today, 1), topic: 'tree' }),
+          lines: [
+            'calm|Un trucco che mi ha salvata: scrivi sempre l\'altezza del sottoalbero accanto al nodo, non il delta a mente.',
+            'happy|Domani alla prossima pausa facciamo due alberi insieme così ti entra in automatico. Me lo segno come promessa!'
+          ] }
+      ] },
+      { l: 'Il tempo', tone: 'c', set: { ripassoTopic: 'time' }, lines: [
+        'worried|Il timer mette pressione anche quando le cose le sai bene. È normalissimo.',
+        'focus|Dove senti che ti scappa via più tempo: all\'inizio a capire come impostare la traccia, o alla fine a rifinire ogni dettaglio?'
+      ], ch: [
+        { l: 'Parto troppo lent[o|a] sulla traccia', tone: 'c',
+          promise: c => ({ id: 'time_plan', what: 'Provare la regola dei 3 minuti di scaletta alla prossima sessione', at: 'after', afterDay: c.today }),
+          lines: [
+            'normal|Allora proviamo la regola dei 3 minuti: prima di scrivere codice o formule, tre righe di scaletta grezza e via.',
+            'proud|Alla prossima pausa mi dici com\'è andata con questa regola. Patto fatto?'
+          ] },
+        { l: 'Mi perdo a rifinire i dettagli', tone: 't',
+          promise: c => ({ id: 'time_plan', what: 'Fermarti al 70% su un esercizio e passare avanti prima di rifinire', at: 'after', afterDay: A.addDays(c.today, 1) }),
+          lines: [
+            'calm|Il perfezionismo sotto esame è un ladro di punti travestito da diligenza. Quando un esercizio è al 70% giusto, passa avanti e torna dopo.',
+            'happy|Domani alla pausa controlliamo insieme se sei riuscit[o|a] a lasciare andare la perfezione!'
+          ] }
+      ] },
+      { l: 'Oggi vorrei solo compagnia', tone: 't', serious: true, set: { ripassoTopic: 'company' }, lines: [
+        c => c.historyTone === 'c'
+          ? 'calm|(Chiude subito il quaderno senza esitare e ti sorride piano.) Di solito provi a riderci sopra: grazie per avermelo detto senza maschere. I fogli restano chiusi.'
+          : 'calm|(Chiude subito il quaderno senza esitare e ti sorride piano.) Allora i fogli restano chiusi. Hai fatto benissimo a dirmelo.',
+        'shy|Come ti va di passarla questa mezz\'ora: restiamo qui tranquilli con qualcosa di caldo, oppure vuoi che ti racconti una cosa ridicola successa in biblioteca?'
+      ], ch: [
+        { l: 'Restiamo qui tranquilli insieme', tone: 't',
+          promise: c => ({ id: 'company_break', what: 'Prenderci una pausa vera senza libri appena ti senti stanc[o|a]', at: 'open', afterDay: A.addDays(c.today, 1) }),
+          lines: [
+            'love|(Si siede più vicina e poggia la tazza tra di voi.) Silenzio buono, zero complessità asintotiche.',
+            'calm|Domani controllo come stai prima ancora di parlare di studio, promesso.'
+          ] },
+        { l: 'Raccontami della biblioteca!', tone: 'c', set: { biblioStory: true },
+          lines: [
+            'happy|Oggi uno studente ha cercato «Alberi di ricerca» sullo scaffale di Botanica per venti minuti con faccia serissima!',
+            'wink|...Ecco, adesso che ti ho fatt[o|a] ridere mi sento molto meglio anch\'io.'
+          ] }
+      ] }
     ] }] },
 
     { id: 'ripasso2', kind: 'ripasso', t: 'Ripasso sul divano', bg: 'camera', outfit: 'felpa', beats: [{ lines: [
@@ -475,8 +701,20 @@ window.AQ = window.AQ || {};
         ? "shy|(Si appoggia alla tua spalla mentre legge le domande. Il suo profumo ti riempie la testa e le flashcard rallentano fino a fermarsi.) ...Scusa, qual era la domanda?"
         : 'happy|Io leggo la domanda, tu rispondi. Se sbagli niente penalità; se indovini, un biscotto.'
     ], ch: [
-      { l: 'Posiamo le flashcard per cinque minuti', tone: 't', lines: [c => c.stage >= 4 ? 'love|(Appoggia la guancia contro la tua spalla e sospira.) ...Solo cinque minuti. Altrimenti non mi alzo più.' : 'calm|Approvato. Riposare insieme vale quanto ripassare.'] },
-      { l: 'Se rispondo bene a tutte, voglio un premio migliore del biscotto', tone: 'c', lines: [c => c.stage >= 4 ? 'shy|(Si gira verso di te con un sorriso che scotta.) ...Dopo l\'esame mi ricorderai esattamente che premio vuoi.' : 'wink|Ambizios[o|a]! Allora preparati: adesso pesco le carte leggendarie.'] }
+      { l: 'Posiamo le flashcard per cinque minuti', tone: 't', lines: [
+        c => c.stage >= 4 ? 'love|(Appoggia la guancia contro la tua spalla e sospira.) ...Solo cinque minuti. Altrimenti non mi alzo più.' : 'calm|Approvato. Riposare insieme vale quanto ripassare.',
+        'normal|Ti faccio una domanda che non c\'entra con le carte: oggi come ti sei sentit[o|a] davvero?'
+      ], ch: [
+        { l: 'Stanc[o|a], ma qui con te scende tutta la tensione', tone: 't', lines: ['love|Allora allunghiamo la pausa di altri cinque minuti. La tisana è ancora calda.'] },
+        { l: 'Caric[o|a]: dopo questa pausa mangio pure i biscotti', tone: 'c', lines: ['happy|Ecco il mio spirito preferito! Ne tengo metà da parte per quando ripartiamo.'] }
+      ] },
+      { l: 'Se rispondo bene a tutte, voglio un premio migliore del biscotto', tone: 'c', lines: [
+        c => c.stage >= 4 ? 'shy|(Si gira verso di te con un sorriso che scotta.) ...Dopo l\'esame mi ricorderai esattamente che premio vuoi.' : 'wink|Ambizios[o|a]! Allora preparati: adesso pesco le carte leggendarie.',
+        'focus|Prima carta da campione: quanto costa estrarre il minimo da un Min-Heap?'
+      ], ch: [
+        { l: 'O(log n)! E voglio il mio premio!', tone: 'c', lines: ['proud|Esatto, O(log n)! ...Ok, il premio migliore te lo sei appena prenotat[o|a].'] },
+        { l: 'O(1) per leggerlo, O(log n) per estrarlo', tone: 'c', lines: ['happy|Precisissim[o|a]! Due biscotti e un sorriso di ammirazione pura.'] }
+      ] }
     ] }] },
 
     /* ---------- appuntamenti di coppia: romantici, passionali e sensuali ---------- */
@@ -485,8 +723,20 @@ window.AQ = window.AQ || {};
       'wink|Stamattina mi ha chiesto se siamo fidanzati. Gli ho detto di sì e poi sono diventata viola per cinque minuti buoni.',
       'love|(Ti ruba un sorso di matcha, poi si sporge sul tavolino e ti bacia piano, lasciandoti il sapore dolce sulle labbra.)'
     ], ch: [
-      { l: '«Torniamo a casa? Qui c\'è troppa gente»', tone: 'c', lines: ['shy|(Le si accendono gli occhi.) ...Bevi l\'ultimo sorso in fretta, allora.'] },
-      { l: 'La baci di nuovo davanti a tutti', tone: 't', lines: ['love|(Ride contro le tue labbra.) Ok, adesso sono viola davvero. E non mi importa niente.'] }
+      { l: '«Torniamo a casa? Qui c\'è troppa gente»', tone: 'c', lines: [
+        'shy|(Le si accendono gli occhi.) ...Bevi l\'ultimo sorso in fretta, allora.',
+        'wink|E una volta a casa, chi decide cosa si fa stasera?'
+      ], ch: [
+        { l: 'Decidi tu: mi fido dei tuoi piani', tone: 't', lines: ['love|Allora luci calde, nessuna fretta e il telefono in un\'altra stanza.'] },
+        { l: 'Stasera non ti lascio decidere niente, comando io', tone: 'c', lines: ['shy|(Ti stringe la mano sotto il tavolo, arrossendo.) ...Cammina più veloce, {nick}.'] }
+      ] },
+      { l: 'La baci di nuovo davanti a tutti', tone: 't', lines: [
+        'love|(Ride contro le tue labbra.) Ok, adesso sono viola davvero. E non mi importa niente.',
+        'happy|Senti... non è strano pensare che un mese fa qui facevamo finta di parlare solo di alberi binari?'
+      ], ch: [
+        { l: 'La scusa degli alberi binari ha funzionato benissimo', tone: 'c', lines: ['wink|Il miglior algoritmo di ricerca della mia vita: complessità O(cuore).'] },
+        { l: 'E rifarei ogni singolo pomeriggio uguale', tone: 't', lines: ['love|(Ti intreccia le dita sul tavolo.) Anch\'io, {nick}. Ogni singolo minuto.'] }
+      ] }
     ] }] },
 
     { id: 'c_divano', kind: 'coppia', t: 'Film sul divano', bg: 'camera', outfit: 'felpa', beats: [
@@ -586,11 +836,23 @@ window.AQ = window.AQ || {};
         ch: [
           { l: 'Accetto e mi avvicino ancora di più', tone: 'c', lines: [
             'heated|(Non arretra di un millimetro; senti il suo respiro caldo vicino alle labbra.) ...Oh, ti piace giocare pesante, {nick}.',
-            c => c.stage >= 3 ? 'heated|Mi sa che abbiamo perso tutti e due. Vieni qui e riscuoti il mio pegno.' : 'proud|Adesso il battito accelerato ce l\'abbiamo in due. Mi piace come ragioni.'
+            c => c.stage >= 3 ? 'heated|Mi sa che abbiamo perso tutti e due. Vieni qui e dimmi subito che pegno scegli.' : 'proud|Adesso il battito accelerato ce l\'abbiamo in due. Che pegno vuoi mettere sul tavolo?'
+          ], ch: [
+            { l: 'Voglio che domani sera togli di mezzo i libri prima delle nove', tone: 'c',
+              promise: c => ({ id: 'late_night_date', what: 'Chiudere i libri presto e prenderci una serata tutta nostra', at: 'after', afterDay: A.addDays(c.today, 1) }),
+              lines: ['heated|Pegno accettato... e ti avviso che domani sera non indosserò di certo la divisa, {nick}.'] },
+            { l: 'Resta così vicina finché non mi dici tu basta', tone: 't',
+              lines: ['heated|(Sorride piano contro il tuo collo, la voce calda.) ...Allora mettiti comod[o|a], perché non ho nessuna intenzione di dirlo.'] }
           ] },
           { l: '«Dimmi già qual è il tuo desiderio, Hana»', tone: 't', lines: [
             'heated|(Ti sfiora la guancia con la punta delle dita, la voce bassissima.) Che tu smetta di fare [il bravo studente|la brava studentessa|lo studente modello] per cinque minuti e mi guardi come stai facendo adesso.',
-            'shy|...Ecco. Ho appena rovinato la mia stessa concentrazione per tutto domani.'
+            'shy|...E tu? Se adesso ti concedo un desiderio senza filtri, cosa mi chiedi?'
+          ], ch: [
+            { l: 'Di vederci domani sera con le luci basse e zero appunti', tone: 't',
+              promise: c => ({ id: 'late_night_date', what: 'Serata a luci basse senza appunti né timer', at: 'after', afterDay: A.addDays(c.today, 1) }),
+              lines: ['heated|Promessa segnata. Domani sera chiudiamo la porta presto, {nick}.'] },
+            { l: 'Di non farmi aspettare nemmeno cinque minuti: avvicinati adesso', tone: 'c',
+              lines: ['heated|(Ride piano, gli occhi accesi, stringendoti il polso.) ...Così mi fai perdere del tutto la pazienza.'] }
           ] }
         ] }
     ] },
@@ -642,7 +904,17 @@ window.AQ = window.AQ || {};
       share: 'normal|Io senza matcha non funziono. Una volta ho provato il caffè prima di un esame e ho tremato per tre ore.' },
     { id: 'q_time', lvl: 0, q: 'normal|Studi meglio di mattina o di sera?', opts: opt('mattina', 'pomeriggio', 'sera', 'notte'),
       reply: c => c.a === 'notte' ? 'worried|Notte... Il sonno serve a fissare quello che studi, eh. Proviamo a spostare almeno una sessione prima?' : 'happy|Allora le sessioni importanti le mettiamo lì.',
-      share: 'wink|Io sono un\'allodola: alle 7 sono già in biblioteca. Alle 22 invece sono un tostapane spento.' },
+      share: 'wink|Io sono un\'allodola: alle 7 sono già in biblioteca. Alle 22 invece sono un tostapane spento.',
+      followUp: c => c.a === 'notte' ? {
+        lines: ['normal|Vuoi che proviamo insieme a spostare almeno una sessione al tardo pomeriggio?'],
+        ch: [
+          { l: 'Ci provo domani, promesso', tone: 't',
+            promise: c2 => ({ id: 'light_day', what: 'Spostare una sessione di studio prima di sera per dormire meglio', at: 'open', afterDay: A.addDays(c2.today, 1) }),
+            lines: ['happy|Segnato! Domani ti ricordo io di partire un po\' prima, senza stress.'] },
+          { l: 'Di notte il silenzio è impagabile, non cedo!', tone: 'c',
+            lines: ['wink|Gufo irriducibile! Allora almeno promettimi un bicchiere d\'acqua e una pausa ogni ora.'] }
+        ]
+      } : null },
     { id: 'q_music', lvl: 0, q: 'normal|Musica mentre studi o silenzio totale?', opts: opt('lo-fi', 'silenzio', 'musica con parole', 'rumore bianco'),
       reply: c => c.a === 'musica con parole' ? 'normal|Con le parole è più difficile concentrarsi, ma per gli esercizi meccanici ci sta.' : 'happy|Ottima scelta.',
       share: 'calm|Io metto il rumore della pioggia. Se piove davvero, è il giorno perfetto.' },
@@ -654,10 +926,32 @@ window.AQ = window.AQ || {};
       reply: c => c.a === 'guardo il telefono' ? 'wink|Il telefono ruba le pause, lo sai? Prova a camminare due minuti, una volta. Poi mi dici.' : 'happy|Ottimo, la pausa deve far riposare la testa.',
       share: 'happy|Io fotografo cose a caso. Ho quattrocento foto di tazze.' },
     { id: 'q_why', lvl: 1, q: 'normal|Posso chiederti una cosa più personale? Perché hai scelto Informatica?', free: 'Scrivi quello che vuoi',
-      reply: 'calm|Grazie per avermelo detto. Quando sarai stanc[o|a], te lo ricorderò.', share: 'wink|Io per un videogioco: volevo capire come facevano i nemici a trovarmi sempre. Era A*, ovviamente.' },
+      reply: 'calm|Grazie per avermelo detto. Quando sarai stanc[o|a], te lo ricorderò.', share: 'wink|Io per un videogioco: volevo capire come facevano i nemici a trovarmi sempre. Era A*, ovviamente.',
+      followUp: {
+        lines: ['normal|E adesso che ci sei dentro, cosa ti accende di più: smontare un problema difficile o vedere qualcosa costruito da te che gira davvero?'],
+        ch: [
+          { l: 'Smontare un problema difficile finché non cede', tone: 'c', set: { whyStyle: 'puzzle' },
+            lines: ['proud|Anima da algoritmic[o|a]! Allora ASD ti darà soddisfazioni enormi appena ingrani.'] },
+          { l: 'Costruire qualcosa di concreto che gira davvero', tone: 't', set: { whyStyle: 'builder' },
+            lines: ['happy|Bellissimo! E gli algoritmi sono proprio gli ingranaggi nascosti che fanno volare quello che costruisci.'] }
+        ]
+      } },
     { id: 'q_fear', lvl: 1, q: 'worried|Dell\'esame, cosa ti fa più paura?', opts: opt('lo scritto a tempo', "l'orale", 'bloccarmi', 'deludere qualcuno'),
+      seriousOpts: ['bloccarmi', 'deludere qualcuno'],
       reply: c => c.a === 'bloccarmi' ? 'calm|Per il blocco c\'è lo svuota-preoccupazioni prima delle prove. Lo usiamo nei giorni di prova, va bene?' : c.a === "l'orale" ? 'normal|Per l\'orale le tre stelle degli argomenti: se lo sai spiegare a voce a me, lo sai spiegare a loro.' : 'calm|Lo alleniamo. Una cosa alla volta.',
-      share: 'calm|Io avevo paura di deludere i miei. Poi ho scoperto che a loro importava molto meno del voto e molto più di me.' },
+      share: 'calm|Io avevo paura di deludere i miei. Poi ho scoperto che a loro importava molto meno del voto e molto più di me.',
+      followUp: c => ({
+        lines: [c.a === 'bloccarmi' || c.a === 'deludere qualcuno'
+          ? 'calm|Visto che oggi ti sei apert[o|a] su questo, vuoi preparare insieme un piccolo rituale anti-blocco per la prossima pausa?'
+          : 'focus|Vuoi trasformare questa paura in un piano concreto alla prossima pausa?'],
+        ch: [
+          { l: 'Sì, prepariamo insieme il rituale anti-blocco', tone: 't',
+            promise: c2 => ({ id: 'anti_block', what: 'Provare il rituale in 3 passi contro il blocco d\'esame', at: 'after', afterDay: A.addDays(c2.today, 1) }),
+            lines: ['love|Promessa segnata. Domani alla pausa facciamo i tre passi insieme così in aula avrai già il paracadute pronto.'] },
+          { l: 'Per oggi mi basta averlo detto ad alta voce', tone: 't',
+            lines: ['calm|E ha già tolto metà del peso. Quando vuoi tornarci sopra, io ci sono.'] }
+        ]
+      }) },
     { id: 'q_proud', lvl: 1, q: 'happy|Dimmi una cosa di cui sei fier[o|a]. Anche piccola.', free: 'Es. ho finito gli appunti dei grafi',
       reply: 'proud|Questa la metto nel barattolo delle vittorie. Cioè, nel mio barattolo personale.', share: 'calm|Io sono fiera di quando ho ridato ASD. Mi tremavano le mani, ma sono entrata lo stesso.' },
     { id: 'q_people', lvl: 1, q: 'normal|Chi ti sta vicino quando sei sotto esame?', opts: opt('la famiglia', 'gli amici', 'nessuno in particolare', 'il mio animale'),
@@ -671,7 +965,16 @@ window.AQ = window.AQ || {};
       reply: 'love|Che bella risposta.', share: 'love|Per me... quando studiamo insieme mi dimentico di avere paura. Credo che sia questo.' },
     { id: 'q_first', lvl: 2, q: 'shy|Ti ricordi la prima cosa che hai pensato di me?', opts: opt('che eri gentile', 'che parlavi troppo', 'che eri carina', 'non me lo ricordo'),
       reply: c => c.a === 'che parlavi troppo' ? 'pout|Ehi! ...Va bene, è vero.' : c.a === 'che eri carina' ? 'shy|...Non me lo aspettavo. Ok, adesso sono rossa.' : c.a === 'non me lo ricordo' ? 'pout|Neanche un pochino? Rimedierò.' : 'love|Gentile... mi piace essere ricordata così.',
-      share: 'wink|La mia? «Questa persona ha un piano di studio più ordinato del mio». Ero gelosa del tuo foglio di calcolo.' },
+      share: 'wink|La mia? «Questa persona ha un piano di studio più ordinato del mio». Ero gelosa del tuo foglio di calcolo.',
+      followUp: {
+        lines: ['shy|E adesso, dopo tutti questi giorni insieme... è cambiata la tua prima impressione?'],
+        ch: [
+          { l: 'Sì: adesso sei la parte migliore della mia giornata', tone: 't',
+            lines: ['love|(Sorride abbassando un attimo lo sguardo, felicissima.) ...Ok, adesso non riesco proprio a smettere di sorridere.'] },
+          { l: 'No: parli ancora tantissimo, ma guai se smetti', tone: 'c',
+            lines: ['happy|Ahah! Lo prendo come il complimento più sincero del mese, {nick}!'] }
+        ]
+      } },
     { id: 'q_weak', lvl: 2, q: 'calm|Quando ti senti più fragile?', free: 'Va bene anche una parola',
       reply: 'calm|Allora in quei momenti cerco di esserci di più.', share: 'shy|Io la sera tardi. Per questo a volte ti scrivo alle 23.' },
     { id: 'q_promise', lvl: 2, q: 'shy|Se potessi chiedermi una promessa, quale sarebbe?', free: 'Una promessa per Hana',
@@ -756,6 +1059,605 @@ window.AQ = window.AQ || {};
     { id: 'sp_poke_hot1', at: 'poke', spicy: true, min: 3, w: 2, cd: 3, lines: ['heated|Ho la pelle caldissima ogni volta che mi sfiori così... smettila di tentarmi prima della fine della sessione. O no, continua pure.'] },
     { id: 'sp_satin', at: 'poke', spicy: true, min: 2, w: 2, cd: 5, lines: ['heated|Ti piace la mia sottoveste color vino? L\'ho presa pensando a come mi avresti guardat[o|a] appena chiusa la porta.'] },
     { id: 'sp_couple_hot', at: 'poke', spicy: true, couple: true, w: 3, cd: 2, lines: ['heated|(Ti afferra il polso e ti attira vicinissim[o|a], gli occhi socchiusi.) Basta studiare per cinque minuti. Ho voglia di sentirti addosso adesso, {nick}.'] },
-    { id: 'sp_couple_intense', at: 'open', spicy: true, couple: true, intense: true, w: 3, cd: 3, lines: ['heated|Stasera niente scuse e niente sonno precoce: finisci l\'obiettivo di oggi, poi sei interamente [mio|mia|mio].'] }
+    { id: 'sp_couple_intense', at: 'open', spicy: true, couple: true, intense: true, w: 3, cd: 3, lines: ['heated|Stasera niente scuse e niente sonno precoce: finisci l\'obiettivo di oggi, poi sei interamente [mio|mia|mio].'] },
+
+    /* ---------- richiami alle iniziative di Hana, ai suoi gusti e alle promesse ---------- */
+    { id: 'thesis_feedback', at: 'open', once: true, w: 4,
+      ok: c => !!c.flags.thesisHelp && !!c.flags.thesisHelpDay && c.flags.thesisHelpDay < c.today && !c.r.seen.R8,
+      lines: [c => {
+        if (c.flags.thesisHelp === 'examiner') return [
+          'proud|Ehi {nick}, volevo dirti una cosa sulla mia tesi: quando l\'altra sera mi hai fatto da commissario cattivo mi hai tolto metà dell\'ansia!',
+          'happy|Ieri ho riprovato l\'attacco davanti al relatore e non mi si è chiusa la gola neanche un secondo. Era esattamente la scossa che mi serviva.'
+        ];
+        if (c.flags.thesisHelp === 'listen') return [
+          'love|Sai che quei cinque minuti in cui mi hai ascoltat[o|a] senza interrompermi l\'altra sera sono stati oro?',
+          'calm|Ho cambiato solo le prime due frasi usando il tuo consiglio e finalmente mi sembra mia. Grazie per avermi dato spazio.'
+        ];
+        const tp = c.promiseOf('thesis_pitch');
+        if (tp && tp.status === 'kept') return [
+          'happy|Avere quell\'appuntamento fissato alla pausa l\'altra volta mi ha costretta a tagliare due slide inutili prima di parlarti!',
+          'wink|A volte dirmi «vediamoci dopo» invece di un sì di fretta mi aiuta il doppio. Me lo sono segnata.'
+        ];
+        return [
+          'calm|Sulla mia presentazione dell\'altra sera: alla fine ho provato l\'inizio da sola immaginando le domande che mi avresti fatto tu... e ha funzionato!',
+          'happy|La prossima volta però ti faccio sentire la versione finale, eh.'
+        ];
+      }] },
+    { id: 'promise_kept_cb', at: 'open', min: 1, cd: 5, w: 2,
+      ok: c => c.promises.some(p => p.status === 'kept'),
+      lines: [c => {
+        const p = c.promises.find(x => x.status === 'kept');
+        return p ? `happy|Ripensavo al patto che abbiamo mantenuto («${p.what}»). Quando teniamo parola insieme mi viene il doppio della voglia di studiare.` : '';
+      }] },
+    { id: 'promise_changed_cb', at: 'open', min: 1, cd: 6,
+      ok: c => c.promises.some(p => p.status === 'changed'),
+      lines: [c => {
+        const p = c.promises.find(x => x.status === 'changed');
+        return p ? `calm|Alla fine cambiare piano su «${p.what}» ci ha fatto bene: un piano che si adatta vale molto più di un piano rigido.` : '';
+      }] },
+    { id: 'taste_drink_cb', at: 'poke', min: 1, cd: 6, ok: c => !!c.flags.tasteDrink,
+      lines: [c => c.flags.tasteDrink === 'coffee_rival'
+        ? 'pout|Continui a difendere il caffè come se il matcha amaro non fosse nettamente superiore... un giorno ti converto, {nick}.'
+        : c.flags.tasteDrink === 'matcha_truce'
+        ? 'wink|«Sa di prato», avevi detto del mio matcha. Me lo ricordo ancora, eh! Però ti perdono perché studi bene.'
+        : 'happy|Da quando hai dato una possibilità al matcha mi sento una tutor realizzata al 100%.'] },
+    { id: 'taste_ds_cb', at: 'poke', min: 1, cd: 6, ok: c => !!c.flags.tasteDs,
+      lines: [c => c.flags.tasteDs === 'rb'
+        ? 'wink|Lo so che tifi per gli Alberi Rosso-Neri, ma ammetti che la simmetria di un AVL è tutta un\'altra eleganza!'
+        : c.flags.tasteDs === 'hash'
+        ? 'happy|«Tabelle Hash e via in O(1)»... finché non ti esplode una catena di collisioni! Però adoro il tuo pragmatismo.'
+        : 'proud|Team AVL per sempre! Puliti, bilanciati e onesti, come il nostro piano di studio.'] },
+    { id: 'taste_study_cb', at: 'poke', min: 1, cd: 6, ok: c => !!c.flags.tasteStudy,
+      lines: [c => c.flags.tasteStudy === 'silence'
+        ? 'calm|Lo so che ami il silenzio assoluto... oggi prometto che non tamburello con la penna sul tavolo!'
+        : c.flags.tasteStudy === 'music'
+        ? 'happy|La tua playlist in cuffia mi incuriosisce sempre: un giorno mi presti un auricolare mentre ripassiamo?'
+        : 'calm|Rumore di pioggia e luce calda: siamo ufficialmente d\'accordo almeno sull\'atmosfera di studio!'] },
+    { id: 'serious_recovery_cb', at: 'open', once: true, w: 4,
+      ok: c => !!c.flags.heavyDay && c.flags.heavyDay < c.today,
+      lines: [c => c.historyTone === 'c'
+        ? 'calm|Ehi {nick}, volevo solo chiederti come va oggi dopo quella giornata pesante. Quando ti va torniamo pure alle nostre battute — ma senza nessuna fretta.'
+        : 'calm|Ehi {nick}, ti ho pensato dopo quella giornata pesante. Oggi come respira la testa? Andiamo al tuo ritmo.'] }
+  ];
+
+  /* ---------- scene delle promesse: mantenere, cambiare idea o rimandare ---------- */
+  A.PROMISE_SCENES = {
+    avl_teach: (p, c) => ({
+      t: 'La promessa sugli AVL',
+      bg: 'aula',
+      beats: [{
+        lines: [
+          `happy|Ehi {nick}! Ricordi la nostra promessa? «${p.what}».`,
+          p.status === 'postponed'
+            ? 'calm|L\'avevamo rimandata: ho tenuto qui il foglio con lo schema a frecce. La facciamo adesso o preferisci cambiare piano?'
+            : 'focus|Ho già preparato un foglio bianco e due penne colorate per le rotazioni. Ci mettiamo cinque minuti adesso?'
+        ],
+        ch: [
+          { l: 'Sì, spiegameli adesso!', tone: 't', bond: 5, resolvePromise: { id: p.id, status: 'kept', outcome: 'schema AVL fatto insieme' },
+            lines: [
+              'happy|Perfetto! Guarda: freccia sinistra-destra significa sempre «prima gira il figlio, poi gira la radice».',
+              'normal|Proviamo un caso veloce: se inserisco un nodo nel sottoalbero sinistro del figlio destro, cosa fai per prima cosa?'
+            ], ch: [
+              { l: 'Rotazione a destra sul figlio, poi a sinistra sulla radice', tone: 'c', set: { avlMastered: true },
+                lines: ['proud|Centro pieno! L\'hai visto subito senza esitare. Promessa mantenuta e tre punti d\'esame già in tasca!'] },
+              { l: 'Me lo fai rivedere con il disegnino?', tone: 't',
+                lines: ['calm|(Si sporge vicino a te e disegna le due frecce piano piano.) Eccolo qui: prima raddrizzi il gomito, poi ruoti in alto. Adesso è tuo!'] }
+            ] },
+          { l: 'Cambiamo idea: oggi preferisco i grafi', tone: 'c', bond: 3, resolvePromise: { id: p.id, status: 'changed', outcome: 'spostato sui grafi' },
+            lines: [
+              'normal|Cambiare argomento quando la testa chiama altro è una scelta intelligente, non una sconfitta.',
+              'wink|Metto via gli AVL e teniamo freschi i grafi: segno anche questo cambio di rotta nel mio quaderno!'
+            ] },
+          { l: 'Rimandiamo alla prossima pausa', tone: 't', resolvePromise: { id: p.id, status: 'postponed', days: 1, at: 'after', outcome: 'rimandata' },
+            lines: ['calm|Nessuna fretta: tengo il foglio degli AVL nella cartellina fino a domani. Riposa la testa adesso.'] }
+        ]
+      }]
+    }),
+    time_plan: p => ({
+      t: 'Il patto sul tempo',
+      bg: 'aula',
+      beats: [{
+        lines: [
+          `focus|Ehi {nick}, ti ricordi il nostro patto sul tempo? «${p.what}».`,
+          'normal|Com\'è andata con il ritmo? Vuoi metterlo in pratica adesso o cambiamo strategia?'
+        ],
+        ch: [
+          { l: 'L\'ho provato e ha funzionato!', tone: 'c', bond: 5, resolvePromise: { id: p.id, status: 'kept', outcome: 'ritmo migliorato' },
+            lines: ['proud|Fantastico! Vedi che il problema non era non sapere le cose, ma solo il modo di attaccare il foglio?', 'happy|Ce lo teniamo come regola fissa fino all\'esame!'] },
+          { l: 'Ho cambiato metodo: mi trovo meglio andando per blocchi', tone: 'c', bond: 3, resolvePromise: { id: p.id, status: 'changed', outcome: 'metodo a blocchi' },
+            lines: ['happy|Ancora meglio! Quando trovi un trucco tuo vale il doppio di uno mio. Promessa aggiornata col tuo metodo!'] },
+          { l: 'Rimandiamo a domani, oggi sono stanc[o|a]', tone: 't', resolvePromise: { id: p.id, status: 'postponed', days: 1, outcome: 'rimandata' },
+            lines: ['calm|Giusto così: la gestione del tempo si allena a mente lucida. Ne riparliamo domani.'] }
+        ]
+      }]
+    }),
+    thesis_pitch: p => ({
+      t: 'Cinque minuti per la tesi di Hana',
+      bg: 'biblio', outfit: 'cardigan',
+      beats: [{
+        lines: [
+          'shy|Ehi {nick}... eccoci alla pausa che avevamo promesso per la mia presentazione di tesi!',
+          'worried|Ho tagliato due frasi ridondanti proprio mentre studiavi. Hai ancora quei cinque minuti per sentirmi?'
+        ],
+        ch: [
+          { l: 'Certo! Vai, ti ascolto', tone: 't', bond: 5,
+            set: c => ({ thesisHelp: 'listen', thesisHelpDay: c.today }),
+            resolvePromise: { id: p.id, status: 'kept', outcome: 'ascoltata in pausa' },
+            lines: [
+              'focus|(Prende fiato e attacca con voce ferma.) «Il mio lavoro analizza come ridurre il costo medio delle query dinamiche su grafi sparsi...»',
+              'happy|...Sono arrivata in fondo alla prima slide senza impappinarmi! Mantenere questa promessa mi ha tolto un peso enorme.'
+            ] },
+          { l: 'Facciamo meglio: ti interrogo da commissario', tone: 'c', bond: 5,
+            set: c => ({ thesisHelp: 'examiner', thesisHelpDay: c.today }),
+            resolvePromise: { id: p.id, status: 'kept', outcome: 'simulazione commissario' },
+            lines: [
+              'surprised|Cambio di ruolo a sorpresa? Ok, ci sto: spara la domanda più cattiva!',
+              'proud|(Risponde d\'un fiato, poi ride sollevata.) Sai che mi è servito tantissimo? Adesso la commissione vera mi fa molta meno paura.'
+            ] },
+          { l: 'Scusa, oggi cambiamo piano: riposiamoci e basta', tone: 't', bond: 2,
+            resolvePromise: { id: p.id, status: 'changed', outcome: 'pausa di riposo insieme' },
+            lines: ['calm|(Chiude il portatile con un sorriso sincero.) Hai ragione, siamo cotti entrambi. Stasera stacchiamo e la mia tesi aspetta.'] },
+          { l: 'Rimandiamo a domani', tone: 't', resolvePromise: { id: p.id, status: 'postponed', days: 1, at: 'after', outcome: 'rimandata' },
+            lines: ['normal|Nessun problema, davvero! Me la ripasso una volta da sola e domani te la faccio sentire meglio.'] }
+        ]
+      }]
+    }),
+    company_break: p => ({
+      t: 'La pausa senza libri',
+      bg: 'bar', outfit: 'date',
+      beats: [{
+        lines: [
+          'calm|Ciao {nick}. Ieri mi avevi detto che avevi bisogno solo di compagnia, e io avevo promesso di controllare come stai prima di parlare di studio.',
+          'normal|Come gira la testa oggi?'
+        ],
+        ch: [
+          { l: 'Molto meglio: restiamo cinque minuti così e poi partiamo', tone: 't', bond: 4, resolvePromise: { id: p.id, status: 'kept', outcome: 'pausa serena' },
+            lines: ['love|Sono felicissima di sentirtelo dire. Un respiro tranquillo insieme e poi facciamo una sessione leggera.'] },
+          { l: 'Oggi mi sento carichissim[o|a], saltiamo la pausa e studiamo!', tone: 'c', bond: 3, resolvePromise: { id: p.id, status: 'changed', outcome: 'partiti subito' },
+            lines: ['happy|Adoro questo cambio di marcia! Allora teniamo la pausa da parte come premio per dopo.'] },
+          { l: 'Ancora un po\' giù: rimandiamo le chiacchiere a domani', tone: 't', resolvePromise: { id: p.id, status: 'postponed', days: 1, at: 'open', outcome: 'rimandata' },
+            lines: ['calm|Va benissimo. Nessun obbligo di parlare: io resto qui tranquilla, anche solo per 5 minuti se ti va.'] }
+        ]
+      }]
+    }),
+    matcha_try: p => ({
+      t: 'La prova del matcha',
+      bg: 'bar', outfit: 'date',
+      beats: [{
+        lines: [
+          'wink|Allora {nick}: promessa sul tavolo! Mi avevi detto che avresti assaggiato il mio matcha amaro.',
+          'happy|La tazza è calda e pronta. Che fai, mantieni la parola o diserti verso il caffè?'
+        ],
+        ch: [
+          { l: 'Lo assaggio davvero... ok, non è male!', tone: 't', bond: 4, set: { tasteDrink: 'matcha_convert' }, resolvePromise: { id: p.id, status: 'kept', outcome: 'matcha approvato' },
+            lines: ['happy|VITTORIA! Lo sapevo che serviva solo quello preparato bene e non la bustina del supermercato!'] },
+          { l: 'L\'ho assaggiato ma cambio bandiera: viva il caffè!', tone: 'c', bond: 3, set: { tasteDrink: 'coffee_rival' }, resolvePromise: { id: p.id, status: 'changed', outcome: 'resto team caffè' },
+            lines: ['pout|Tragico... ma almeno hai avuto il coraggio di provarlo! Restiamo rivali giurati di tazza.'] },
+          { l: 'Rimandiamo a domani, oggi non mi sento coraggios[o|a]', tone: 'c', resolvePromise: { id: p.id, status: 'postponed', days: 1, outcome: 'rimandata' },
+            lines: ['wink|Ahah, accetto la tregua temporanea! Domani però non scappi.'] }
+        ]
+      }]
+    }),
+    graphs_review: p => ({
+      t: 'Lo schema sui grafi',
+      bg: 'biblio', outfit: 'cardigan',
+      beats: [{
+        lines: [
+          `focus|Ehi {nick}! Ho tenuto pronto il foglio per la nostra promessa: «${p.what}».`,
+          'normal|Ho riassunto BFS, DFS, Dijkstra e Kruskal in quattro righe pulite. Ci buttiamo cinque minuti adesso o cambi programma?'
+        ],
+        ch: [
+          { l: 'Sì, facciamolo adesso!', tone: 't', bond: 5, resolvePromise: { id: p.id, status: 'kept', outcome: 'schema grafi completato' },
+            lines: [
+              'happy|Grande! Regola d\'oro: senza pesi è BFS; pesi positivi è Dijkstra; se ci sono pesi negativi scatta Bellman-Ford.',
+              'focus|Test fulmineo: per trovare se un grafo orientato ha un ciclo, usi BFS o DFS?'
+            ], ch: [
+              { l: 'DFS cercando archi all\'indietro!', tone: 'c', lines: ['proud|Esatto! Archi all\'indietro nella ricorsione. Il foglio bianco sui grafi è ufficialmente sconfitto!'] },
+              { l: 'Me lo segno accanto a DFS così non lo scordo più', tone: 't', lines: ['calm|Bravissim[o|a]: scriverlo a mano con le tue parole lo fissa dieci volte meglio.'] }
+            ] },
+          { l: 'Oggi preferisco ripassare un altro capitolo', tone: 'c', bond: 3, resolvePromise: { id: p.id, status: 'changed', outcome: 'spostato su altro argomento' },
+            lines: ['normal|Nessun problema: i grafi non scappano. Seguire l\'argomento che senti più urgente oggi è la mossa giusta.'] },
+          { l: 'Rimandiamo a domani', tone: 't', resolvePromise: { id: p.id, status: 'postponed', days: 1, at: 'after', outcome: 'rimandata' },
+            lines: ['calm|Perfetto: infilo lo schema dei grafi nella tua cartellina per domani.'] }
+        ]
+      }]
+    }),
+    light_day: p => ({
+      t: 'Una giornata più leggera',
+      bg: 'camera', outfit: 'felpa',
+      beats: [{
+        lines: [
+          `calm|Buongiorno {nick}. Mi sono ricordata la nostra promessa: «${p.what}».`,
+          'normal|Prima di guardare qualsiasi numero o obiettivo: oggi come ti senti davvero?'
+        ],
+        ch: [
+          { l: 'Mantengo il patto: oggi andiamo piano, passi piccoli', tone: 't', serious: true, bond: 4, resolvePromise: { id: p.id, status: 'kept', outcome: 'ritmo leggero rispettato' },
+            lines: ['love|Bravissim[o|a]. Anche solo 15 minuti sereni valgono oro oggi: niente fretta e nessuna pressione.'] },
+          { l: 'Oggi mi sento riposat[o|a], torniamo pure al ritmo normale!', tone: 'c', bond: 3, resolvePromise: { id: p.id, status: 'changed', outcome: 'ritmo normale ripreso' },
+            lines: ['happy|Che bello sentirtelo dire! Allora togliamo il freno a mano, ma se ti stanchi fai un fischio subito.'] },
+          { l: 'Rimandiamo a domani il check-in, oggi vado a sensazione', tone: 't', resolvePromise: { id: p.id, status: 'postponed', days: 1, at: 'open', outcome: 'rimandata' },
+            lines: ['calm|Va benissimo: fidati del tuo ritmo e io ti seguo.'] }
+        ]
+      }]
+    }),
+    challenge_duel: p => ({
+      t: 'La sfida del matcha',
+      bg: 'aula',
+      beats: [{
+        lines: [
+          `wink|Resa dei conti, {nick}! Avevamo promesso: «${p.what}».`,
+          'focus|Ho una domanda lampo pronta sul tavolo. Giochiamo adesso, cambiamo patto in squadra, o spostiamo a domani?'
+        ],
+        ch: [
+          { l: 'Spara la domanda: vinco io!', tone: 'c', bond: 5, resolvePromise: { id: p.id, status: 'kept', outcome: 'sfida disputata' },
+            lines: [
+              'focus|Pront[o|a]? In un grafo pesato con archi tutti positivi, qual è la complessità di Dijkstra con heap binario?'
+            ], ch: [
+              { l: 'O((V + E) log V)!', tone: 'c', lines: ['surprised|...Ok, risposta impeccabile in mezzo secondo. Il matcha lo offro io con onore!'] },
+              { l: 'O(V²), ma con l\'heap si abbassa a O((V + E) log V)', tone: 't', lines: ['proud|Addirittura entrambe le versioni! Pareggio di classe: due matcha al bar appena stacchiamo!'] }
+            ] },
+          { l: 'Cambiamo idea: niente gara, studiamo in squadra', tone: 't', bond: 3, resolvePromise: { id: p.id, status: 'changed', outcome: 'trasformata in studio in coppia' },
+            lines: ['love|Sai che sotto sotto speravo dicessi questo? Molto meglio collaborare che fare a gara.'] },
+          { l: 'Rimandiamo a domani', tone: 'c', resolvePromise: { id: p.id, status: 'postponed', days: 1, at: 'after', outcome: 'rimandata' },
+            lines: ['wink|Ti do un giorno extra di allenamento! Domani non faccio sconti, eh.'] }
+        ]
+      }]
+    }),
+    study_team: p => ({
+      t: 'Allenamento di squadra',
+      bg: 'aula',
+      beats: [{
+        lines: [
+          `happy|Ehi squadra! Eccoci al nostro patto: «${p.what}».`,
+          'normal|Vuoi che proviamo un mini-scambio a voce adesso o preferisci cambiare piano oggi?'
+        ],
+        ch: [
+          { l: 'Sì, partiamo subito insieme!', tone: 't', bond: 5, resolvePromise: { id: p.id, status: 'kept', outcome: 'sessione di squadra fatta' },
+            lines: [
+              'proud|Adoro lavorare così! Spiegami in una frase perché una Tabella Hash può degradare a O(n): io poi ti faccio l\'esempio degli alberi.',
+              'happy|Ecco, detta così è limpidissima. Squadra imbattibile!'
+            ] },
+          { l: 'Oggi preferisco ripassare in silenzio da sol[o|a]', tone: 'c', bond: 3, resolvePromise: { id: p.id, status: 'changed', outcome: 'studio individuale scelto' },
+            lines: ['calm|Giustissimo: a volte serve silenzio puro per sedimentare. Io resto accanto a te senza disturbare.'] },
+          { l: 'Rimandiamo alla prossima pausa', tone: 't', resolvePromise: { id: p.id, status: 'postponed', days: 1, at: 'after', outcome: 'rimandata' },
+            lines: ['happy|Nessun problema: teniamo l\'allenamento in coppia pronto per domani!'] }
+        ]
+      }]
+    }),
+    anti_block: p => ({
+      t: 'Il rituale anti-blocco',
+      bg: 'biblio', outfit: 'cardigan',
+      beats: [{
+        lines: [
+          'calm|Ehi {nick}, ti ricordi che avevamo promesso di preparare il nostro rituale anti-blocco prima delle prove?',
+          'normal|Sono tre passi da 60 secondi: 1) due respiri lunghi, 2) cerchi la domanda più familiare, 3) scrivi solo l\'idea in italiano prima delle formule. Lo proviamo insieme adesso?'
+        ],
+        ch: [
+          { l: 'Sì, fissiamolo insieme adesso', tone: 't', bond: 5, resolvePromise: { id: p.id, status: 'kept', outcome: 'rituale anti-blocco pronto' },
+            lines: [
+              'love|(Ti guarda tranquilla.) Respira... scegli il punto d\'attacco... scrivi l\'idea a parole tue.',
+              'proud|Adesso non entri più in aula a mani nude: hai una procedura collaudata anche se arriva il panico.'
+            ] },
+          { l: 'Ho già un mio trucco diverso, uso quello', tone: 'c', bond: 3, resolvePromise: { id: p.id, status: 'changed', outcome: 'trucco personale adottato' },
+            lines: ['happy|Ancora meglio! Un rituale cucito addosso a te funziona sempre il doppio.'] },
+          { l: 'Rimandiamo a domani', tone: 't', resolvePromise: { id: p.id, status: 'postponed', days: 1, at: 'after', outcome: 'rimandata' },
+            lines: ['calm|Con calma: lo riprendiamo domani quando sei più fresc[o|a].'] }
+        ]
+      }]
+    }),
+    matcha_celebrate: p => ({
+      t: 'Matcha senza zaino',
+      bg: 'bar', outfit: 'date',
+      beats: [{
+        lines: [
+          'happy|Ehi {nick}! Ricordi cosa ci eravamo promessi al bar? «Tornare al bar per un matcha senza libri né timer»!',
+          'shy|Oggi lo zaino lo lasciamo giù per dieci minuti e ci prendiamo questa pausa sul serio?'
+        ],
+        ch: [
+          { l: 'Sì, dieci minuti tutti nostri', tone: 't', bond: 5, resolvePromise: { id: p.id, status: 'kept', outcome: 'pausa al bar senza libri' },
+            lines: ['love|(Solleva la tazza sorridendo.) Al nostro tavolino nell\'angolo, senza nemmeno un esercizio in vista. Mi ci voleva proprio.'] },
+          { l: 'Cambiamo posto: meglio due passi all\'aria aperta', tone: 'c', bond: 3, resolvePromise: { id: p.id, status: 'changed', outcome: 'passeggiata al posto del bar' },
+            lines: ['happy|Bell\'idea! Prendiamo le tazze d\'asporto e camminiamo un po\' al fresco.'] },
+          { l: 'Rimandiamo a domani', tone: 't', resolvePromise: { id: p.id, status: 'postponed', days: 1, at: 'open', outcome: 'rimandata' },
+            lines: ['calm|Il nostro tavolino ci aspetta anche domani. Promessa ancora viva!'] }
+        ]
+      }]
+    }),
+    late_night_date: (p, c) => ({
+      t: 'La serata promessa',
+      bg: 'camera', outfit: c && c.spicy ? 'night' : 'felpa',
+      beats: [{
+        lines: [
+          c && c.spicy
+            ? 'heated|(Le lucine calde sono accese e i libri sono già chiusi sullo scaffale.) Ti ricordi la nostra promessa di ieri, {nick}?'
+            : 'calm|(I libri sono chiusi sulla scrivania e la lampada calda illumina la stanza.) Ti ricordi la serata tranquilla che ci eravamo promessi?',
+          c && c.spicy
+            ? 'heated|Ho mantenuto la mia parte: niente appunti e porta chiusa. Adesso dimmi se mantieni la tua.'
+            : 'shy|Vuoi prenderti questa pausa adesso o preferisci rimandare?'
+        ],
+        ch: [
+          { l: 'Promessa mantenuta: adesso chiudiamo il mondo fuori', tone: 'c', bond: 5, resolvePromise: { id: p.id, status: 'kept', outcome: 'serata tutta nostra' },
+            lines: [c2 => c2.spicy
+              ? 'heated|(Ti attira vicino con un sorriso che scotta.) Finalmente smetti di fare [il diligente|la diligente|chi studia sempre]. Stasera siamo solo noi.'
+              : 'love|(Ti sorride piano e si siede accanto a te.) Niente fretta e niente timer: solo noi due per un po\'.'] },
+          { l: 'Cambiamo ritmo: stasera mi va solo di chiacchierare tranquilli', tone: 't', bond: 3, resolvePromise: { id: p.id, status: 'changed', outcome: 'chiacchierata rilassata' },
+            lines: ['calm|(Ti fa posto accanto a sé con un sorriso morbido.) Mi piace moltissimo anche così. Parliamo senza pensieri.'] },
+          { l: 'Rimandiamo a domani sera', tone: 't', resolvePromise: { id: p.id, status: 'postponed', days: 1, at: 'after', outcome: 'rimandata' },
+            lines: ['shy|Va bene... ma domani sera non accetto altre scuse, {nick}.'] }
+        ]
+      }]
+    })
+  };
+
+  /* ---------- iniziative di Hana: reciprocità quotidiana, gusti e piccoli disaccordi ---------- */
+  A.INITIATIVES = [
+    {
+      id: 'I_thesis_rehearsal', t: 'Cinque minuti per la mia tesi?', initiative: true,
+      at: ['open', 'after'], min: 1, h: [17, 24], bg: 'biblio', outfit: 'cardigan', bond: 6,
+      ok: c => !c.passed && !c.r.seen.R8 && (c.s.stats.sessions >= 1 || c.stage >= 1),
+      beats: [{
+        lines: [
+          'worried|Ehi {nick}... so che stavi pensando al tuo ripasso, ma posso chiederti un favore fuori programma?',
+          'shy|Ho solo cinque minuti liberi prima che chiudano le aule e dovrei provare ad alta voce l\'inizio della mia presentazione di tesi. Da sola davanti allo specchio mi inceppo sempre.'
+        ],
+        ch: [
+          { l: 'Ti ascolto subito', tone: 't',
+            set: c => ({ thesisHelp: 'listen', thesisHelpDay: c.today }),
+            lines: [
+              'happy|Grazie davvero! Ok, respiro... «Buongiorno alla commissione. Il mio lavoro affronta il bilanciamento dinamico su grafi sparsi in tempo quasi lineare...»',
+              'worried|(Si ferma e ti guarda un po\' tesa.) Dimmi la verità: sono partita troppo veloce o il filo si capiva?'
+            ], ch: [
+              { l: 'Chiarissima: fai solo una pausa dopo la prima frase', tone: 't',
+                lines: ['love|(Segna subito una riga rossa sugli appunti.) Pausa dopo il titolo... sì, cambia completamente il respiro! Grazie {nick}.'] },
+              { l: 'Un filo rapida all\'inizio, ma poi sei diventata sicurissima', tone: 'c',
+                lines: ['shy|Ah, mi hai sgamata! I primi dieci secondi ho sempre il cuore in gola, poi parto. Me lo ricorderò la prossima volta!'] }
+            ] },
+          { l: 'Ti faccio da commissario', tone: 'c',
+            set: c => ({ thesisHelp: 'examiner', thesisHelpDay: c.today }),
+            lines: [
+              'surprised|Subito in modalità commissione?! ...Ok, mi piace. Fammi pure sudare, così quella vera sembra facile.',
+              'focus|(Espone l\'attacco con determinazione e poi incrocia le braccia.) Ecco. Spara la domanda più scomoda che hai.'
+            ], ch: [
+              { l: '«Perché non basta una struttura standard più semplice?»', tone: 'c',
+                lines: ['proud|Ottima domanda! Perché sui grafi dinamici ricostruire da zero costa O(V+E) a ogni aggiornamento, mentre qui ammortizziamo il costo! ...Ehi, l\'ho detta senza tremare!'] },
+              { l: '«E nel caso peggiore quanto regge davvero?»', tone: 'c',
+                lines: ['happy|Nel caso peggiore resta logaritmica sul grado massimo, con costante bassa in pratica! ...Ok, mi hai appena dato una botta di fiducia incredibile.'] }
+            ] },
+          { l: 'Vediamoci alla prossima pausa', tone: 't',
+            set: c => ({ thesisHelp: 'later', thesisHelpDay: c.today }),
+            promise: c => ({ id: 'thesis_pitch', what: 'Ascoltare cinque minuti dell\'inizio della tesi di Hana', at: 'after', afterDay: c.today }),
+            lines: [
+              'calm|Giusto! Prima la tua sessione, non voglio spezzarti il ritmo.',
+              'happy|Allora ce la segniamo come promessa per la prossima pausa: cinque minuti giusti giusti e poi torniamo ai libri!'
+            ] }
+        ]
+      }]
+    },
+    {
+      id: 'I_taste_drink', t: 'Matcha amaro contro tutto il resto', initiative: true,
+      at: ['open', 'after'], min: 1, bg: 'bar', outfit: 'date', bond: 4,
+      ok: c => (c.s.stats.sessions >= 2 || !!c.ans.q_drink),
+      beats: [{
+        lines: [
+          'proud|Devo mettere una cosa in chiaro una volta per tutte, {nick}: il matcha amaro senza zucchero è oggettivamente la bevanda migliore per studiare algoritmi.',
+          c => c.ans.q_drink === 'caffè'
+            ? 'wink|Lo so che hai detto di preferire il caffè, ma il caffè ti dà un picco e poi ti crolla. Difendi la tua posizione!'
+            : 'normal|Niente sciroppi, niente tachicardia. Dimmi la verità: sei con me o siamo su due fronti opposti?'
+        ],
+        ch: [
+          { l: 'Il caffè batte il matcha 10 a 0', tone: 'c', set: { tasteDrink: 'coffee_rival' },
+            lines: [
+              'pout|Dieci a zero?! Questa è una dichiarazione di guerra accademica!',
+              'wink|Però mi piace quando non mi dai ragione solo per farmi contenta. Allora cosa beviamo se usciamo insieme?'
+            ], ch: [
+              { l: 'Ognuno difende la sua tazza allo stesso tavolo', tone: 'c',
+                lines: ['happy|Tregua onorevole accettata! Caffè contro matcha, ma allo stesso tavolino nell\'angolo.'] },
+              { l: 'Ti porto io un caffè fatto bene e vediamo se cambi idea', tone: 't',
+                lines: ['shy|...Se me lo prepari tu potrei persino fare un\'eccezione e assaggiarlo. Ma solo un sorso!'] }
+            ] },
+          { l: 'Ammettilo: il matcha amaro sa di prato', tone: 'c', set: { tasteDrink: 'matcha_truce' },
+            lines: [
+              'surprised|Di prato?! Ehi, quello che hai bevuto tu era sicuramente una polverina triste da distributore!',
+              'pout|Non ti perdono finché non ne provi uno vero... o almeno finché non ammetti che ha un bel colore.'
+            ], ch: [
+              { l: 'Ok, il colore verde è stupendo — come i tuoi occhi', tone: 't',
+                lines: ['shy|(Diventa rossa di colpo e nasconde la faccia dietro la tazza.) ...Colpo bassissimo, {nick}! Tregua forzata!'] },
+              { l: 'Allora la prossima volta lo provo davvero, promesso', tone: 'c',
+                promise: c => ({ id: 'matcha_try', what: 'Assaggiare il vero matcha amaro di Hana', at: 'open', afterDay: A.addDays(c.today, 1) }),
+                lines: ['happy|Presa in parola! Domani ti porto quello buono e voglio il verdetto onesto.'] }
+            ] },
+          { l: 'Mi hai incuriosit[o|a]: la prossima volta lo provo', tone: 't', set: { tasteDrink: 'matcha_convert' },
+            promise: c => ({ id: 'matcha_try', what: 'Assaggiare il vero matcha amaro di Hana', at: 'open', afterDay: A.addDays(c.today, 1) }),
+            lines: [
+              'happy|Sì! Sapevo di poterti convincere con argomenti solidi.',
+              'love|Me lo segno come promessa per domani: ti faccio preparare il migliore del bar.'
+            ] }
+        ]
+      }]
+    },
+    {
+      id: 'I_taste_ds', t: 'AVL contro Alberi Rosso-Neri', initiative: true,
+      at: ['after'], min: 1, bg: 'aula', bond: 4,
+      ok: c => c.s.stats.sessions >= 3 || (c.s.topics.a08 || 0) >= 1,
+      beats: [{
+        lines: [
+          'focus|Confessione da informatica pura durante la pausa: per me gli alberi AVL sono dieci volte più eleganti degli Alberi Rosso-Neri.',
+          'pout|I Rosso-Neri hanno mille casi di ricolorazione e sembrano sempre un compromesso. Dimmi che non sei team Rosso-Neri!'
+        ],
+        ch: [
+          { l: 'Team Rosso-Neri: meno rotazioni in inserimento!', tone: 'c', set: { tasteDs: 'rb' },
+            lines: [
+              'surprised|Oh! Mi rispondi pure con la complessità ammortizzata delle rotazioni?',
+              'wink|Ok, rispetto l\'avversari[o|a]. Ma in ricerca pura gli AVL restano più bassi, e su questo non cedo di un millimetro!'
+            ], ch: [
+              { l: 'Dipende dal workload: in scrittura vinco io', tone: 'c', lines: ['happy|Ahah, mi stai proprio piacendo quando mi tieni testa così! Pareggio tecnico, per oggi.'] },
+              { l: 'Va bene, ti lascio gli AVL se mi aiuti coi grafi', tone: 't', lines: ['love|Scambio equissimo. Insieme copriamo tutto il programma!'] }
+            ] },
+          { l: 'Team Tabelle Hash: O(1) medio e chiudo il libro', tone: 'c', set: { tasteDs: 'hash' },
+            lines: [
+              'happy|Ahah! Pragmatismo puro! Però se ti chiedono l\'ordinamento o il successore che fai?',
+              'wink|Ammetti che ogni tanto un bell\'albero bilanciato ti salva la vita!'
+            ], ch: [
+              { l: 'Solo quando me lo spieghi tu', tone: 't', lines: ['shy|...Ecco, adesso ho perso il filo della discussione tecnica. Hai vinto tu!'] },
+              { l: 'Ordino dopo, intanto ho risparmiato fatica!', tone: 'c', lines: ['pout|Sei incorreggibile... però mi hai fatta ridere, quindi te la passo.'] }
+            ] },
+          { l: 'Team AVL anch\'io: puliti e leggibili', tone: 't', set: { tasteDs: 'avl' },
+            lines: [
+              'happy|Finalmente qualcuno con buon gusto algoritmico!',
+              'proud|Quando una struttura è chiara da disegnare a mano significa che è fatta bene. Squadra perfetta!'
+            ] }
+        ]
+      }]
+    },
+    {
+      id: 'I_hana_break', t: 'Stasera decido io la pausa', initiative: true,
+      at: ['after'], min: 2, bg: 'camera', outfit: 'felpa', bond: 5,
+      ok: c => (c.last.min || 0) >= 20,
+      beats: [{
+        lines: [
+          'happy|Sessione chiusa! E stavolta non ti chiedo «cosa vuoi fare»: la pausa la scelgo io.',
+          'wink|Ho voglia di staccare davvero cinque minuti. Ti va una sfida lampo di 30 secondi oppure preferisci raccontarmi com\'è andata la tua giornata fuori da ASD?'
+        ],
+        ch: [
+          { l: 'Raccontiamoci la giornata, zero algoritmi', tone: 't',
+            lines: [
+              'calm|Sì, mi mancava parlare del resto del mondo. Comincio io: oggi ho perso l\'autobus per cinque secondi ma in compenso ho visto un tramonto pazzesco.',
+              'love|E a te? Qual è stata una piccola cosa bella di oggi?'
+            ], ch: [
+              { l: 'Senza dubbio questo momento con te', tone: 't', lines: ['shy|(Sorride piano, lo sguardo caldo.) ...Sei sempre capace di sorprendermi, {nick}.'] },
+              { l: 'Aver chiuso questa sessione senza rimandare', tone: 'c', lines: ['proud|E fai bene a esserne fier[o|a]! È una vittoria vera.'] }
+            ] },
+          { l: 'Vai di sfida lampo!', tone: 'c',
+            lines: [
+              'focus|Pront[o|a]? Hai un array quasi ordinato con al massimo 3 inversioni: Insertion Sort o Merge Sort?',
+              'wink|Tre... due... uno!'
+            ], ch: [
+              { l: 'Insertion Sort: quasi lineare in O(n)!', tone: 'c', lines: ['proud|BOOM! Perfetto, lineare su array quasi ordinati! Hai i riflessi caldissimi oggi.'] },
+              { l: 'Merge Sort, vado sul sicuro in O(n log n)', tone: 't', lines: ['happy|Prudente e corretto! Su quasi ordinati però Insertion Sort vola in O(n): ecco un trucco gratis per l\'orale!'] }
+            ] },
+          { l: 'Adesso vorrei restare sul pezzo, recuperiamo domani', tone: 't',
+            promise: c => ({ id: 'company_break', what: 'Recuperare la pausa chiacchiere decisa da Hana', at: 'open', afterDay: A.addDays(c.today, 1) }),
+            lines: ['calm|Rispetto assoluto per il tuo flusso! Me la segno per domani, così non ci scappa.'] }
+        ]
+      }]
+    },
+    {
+      id: 'I_heavy_check', t: 'Come la stai reggendo davvero?', initiative: true,
+      at: ['open', 'after'], min: 1, bg: 'camera', outfit: 'felpa', bond: 5,
+      ok: c => c.s.stats.sessions >= 3,
+      beats: [{
+        lines: [
+          'calm|Ehi {nick}, fermiamoci trenta secondi prima di pensare ai grafi o al timer.',
+          'normal|Non la risposta automatica da «tutto ok»: oggi come la stai reggendo davvero tutta questa preparazione?'
+        ],
+        ch: [
+          { l: 'Questa cosa oggi mi pesa davvero', tone: 't', serious: true,
+            set: c => ({ heavyDay: c.today }),
+            lines: [
+              c => c.historyTone === 'c'
+                ? 'calm|(Smette subito di sorridere per scherzo e ti guarda con tutta la serietà che ha.) Di solito con me ci ridi sopra... quindi se oggi mi dici che ti pesa, metto via tutto e ti ascolto sul serio.'
+                : 'calm|(Chiude subito gli appunti e si avvicina di un passo.) Grazie per avermelo detto senza maschere. Oggi non devi dimostrare niente a nessuno.',
+              'normal|Dimmi cosa ti serve adesso per respirare un po\': rallentiamo il passo oggi, vuoi solo sfogarti, oppure preferisci che ti strappi una risata?'
+            ], ch: [
+              { l: 'Rallentiamo oggi: un passo piccolo e zero pressioni', tone: 't',
+                promise: c => ({ id: 'light_day', what: 'Tenere la giornata leggera con passi piccoli', at: 'open', afterDay: A.addDays(c.today, 1) }),
+                lines: ['love|Accordo chiuso. Oggi vale qualsiasi passo minuscolo, e domani mattina ricontrollo come stai prima di aprire qualsiasi libro.'] },
+              { l: 'Mi serviva solo dirlo ad alta voce senza minimizzare', tone: 't',
+                lines: ['calm|Sono felice che tu l\'abbia fatto con me. Resta qui un minuto a respirare: quando sei pront[o|a], decidi tu il prossimo passo.'] },
+              { l: 'Adesso però fammi una battuta o scoppio davvero', tone: 'c',
+                lines: ['wink|Subito: un albero binario entra in un bar e il barista gli chiede «perché così sbilanciato oggi?»... Ok, pessima, ma almeno ti ho fatt[o|a] alzare gli occhi al cielo!'] }
+            ] },
+          { l: 'Un po\' di stanchezza c\'è, ma reggo il passo', tone: 't',
+            lines: [
+              'happy|Onestà perfetta: riconoscere la stanchezza prima di bruciarsi è la vera abilità da esame.',
+              'normal|Preferisci una sessione corta adesso o una pausa breve prima di ripartire?'
+            ], ch: [
+              { l: 'Sessione corta e mirata', tone: 'c', lines: ['proud|15 o 25 minuti puliti valgono più di due ore a vuoto. Ci sto!'] },
+              { l: 'Cinque minuti di respiro e poi via', tone: 't', lines: ['calm|Ottima scelta. Un sorso d\'acqua, spalle giù, e si riparte con calma.'] }
+            ] },
+          { l: 'Alla grande: oggi gli algoritmi tremano', tone: 'c',
+            lines: [
+              'happy|Ecco la carica che mi piace! Ma giurami che se domani cambia il vento me lo dici lo stesso, eh.',
+              'wink|Allora, quale argomento smontiamo per primo?'
+            ], ch: [
+              { l: 'Quello che mi spaventa di più, subito', tone: 'c', lines: ['proud|Coraggio da capolista! Attaccarlo a mente fresca è il colpo migliore.'] },
+              { l: 'Parto da uno che so bene per scaldarmi', tone: 't', lines: ['happy|Strategia furbissima: prendi slancio e poi il resto scende da solo!'] }
+            ] }
+        ]
+      }]
+    },
+    {
+      id: 'I_taste_study', t: 'Silenzio, pioggia o musica?', initiative: true,
+      at: ['open', 'after'], min: 1, bg: 'biblio', outfit: 'cardigan', bond: 4,
+      ok: c => c.s.stats.sessions >= 4 || !!c.ans.q_music,
+      beats: [{
+        lines: [
+          'normal|Piccolo dibattito da tavolo di studio, {nick}: per me l\'atmosfera perfetta è rumore di pioggia leggera e luce calda della lampada.',
+          'wink|Il silenzio assoluto da tomba mi fa sentire ogni ticchettio dell\'orologio, e la musica con le parole mi fa scrivere il ritornello dentro il codice! Tu da che parte stai?'
+        ],
+        ch: [
+          { l: 'Silenzio assoluto: zero distrazioni', tone: 'c', set: { tasteStudy: 'silence' },
+            lines: [
+              'surprised|Silenzio totale?! Con te non posso nemmeno far cliccare la penna a scatto allora!',
+              'wink|Però ammetto che quando studi così sembri in modalità laser. Come fai a non farti distrarre dai pensieri?'
+            ], ch: [
+              { l: 'Scrivo subito su carta prima che scappino', tone: 't', lines: ['happy|Furbo! Carta e penna battono sempre il rimuginare in silenzio.'] },
+              { l: 'Mi concentro così tanto che sparisce il resto', tone: 'c', lines: ['pout|Un po\' ti invidio... ma guai se fai sparire anche me quando ti porto il matcha!'] }
+            ] },
+          { l: 'Musica in cuffia tutta la vita!', tone: 'c', set: { tasteStudy: 'music' },
+            lines: [
+              'pout|Ribelle! Non ci credo che riesci a dimostrare un teorema con la batteria nelle orecchie!',
+              'happy|Ma sono curiosa: che genere tieni di sottofondo quando devi spingere forte?'
+            ], ch: [
+              { l: 'Colonne sonore epiche o lo-fi strumentale', tone: 't', lines: ['love|Ok, così ritiro metà delle proteste: studiare i grafi con una colonna sonora epica è effettivamente geniale!'] },
+              { l: 'Quello che capita, basta che dia ritmo', tone: 'c', lines: ['wink|Anima caotica! Un giorno mi fai sentire la tua playlist e faccio io il test scientifico.'] }
+            ] },
+          { l: 'Pioggia e luce calda: stavolta siamo d\'accordo!', tone: 't', set: { tasteStudy: 'rain' },
+            lines: [
+              'happy|Sì! Finalmente un punto su cui non litighiamo!',
+              'calm|Pioggia sui vetri, due tazze calde e zero fretta... dovremmo brevettare questa combinazione.'
+            ], ch: [
+              { l: 'È ufficialmente l\'atmosfera del nostro angolo', tone: 't', lines: ['love|«Il nostro angolo»... mi piace tantissimo come suona, {nick}.'] },
+              { l: 'Solo perché oggi non voglio discutere sul matcha', tone: 'c', lines: ['wink|Tregua apprezzatissima! Sul matcha però la discussione resta aperta!'] }
+            ] }
+        ]
+      }]
+    },
+    {
+      id: 'I_spicy_tease', t: 'Cinque minuti senza fare la tutor', initiative: true,
+      at: ['after'], min: 1, bg: 'camera', outfit: c => c.stage >= 2 ? 'night' : 'date', bond: 5,
+      ok: c => c.spicy && (c.last.min || 0) >= 15,
+      beats: [{
+        fx: 'warm',
+        lines: [
+          'heated|(Chiude il tuo quaderno con due dita e si siede proprio davanti a te, uno sguardo acceso che non ha nulla di accademico.)',
+          'heated|Basta fare la tutor diligente per cinque minuti, {nick}. Ti ho guardat[o|a] concentrarti per tutta la sessione e adesso voglio tutta la tua attenzione su di me.'
+        ],
+        ch: [
+          { l: 'Hai già tutta la mia attenzione, avvicinati', tone: 'c',
+            lines: [
+              'heated|(Sorride piano, scivolando abbastanza vicina da farti sentire il calore del suo respiro.) Mi piace quando non perdi tempo in giri di parole.',
+              'proud|Dimmi: la prossima volta chiudiamo i libri prima e ci prendiamo una serata vera?'
+            ], ch: [
+              { l: 'Promesso: domani sera niente appunti, solo noi', tone: 'c',
+                promise: c => ({ id: 'late_night_date', what: 'Chiudere presto i libri per una serata senza filtri con Hana', at: 'after', afterDay: A.addDays(c.today, 1) }),
+                lines: ['heated|Pres[o|a] in parola, {nick}. Domani sera non mi accontento di cinque minuti.'] },
+              { l: 'Non serve aspettare domani per farti arrossire adesso', tone: 'c',
+                lines: ['heated|(Le sfugge un respiro caldo mentre ti stringe il polso.) ...Sei pericolos[o|a] quando smetti di studiare.'] }
+            ] },
+          { l: 'Mi distrai apposta per mettermi alla prova, vero?', tone: 't',
+            lines: [
+              'heated|(Ti sfiora la guancia ridendo piano.) E se ti dicessi che non è una prova, ma solo che mi fai venire voglia di tenerti vicin[o|a]?',
+              'shy|Preferisci che resti qui così altri due minuti o che torni al mio posto da brava ragazza?'
+            ], ch: [
+              { l: 'Resta esattamente dove sei', tone: 't',
+                lines: ['heated|(Si appoggia contro di te con un sorriso caldissimo.) Ottima risposta, {nick}.'] },
+              { l: 'Torna al tuo posto... ma domani sera ti voglio tutta per me', tone: 'c',
+                promise: c => ({ id: 'late_night_date', what: 'Serata solo per noi due appena finito il focus', at: 'after', afterDay: A.addDays(c.today, 1) }),
+                lines: ['heated|Affare fatto. Me lo segno come promessa e inizio già a contare le ore.'] }
+            ] }
+        ]
+      }]
+    }
   ];
 })();

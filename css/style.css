@@ -655,6 +655,13 @@ textarea{resize:vertical}
 .diary-tile>div{display:grid;gap:2px;min-width:0}
 .diary-tile b{font-size:14px;line-height:1.2}
 .diary-tile small{font-size:12px}
+.promise-list{display:grid;gap:8px}
+.promise-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-radius:var(--r1);background:var(--panel2);border:1.5px solid var(--line)}
+.promise-item.st-pending,.promise-item.st-postponed{border-color:color-mix(in srgb,var(--pink) 55%,var(--line))}
+.promise-item.st-kept{border-color:color-mix(in srgb,var(--teal) 55%,var(--line))}
+.promise-item>div{display:grid;gap:2px;min-width:0}
+.promise-item b{font-size:14px;line-height:1.25}
+.promise-item small{font-size:12px;color:var(--muted)}
 
 .stages{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .stages li{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;border-radius:var(--r1);font-size:14px}

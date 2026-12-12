@@ -37,8 +37,8 @@ window.AQ = window.AQ || {};
     wins: [], plans: [], woops: [], thoughts: [], steps: { task: '', list: [] },
     tools: {}, seen: {}, letters: { unlocked: {}, read: {}, replies: {}, fav: {}, surprises: [], sealedSeen: {} }, claimed: {},
     settings: { sound: true, focus: 25, brk: 5, bundle: '', exam: '', quiet: false, intensity: 'dolce', spicy: false, theme: 'system', motion: 'full' },
-    /* relazione con Hana: tono (c = complice, t = tenero), scene viste, scelte, risposte, eventi */
-    rel: { c: 0, t: 0, stage: 0, seen: {}, flags: {}, answers: {}, ev: {}, nick: '', lastOpen: null, qDay: null, dateDay: null, lastDate: null, examDone: null, ended: null, pout: null },
+    /* relazione con Hana: tono (c = complice, t = tenero), tono di oggi, scene viste, scelte, risposte, eventi, promesse */
+    rel: { c: 0, t: 0, todayTone: null, stage: 0, seen: {}, flags: {}, answers: {}, ev: {}, promises: [], nick: '', lastOpen: null, qDay: null, dateDay: null, lastDate: null, examDone: null, ended: null, pout: null },
     session: null, stats: { min: 0, sessions: 0, quiz: 0, worry: 0, moodle: 0, night: 0, gifts: 0, firstBoss: '', maratona: 0 }
   });
 
@@ -108,6 +108,28 @@ window.AQ = window.AQ || {};
       return copy;
     });
     ['seen', 'flags', 'answers', 'ev'].forEach(k => { if (!s.rel[k] || typeof s.rel[k] !== 'object') s.rel[k] = {}; });
+    const tt = s.rel.todayTone;
+    s.rel.todayTone = (tt && typeof tt === 'object' && (tt.tone === 'c' || tt.tone === 't') && typeof tt.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(tt.day))
+      ? { tone: tt.tone, day: tt.day, serious: !!tt.serious, weight: Math.max(1, Math.min(3, Math.round(num(tt.weight, 1, 1)))) }
+      : null;
+    const pStatuses = new Set(['pending', 'kept', 'changed', 'postponed']);
+    const pAts = new Set(['open', 'after', 'any']);
+    s.rel.promises = Array.isArray(s.rel.promises)
+      ? s.rel.promises.filter(p => p && typeof p === 'object' && typeof p.id === 'string' && typeof p.what === 'string').map(p => ({
+        id: p.id.slice(0, 48),
+        what: p.what.slice(0, 140),
+        when: {
+          at: p.when && pAts.has(p.when.at) ? p.when.at : 'any',
+          afterDay: p.when && typeof p.when.afterDay === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.when.afterDay) ? p.when.afterDay : A.today()
+        },
+        status: pStatuses.has(p.status) ? p.status : 'pending',
+        outcome: typeof p.outcome === 'string' ? p.outcome.slice(0, 140) : '',
+        topic: typeof p.topic === 'string' ? p.topic.slice(0, 32) : '',
+        created: typeof p.created === 'string' ? p.created : A.today(),
+        updated: typeof p.updated === 'string' ? p.updated : A.today(),
+        postpones: Math.max(0, Math.round(num(p.postpones, 0, 0)))
+      }))
+      : [];
     ['unlocked', 'read', 'replies', 'fav', 'sealedSeen'].forEach(k => { if (!s.letters[k] || typeof s.letters[k] !== 'object') s.letters[k] = {}; });
     if (!Array.isArray(s.letters.surprises)) s.letters.surprises = [];
     s.settings.focus = Math.max(5, Math.min(240, Math.round(num(s.settings.focus, 25, 5))));

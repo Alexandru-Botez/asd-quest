@@ -542,11 +542,13 @@
       render(); return;
     }
     A.Dlg.vars.min = min;
+    A.Rel.last = { min, mode: s.mode };
+    const dir = A.Rel.direct('after', { min, mode: s.mode });
     const lines = [A.Rel.sessionEndLine(min, s.mode)];
     if (res.hitTarget) lines.push(A.pick(A.LINES.target));
     if (res.overCap) lines.push(A.pick(A.LINES.over));
-    const late = A.Rel.afterSession(min, s.mode);
-    say(lines.concat(extra, late), storyChoices());
+    const late = dir.kind === 'novelty' ? dir.lines : [];
+    say(lines.concat(extra, late), storyChoices(dir));
     rewardModal(res);
   };
   const tiles = list => `<div class="tiles">${list.map(([v, l, c]) => `<div class="tile ${c || ''}"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
@@ -1192,7 +1194,17 @@
     } else if (hanaSub === 'tessera') {
       body = `<div class="hana-pane">${vTessera()}</div>`;
     } else {
-      const toneLbl = r.ended === 'couple' ? 'Insieme ♥' : r.ended === 'friend' ? 'Amicizia vera' : tier >= 2 ? (A.Rel.tone() === 'c' ? 'Tono: Complice' : 'Tono: Tenero') : `${s.bond} punti`;
+      const rc = A.relCtx ? A.relCtx() : { historyTone: A.Rel.tone(), tone: A.Rel.tone(), todayTone: null, seriousToday: false };
+      const tnWord = x => x === 'c' ? 'Complice' : 'Tenero';
+      const toneLbl = r.ended === 'couple'
+        ? (rc.seriousToday ? 'Insieme · Oggi: Serio' : 'Insieme ♥')
+        : r.ended === 'friend'
+        ? 'Amicizia vera'
+        : rc.seriousToday
+        ? (tier >= 2 ? `${tnWord(rc.historyTone)} · Oggi: Serio` : 'Oggi: Serio')
+        : tier >= 2
+        ? (rc.todayTone && rc.todayTone !== rc.historyTone ? `${tnWord(rc.historyTone)} · Oggi: ${tnWord(rc.todayTone)}` : `Tono: ${tnWord(rc.historyTone)}`)
+        : (rc.todayTone ? `Oggi: ${tnWord(rc.todayTone)}` : `${s.bond} punti`);
       const timeline = `<ol class="rel-timeline" aria-label="Tappe della relazione">
         ${A.BOND.map((b, i) => {
           const done = couple || i < tier, cur = !couple && i === tier;
@@ -1242,6 +1254,19 @@
             ? `<div class="diary-tiles">${diary.map(sc => `<div class="diary-tile"><div><b>${esc(sc.t)}</b><small>${A.fmtD(r.seen[sc.id])}${sc.bg && BG_NAMES[sc.bg] ? ' · ' + BG_NAMES[sc.bg] : ''}</small></div><button class="btn sm ghost" data-act="replay" data-arg="${sc.id}">Rileggi</button></div>`).join('')}</div>`
             : '<p class="small">Le scene che vivrete insieme finiranno qui, pronte da rileggere quando vuoi.</p>'}
         </article>
+        ${(() => {
+          const plist = A.Rel.promises ? A.Rel.promises() : [];
+          if (!plist.length) return '';
+          const stLbl = { pending: 'In attesa', postponed: 'Rimandata', kept: 'Mantenuta ✓', changed: 'Cambiata' };
+          return `<article class="card full promise-card">
+            <div class="ch"><div><p class="kicker">Impegni & memoria condivisa</p><h3>Promesse con Hana</h3></div><span class="val">${plist.filter(p => p.status === 'kept').length}/${plist.length} mantenute</span></div>
+            <div class="promise-list">${plist.slice(0, 6).map(p => {
+              const open = p.status === 'pending' || p.status === 'postponed';
+              const whenTxt = p.when.afterDay > k ? `Dal ${A.fmtD(p.when.afterDay)}` : p.when.at === 'after' ? 'Alla prossima pausa' : 'Pronta ora';
+              return `<div class="promise-item st-${p.status}"><div><b>${T(p.what)}</b><small>${open ? whenTxt : `${stLbl[p.status]}${p.outcome ? ' · ' + esc(p.outcome) : ''}`}</small></div>${open ? `<button class="btn sm soft" data-act="promise" data-arg="${esc(p.id)}">Riprendi</button>` : `<span class="mtag ${p.status === 'kept' ? 'teal' : ''}">${stLbl[p.status]}</span>`}</div>`;
+            }).join('')}</div>
+          </article>`;
+        })()}
       </div>`;
     }
     return `<section>${hub}${body}</section>`;
@@ -1788,15 +1813,35 @@
   const startChoices = () => [{ label: `Inizia focus · ${S().settings.focus} min`, fn: () => startSession(S().settings.focus) }, { label: 'Solo 5 minuti', fn: () => startSession(5, 'five') }, { label: 'Come mi sento', fn: () => { location.hash = 'rifugio'; } }];
   const expand = () => { const st = $('#stage'); if (st && st.classList.contains('compact')) { st.classList.remove('compact'); if (A.Hana && A.Hana.mesh) A.Hana.mesh.resume(); $('#shrink').setAttribute('aria-expanded', 'true'); $('#shrink').setAttribute('aria-label', 'Riduci la scena'); } };
   const toStage = expand;
-  /* scelte da offrire a fine sessione: una scena della storia o l'appuntamento del giorno */
-  const storyChoices = () => {
-    const ch = [], sc = A.Rel.sceneFor('after');
-    if (sc) ch.push({ label: '♥ Hana vuole dirti una cosa', fn: () => { close(); toStage(); A.Rel.play(sc); } });
+  /* scelte da offrire a fine sessione secondo la Regia: 1. scena -> 2. promessa -> 3. iniziativa + appuntamento */
+  const storyChoices = dir => {
+    const ch = [], d = dir || A.Rel.direct('after');
+    if (d.kind === 'scene' && d.scene) ch.push({ label: '♥ Hana vuole dirti una cosa', fn: () => { close(); toStage(); A.Rel.play(d.scene); } });
+    else if (d.kind === 'promise' && d.scene) ch.push({ label: `♥ Promessa: ${d.scene.t}`, fn: () => { close(); toStage(); A.Rel.play(d.scene, { done: () => say('happy|Allora, come vuoi proseguire?', { choices: startChoices() }) }); } });
+    else if (d.kind === 'initiative' && d.scene) ch.push({ label: `♥ ${d.scene.t}`, fn: () => { close(); toStage(); A.Rel.play(d.scene, { done: () => say('happy|Grazie per la pausa! Torniamo a noi quando vuoi.', { choices: startChoices() }) }); } });
     if (A.Rel.canDate()) ch.push({ label: '♥ Esci con Hana', fn: () => { close(); toStage(); A.Rel.date(); } });
     return ch.length ? { choices: ch } : undefined;
   };
   const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
-  const answered = (q, val) => { const l = A.Rel.answer(q, val); say(l.concat(flush()), { choices: startChoices() }); render(); };
+  const answered = (q, val) => {
+    const l = A.Rel.answer(q, val);
+    const fu = A.Rel.questionFollowUp ? A.Rel.questionFollowUp(q, val) : null;
+    if (fu && fu.ch.length) {
+      say(l.concat(flush(), fu.lines), {
+        choices: fu.ch.map(x => ({
+          label: x.label,
+          fn: () => {
+            const res = x.run();
+            say(res.concat(flush()), { choices: startChoices() });
+            render();
+          }
+        }))
+      });
+    } else {
+      say(l.concat(flush()), { choices: startChoices() });
+    }
+    render();
+  };
   const askQuestion = (lines, q) => {
     const skip = { label: 'Te lo dico dopo', fn: () => { A.Rel.skipQ(); say('normal|Va bene, me lo dici domani.', { choices: startChoices() }); } };
     const ch = q.free
@@ -1809,11 +1854,15 @@
     if (!s.onboarded) { say(A.LINES.intro, { choices: [{ label: 'Presentati', fn: onboard }] }); return; }
     if (s.session) { say('focus|Bentornat[o|a]! La sessione è ancora in corso: continuiamo.'); return; }
     A.syncStage(); flush();
-    const op = A.Rel.opening();
-    const sc = A.Rel.sceneFor('open');
-    if (sc) { A.Rel.play(sc, { done: () => say('happy|Allora, studiamo un po\'?', { choices: startChoices() }) }); return; }
+    const dir = A.Rel.direct('open');
+    /* Priorità 1: scena della storia in scadenza (nessun evento casuale viene bruciato) */
+    if (dir.kind === 'scene') {
+      A.Rel.play(dir.scene, { done: () => say('happy|Allora, studiamo un po\'?', { choices: startChoices() }) });
+      return;
+    }
+    const op = dir.opening || { lines: [], absent: 0, checkAbsence: 0 };
     const sv = A.streakView(), p = A.phaseOf(k);
-    if (op.checkAbsence) {
+    if (dir.kind === 'absence' && op.checkAbsence) {
       const gap = op.checkAbsence;
       if (sv.broken) s.seen.ret = k;
       A.save();
@@ -1832,7 +1881,18 @@
       });
       return;
     }
+    /* Priorità 2 (promessa pronta) o Priorità 3 (iniziativa di Hana) */
+    if ((dir.kind === 'promise' || dir.kind === 'initiative') && dir.scene) {
+      if (!s.seen[p.id]) { s.seen[p.id] = k; A.save(); }
+      A.Rel.play(dir.scene, { done: () => say('happy|Allora, partiamo quando vuoi!', { choices: startChoices() }) });
+      return;
+    }
     const lines = op.lines.slice();
+    /* Priorità 3 (evento giornaliero): si registra come mostrato solo adesso che va davvero a schermo */
+    if (dir.kind === 'event' && dir.event) {
+      dir.event.commit();
+      lines.push(...dir.event.lines);
+    }
     if (op.abs) { if (sv.broken) s.seen.ret = k; }
     else if (sv.broken && sv.was > 0 && s.seen.ret !== k) { s.seen.ret = k; lines.unshift(...A.LINES.ret); }
     else {
@@ -1934,6 +1994,12 @@
     },
     exam: m => startSession(+m, 'exam'),
     date: () => { toStage(); if (!A.Rel.date(() => say('happy|Grazie per oggi. Torniamo ai libri, quando vuoi.', { choices: startChoices() }))) say('normal|Prima raggiungiamo l’obiettivo di oggi, poi usciamo. Promesso.'); },
+    promise: id => {
+      const p = A.Rel.promiseOf && A.Rel.promiseOf(id);
+      if (!p) return;
+      toStage();
+      A.Rel.play(A.Rel.promiseScene(p), { done: () => { render(); say('happy|Allora, come vuoi proseguire?', { choices: startChoices() }); } });
+    },
     confess: () => { toStage(); A.Rel.confess(() => render()); },
     examdone: () => { toStage(); A.Rel.examDone(() => render()); render(); },
     replay: id => { const sc = A.SCENE_BY[id]; if (sc && !A.Rel.active) { toStage(); A.Rel.play(sc, { replay: true }); } },

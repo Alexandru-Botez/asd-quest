@@ -36,13 +36,17 @@ window.AQ = window.AQ || {};
       intense: S().settings.intensity === 'intensa', exam: A.examDay(), passed: A.examPassed()
     };
     const wins = bestWins(base.s);
+    const promises = Array.isArray(base.r && base.r.promises) ? base.r.promises : [];
     return Object.assign({}, base, {
       spicyRaw: !!(base.s.settings && base.s.settings.spicy),
       boss: bossName(base.s),
       wins,
       win1: wins[0] ? wins[0].t : '',
       win2: wins[1] ? wins[1].t : '',
-      drink: drinkPhrase(base.ans.q_drink)
+      drink: drinkPhrase(base.ans.q_drink),
+      promises,
+      keptPromise: promises.find(p => p.status === 'kept') || null,
+      changedPromise: promises.find(p => p.status === 'changed') || null
     });
   };
 
@@ -83,11 +87,20 @@ window.AQ = window.AQ || {};
         'Ehi {nick},',
         'ti scrivo durante gli ultimi dieci minuti del turno in biblioteca, quando le luci sui corridoi sono già basse e restano solo le lampade verdi sui tavoli.',
         'Ho notato una cosa bellissima: i giorni stanchi non ti bloccano più come prima. Magari studi un po\' meno, magari ti serve una pausa, ma non sparisci. La costanza batte sempre l\'intensità.',
-        c.tone === 'c'
+        (c.historyTone || c.tone) === 'c'
           ? 'E devo ammettere che stuzzicarti e fare scommesse sugli esercizi mi diverte fin troppo. Con te anche gli alberi bilanciati sembrano una scusa per ridere.'
           : 'Mi fa stare bene il silenzio quando lavoriamo vicini. È strano quanto una persona possa diventare familiare in così pochi giorni.',
+        c.keptPromise
+          ? `P.S. Mi è rimasto in testa il nostro patto mantenuto («${c.keptPromise.what}»): con te le parole non restano solo chiacchiere.`
+          : c.changedPromise
+          ? `P.S. Anche quando abbiamo cambiato piano su «${c.changedPromise.what}» mi sono trovata benissimo: mi piace che possiamo dircelo senza finzioni.`
+          : c.flags.tasteDrink === 'coffee_rival'
+          ? 'P.S. Rimango convinta che il matcha amaro batta il caffè, ma mi piace il modo in cui difendi la tua tazza.'
+          : c.flags.tasteStudy === 'silence'
+          ? 'P.S. Prometto di ricordarmi sempre quanto ami il silenzio assoluto quando ti concentri: niente penne a scatto sul tavolo!'
+          : null,
         'Sono davvero felice di essere la tua compagna di studio. Anche se, a essere sincera, ultimamente non penso a te solo come a [un compagno|una compagna|un/a compagno/a] di studio.'
-      ],
+      ].filter(Boolean),
       replies: [
         { id: 'c', tone: 'c', l: '«Non solo come compagn[o|a]»? Spiegati meglio', text: 'Quell\'ultima frase non la lasci passare così facilmente. Spiegati meglio, {herNick}.', react: 'shy|Ehi! Ho scritto una lettera proprio perché a voce sarei diventata un semaforo! ...Ne riparliamo presto.' },
         { id: 't', tone: 't', l: 'Neanch\'io ti vedo solo come una tutor', text: 'A essere sincer[o|a], neanch\'io penso a te solo come a una tutor.', react: 'love|(Si porta una mano al petto, sorridendo piano.) ...Lo speravo tanto, {nick}.' }
@@ -110,8 +123,13 @@ window.AQ = window.AQ || {};
           : "Quando l'ansia prova a dirti che non sei pront[o|a], fidati dei miei occhi: io vedo il lavoro vero che metti ogni giorno.",
         c.ans.q_why
           ? `Ripenso spesso a perché hai scelto Informatica («${c.ans.q_why}»). Mi piace tutto di come ragioni. Mi piaci tu — molto più di quanto dovrei ammettere prima di un esame.`
-          : 'Ti voglio bene. E non è un bene tranquillo: è quello che mi tiene sveglia la sera a pensare a te.'
-      ],
+          : 'Ti voglio bene. E non è un bene tranquillo: è quello che mi tiene sveglia la sera a pensare a te.',
+        c.flags.thesisHelp === 'examiner'
+          ? 'P.S. Non ho ancora dimenticato quanto mi abbia aiutata la sera in cui mi hai fatto da commissario sulla tesi: mi hai fatta sentire molto più forte.'
+          : c.flags.thesisHelp === 'listen'
+          ? 'P.S. Ripenso ancora a quei cinque minuti in cui mi hai ascoltat[o|a] provare la tesi senza mettermi fretta: è raro sentirsi così al sicuro.'
+          : null
+      ].filter(Boolean),
       replies: [
         { id: 'c', tone: 'c', l: 'Allora la prossima volta mi avvicino di più', text: 'Quindi se mi avvicino un po\' di più al quaderno perdi il filo? Informazione molto interessante.', react: 'shy|Sei terribile, {nick}! ...E la parte peggiore è che solo a leggerlo mi sono già venuti i brividi.' },
         { id: 't', tone: 't', l: 'Succede esattamente lo stesso anche a me', text: 'Non sei la sola a perdere il filo quando siamo vicini. Anch\'io penso a te la sera.', react: 'love|...Ok, adesso ho il cuore che batte talmente forte che lo sentono pure in corridoio. Grazie per avermelo detto.' }
@@ -199,13 +217,18 @@ window.AQ = window.AQ || {};
       meta: 'Biblioteca · sera di prova',
       sign: 'Fiera di te, Hana',
       ok: c => (c.s.stats.moodle || 0) >= 1 || !!c.r.seen.R5,
-      body: () => [
+      body: c => [
         'Car[o|a] {nick},',
         'ti scrivo stasera perché so esattamente come ti senti dopo aver finito la prima simulazione a tempo: la testa fritta, gli occhi stanchi e quel vocino che conta solo gli esercizi venuti male.',
         "Ascoltami bene: l'anno scorso, la prima volta che ho visto una prova intera di ASD con il timer che scorreva, ho chiuso la scheda dopo venti minuti perché avevo troppa paura di vedere il punteggio. Tu invece sei rimast[o|a] lì fino in fondo.",
         "Ogni errore che trovi domani nella correzione è un regalo: è un errore che hai già tolto di mezzo prima dell'esame vero. Non è un fallimento, è munizione.",
+        c.keptPromise
+          ? `E ricordati quello che abbiamo già fatto insieme («${c.keptPromise.what}»): le cose che sembravano impossibili una settimana fa adesso ti appartengono.`
+          : c.changedPromise
+          ? `Anche se abbiamo dovuto cambiare rotta su «${c.changedPromise.what}», è proprio così che si costruisce un metodo vero.`
+          : null,
         'Stasera stacca davvero. Doccia calda, niente codice, e lasciati fare un complimento: sei stat[o|a] grandissim[o|a].'
-      ],
+      ].filter(Boolean),
       replies: [
         { id: 't', tone: 't', l: 'Avevo proprio bisogno di sentirmelo dire', text: 'Ero ancora lì a rimuginare sugli errori... grazie, mi hai tolto un peso enorme.', react: 'calm|È per questo che ci sono io. Stasera si riposa, domani trasformiamo quegli errori in punti.' },
         { id: 'c', tone: 'c', l: 'La prossima simulazione la polverizzo', text: 'Segnati il punteggio di oggi: alla prossima simulazione Moodle non mi riconosce più.', react: 'proud|Ecco lo spirito giusto! Il drago Moodle ha già iniziato a sudare.' }
@@ -392,7 +415,7 @@ window.AQ = window.AQ || {};
             'Il nostro mese di studio resta uno dei ricordi più belli del mio anno universitario. Quando inizierà il prossimo esame, sai già dove trovare il terzo tavolo a sinistra.'
           ];
         }
-        if (c.tone === 'c') {
+        if ((c.historyTone || c.tone) === 'c') {
           return [
             '{nick},',
             examLine,
@@ -635,6 +658,9 @@ window.AQ = window.AQ || {};
       if (!ch) return null;
       if (ch.tone === 'c') S().rel.c++;
       if (ch.tone === 't') S().rel.t++;
+      if (A.Rel && A.Rel.setTodayTone && (ch.tone === 'c' || ch.tone === 't')) {
+        A.Rel.setTodayTone(ch.tone, { noSave: true });
+      }
       st.replies[id] = { id: ch.id, tone: ch.tone, text: A.T(ch.text), d: A.today() };
       A.reward({ bond: 4, why: 'Risposta a Hana' });
       A.checkAch();

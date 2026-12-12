@@ -282,6 +282,26 @@ const checkText = (txt, label, gender) => {
       A.Letters.renderData(A.LETTER_BY.h_after).body.forEach(t => checkText(t, `h_after:${ans}:${tn}`, g));
     });
   });
+  const checkChoices = (chs, label, g, c) => {
+    (chs || []).forEach(ch => {
+      checkText(A.T(ch.l), `${label}:ch`, g);
+      (ch.lines || []).forEach(l => {
+        const v = typeof l === 'function' ? l(c) : l;
+        (Array.isArray(v) ? v : [v]).filter(Boolean).forEach(s => { checkExpr(s, `${label}:ch`); checkText(A.T(s), `${label}:ch`, g); });
+      });
+      if (ch.ch) checkChoices(ch.ch, `${label}:ch2`, g, c);
+      if (ch.next) {
+        const nb = typeof ch.next === 'function' ? ch.next(c) : ch.next;
+        (nb || []).forEach(b => {
+          (b.lines || []).forEach(l => {
+            const v = typeof l === 'function' ? l(c) : l;
+            (Array.isArray(v) ? v : [v]).filter(Boolean).forEach(s => { checkExpr(s, `${label}:next`); checkText(A.T(s), `${label}:next`, g); });
+          });
+          if (b.ch) checkChoices(b.ch, `${label}:next`, g, c);
+        });
+      }
+    });
+  };
   A.STORY.forEach(sc => {
     const c = A.relCtx();
     const beats = typeof sc.beats === 'function' ? sc.beats(c) : sc.beats;
@@ -290,13 +310,7 @@ const checkText = (txt, label, gender) => {
         const v = typeof l === 'function' ? l(c) : l;
         (Array.isArray(v) ? v : [v]).filter(Boolean).forEach(s => { checkExpr(s, `story:${sc.id}`); checkText(A.T(s), `story:${sc.id}`, g); });
       });
-      (b.ch || []).forEach(ch => {
-        checkText(A.T(ch.l), `story:${sc.id}:ch`, g);
-        (ch.lines || []).forEach(l => {
-          const v = typeof l === 'function' ? l(c) : l;
-          (Array.isArray(v) ? v : [v]).filter(Boolean).forEach(s => { checkExpr(s, `story:${sc.id}:ch`); checkText(A.T(s), `story:${sc.id}:ch`, g); });
-        });
-      });
+      checkChoices(b.ch, `story:${sc.id}`, g, c);
     });
   });
   A.DATES.forEach(dt => {
@@ -306,13 +320,29 @@ const checkText = (txt, label, gender) => {
         const v = typeof l === 'function' ? l(c) : l;
         (Array.isArray(v) ? v : [v]).filter(Boolean).forEach(s => { checkExpr(s, `date:${dt.id}`); checkText(A.T(s), `date:${dt.id}`, g); });
       });
-      (b.ch || []).forEach(ch => {
-        checkText(A.T(ch.l), `date:${dt.id}:ch`, g);
-        (ch.lines || []).forEach(l => {
-          const v = typeof l === 'function' ? l(c) : l;
-          (Array.isArray(v) ? v : [v]).filter(Boolean).forEach(s => { checkExpr(s, `date:${dt.id}:ch`); checkText(A.T(s), `date:${dt.id}:ch`, g); });
-        });
+      checkChoices(b.ch, `date:${dt.id}`, g, c);
+    });
+  });
+  (A.INITIATIVES || []).forEach(sc => {
+    const c = A.relCtx();
+    const beats = typeof sc.beats === 'function' ? sc.beats(c) : sc.beats;
+    beats.forEach(b => {
+      (b.lines || []).forEach(l => {
+        const v = typeof l === 'function' ? l(c) : l;
+        (Array.isArray(v) ? v : [v]).filter(Boolean).forEach(s => { checkExpr(s, `init:${sc.id}`); checkText(A.T(s), `init:${sc.id}`, g); });
       });
+      checkChoices(b.ch, `init:${sc.id}`, g, c);
+    });
+  });
+  Object.entries(A.PROMISE_SCENES || {}).forEach(([pid, fn]) => {
+    const c = A.relCtx();
+    const sc = fn({ id: pid, what: 'Promessa di prova', when: { at: 'after', afterDay: A.today() }, status: 'pending' }, c);
+    sc.beats.forEach(b => {
+      (b.lines || []).forEach(l => {
+        const v = typeof l === 'function' ? l(c) : l;
+        (Array.isArray(v) ? v : [v]).filter(Boolean).forEach(s => { checkExpr(s, `prom:${pid}`); checkText(A.T(s), `prom:${pid}`, g); });
+      });
+      checkChoices(b.ch, `prom:${pid}`, g, c);
     });
   });
   A.EVENTS.forEach(ev => {
@@ -320,6 +350,27 @@ const checkText = (txt, label, gender) => {
     (ev.lines || []).forEach(l => {
       const v = typeof l === 'function' ? l(c) : l;
       (Array.isArray(v) ? v : [v]).filter(Boolean).forEach(s => { checkExpr(s, `event:${ev.id}`); checkText(A.T(s), `event:${ev.id}`, g); });
+    });
+  });
+  A.QUESTIONS.forEach(q => {
+    const sampleAnswers = q.opts ? q.opts : ['risposta di prova'];
+    checkExpr(q.q, `question:${q.id}`); checkText(A.T(q.q), `question:${q.id}`, g);
+    sampleAnswers.forEach(ans => {
+      const c = Object.assign(A.relCtx(), { a: ans });
+      const rep = typeof q.reply === 'function' ? q.reply(c) : q.reply;
+      (Array.isArray(rep) ? rep : [rep]).filter(Boolean).forEach(s => { checkExpr(s, `question:${q.id}:reply`); checkText(A.T(s), `question:${q.id}:reply`, g); });
+      const sh = typeof q.share === 'function' ? q.share(c) : q.share;
+      (Array.isArray(sh) ? sh : [sh]).filter(Boolean).forEach(s => { checkExpr(s, `question:${q.id}:share`); checkText(A.T(s), `question:${q.id}:share`, g); });
+      if (q.followUp) {
+        const fu = typeof q.followUp === 'function' ? q.followUp(c) : q.followUp;
+        if (fu) {
+          (fu.lines || []).forEach(l => {
+            const v = typeof l === 'function' ? l(c) : l;
+            (Array.isArray(v) ? v : [v]).filter(Boolean).forEach(s => { checkExpr(s, `question:${q.id}:fu`); checkText(A.T(s), `question:${q.id}:fu`, g); });
+          });
+          checkChoices(fu.ch, `question:${q.id}:fu`, g, c);
+        }
+      }
     });
   });
   Object.entries(A.LINES).forEach(([k, v]) => {
@@ -649,7 +700,7 @@ Object.entries(expectedAmb).forEach(([scId, cls]) => {
   assert(!/\.hana\.talking \.h-react\{animation/.test(css), 'CSS: niente oscillazione fissa a metronomo mentre Hana parla');
 }
 
-/* ---------- 16. WebGL di Hana (Tier 2): pesi dei capelli, vestiti, fotogrammi, contesto perso ---------- */
+/* ---------- 16b. WebGL di Hana (Tier 2): pesi dei capelli, vestiti, fotogrammi, contesto perso ---------- */
 {
   const m = A.Hana.mesh, R = m.rig;
   /* fotogrammi: sempre un divisore intero del refresh, ~72 al massimo */
@@ -715,6 +766,209 @@ Object.entries(expectedAmb).forEach(([scId, cls]) => {
     'Occhi: niente più palpebra finta a colore fisso né sguardo ricampionato a euristica');
   /* finché l'atlante non è arrivato gli occhi restano quelli del disegno */
   assert(/uniform1f\(u\.eyeOn, eyeT \? 1 : 0\)/.test(hanaSrc), 'Occhi: sguardo e battito solo con l\'atlante caricato');
+}
+
+/* ---------- 18. Sistema dialogo evoluto: 2° turno, promesse, Regia anti-bug e iniziativa di Hana ---------- */
+{
+  const origNow = A.now;
+  A.S = A.fresh();
+  A.S.onboarded = true;
+  A.S.name = 'Alex';
+  A.S.bond = 300; // tappa 2 (Amica)
+  A.offset = A.diffDays(A.dkey(new Date()), '2026-12-30');
+  A.now = () => new Date(2026, 11, 30, 19, 30, 0);
+
+  /* 17a. Secondo turno ramificato in «Ripassiamo insieme» */
+  const rip1 = A.DATES.find(d => d.id === 'ripasso1');
+  const ch1 = rip1.beats[0].ch;
+  assert(ch1.length === 3 && ch1.map(x => x.l).join('|') === 'Le rotazioni AVL|Il tempo|Oggi vorrei solo compagnia', 'Ripassiamo insieme offre le 3 risposte reali (AVL, tempo, compagnia)');
+  assert(ch1.every(x => Array.isArray(x.ch) && x.ch.length === 2), 'Ogni risposta di Ripassiamo insieme apre un secondo turno con scelte distinte');
+
+  /* Esecuzione completa di 2 turni su A.Rel.play (ramo AVL -> promette avl_teach) */
+  let capturedChoices = null;
+  const origSay = A.Dlg.say;
+  A.Dlg.say = (lines, opts = {}) => {
+    capturedChoices = opts.choices || null;
+    if (!opts.choices && opts.after) opts.after();
+  };
+  A.Rel.play({ id: 'test_rip1', t: rip1.t, beats: rip1.beats, noSeen: true });
+  assert(capturedChoices && capturedChoices.length === 3 && capturedChoices[0].label === 'Le rotazioni AVL', 'Play apre il 1° turno di Ripassiamo insieme');
+  capturedChoices[0].fn();
+  assert(capturedChoices && capturedChoices.length === 2 && capturedChoices[0].label === 'Distinguere LR e RL al volo', 'Play apre il 2° turno specifico per AVL');
+  capturedChoices[0].fn();
+  A.Dlg.say = origSay;
+  const pAvl = A.Rel.promiseOf('avl_teach');
+  assert(!!pAvl && pAvl.status === 'pending' && pAvl.when.at === 'after' && pAvl.when.afterDay === '2026-12-31', 'La scelta nel 2° turno registra la promessa avl_teach con cosa/quando/stato');
+
+  /* 17b. Promesse: rimandare, mantenere, cambiare idea + migrazione salvataggio + lettere */
+  assert(!A.Rel.duePromise('after'), 'Promessa per domani non è ancora dovuta oggi');
+  A.offset = A.diffDays(A.dkey(new Date()), '2026-12-31');
+  A.now = () => new Date(2026, 11, 31, 15, 0, 0);
+  assert(A.Rel.duePromise('after')?.id === 'avl_teach', 'Il giorno dopo la promessa avl_teach diventa pronta alla pausa');
+  A.Rel.resolvePromise('avl_teach', 'postponed', { days: 1, outcome: 'rimandata' });
+  assert(A.Rel.promiseOf('avl_teach').status === 'postponed' && A.Rel.promiseOf('avl_teach').when.afterDay === '2027-01-01' && !A.Rel.duePromise('after'), 'Rimandare una promessa sposta afterDay a domani');
+  A.Rel.resolvePromise('avl_teach', 'kept', { outcome: 'schema AVL fatto insieme' });
+  assert(A.Rel.promiseOf('avl_teach').status === 'kept', 'Promessa segnata come mantenuta');
+  const sanProm = A.sanitizeState(JSON.parse(JSON.stringify(A.S)));
+  assert(sanProm.rel.promises.length === 1 && sanProm.rel.promises[0].id === 'avl_teach' && sanProm.rel.promises[0].status === 'kept', 'sanitizeState preserva rel.promises correttamente');
+  assert(A.Letters.renderData(A.LETTER_BY.t2).body.join(' ').includes('Spiegarti le rotazioni AVL'), 'La lettera t2 richiama la promessa mantenuta');
+  sandbox.location.hash = '#relazione';
+  A.ui.render();
+  assert(getEl('view').innerHTML.includes('Promesse con Hana') && getEl('view').innerHTML.includes('Mantenuta'), 'La vista Relazione mostra le promesse con Hana');
+
+  /* 17c. Regia (A.Rel.direct) e fix bug apertura: la scena R6 NON brucia gli eventi open (es. hana_tired) */
+  A.S = A.fresh();
+  A.S.onboarded = true;
+  A.S.bond = 300;
+  A.S.rel.seen.R2 = '2026-12-20';
+  A.S.rel.lastOpen = '2026-12-29';
+  A.offset = A.diffDays(A.dkey(new Date()), '2026-12-30');
+  A.now = () => new Date(2026, 11, 30, 14, 0, 0);
+  const d1 = A.Rel.direct('open');
+  assert(d1.kind === 'scene' && d1.scene.id === 'R6' && Object.keys(A.S.rel.ev).length === 0, 'Regia: R6 (tesi) ha priorità 1 e NON brucia alcun evento open');
+
+  /* Priorità 2: promessa pronta batte iniziative ed eventi */
+  A.S.rel.seen.R6 = '2026-12-30';
+  A.Rel.addPromise({ id: 'matcha_try', what: 'Assaggiare il matcha amaro', at: 'open', afterDay: '2026-12-30' });
+  const d2 = A.Rel.direct('open');
+  assert(d2.kind === 'promise' && d2.promise.id === 'matcha_try' && Object.keys(A.S.rel.ev).length === 0, 'Regia: promessa pronta ha priorità 2 e non brucia eventi');
+
+  /* Priorità 3: pickEvent non segna visto finché non viene chiamato commit() */
+  A.Rel.resolvePromise('matcha_try', 'changed', { outcome: 'resto al caffè' });
+  const pickedEv = A.Rel.pickEvent('open');
+  assert(!!pickedEv && !A.S.rel.ev[pickedEv.id], 'pickEvent seleziona senza segnare l’evento come già mostrato');
+  pickedEv.commit();
+  assert(A.S.rel.ev[pickedEv.id] === '2026-12-30', 'commit() registra l’evento solo quando effettivamente mostrato');
+
+  /* 17d. Iniziativa di Hana (tesi di sera) + promessa pausa + callback il giorno dopo */
+  A.S = A.fresh();
+  A.S.onboarded = true;
+  A.S.bond = 150;
+  A.S.stats.sessions = 2;
+  A.offset = A.diffDays(A.dkey(new Date()), '2026-12-22');
+  A.now = () => new Date(2026, 11, 22, 19, 0, 0);
+  const initSc = A.Rel.pickInitiative('open');
+  assert(!!initSc && initSc.id === 'I_thesis_rehearsal', 'La sera Hana propone l’iniziativa sulla sua tesi (I_thesis_rehearsal)');
+  A.Dlg.say = (lines, opts = {}) => {
+    capturedChoices = opts.choices || null;
+    if (!opts.choices && opts.after) opts.after();
+  };
+  A.Rel.play(initSc);
+  assert(capturedChoices && capturedChoices.length === 3 && capturedChoices[2].label === 'Vediamoci alla prossima pausa', 'Iniziativa tesi offre ascolto, commissario o prossima pausa');
+  capturedChoices[2].fn();
+  A.Dlg.say = origSay;
+  assert(A.S.rel.flags.thesisHelp === 'later' && !!A.Rel.promiseOf('thesis_pitch'), 'Scegliere «Vediamoci alla prossima pausa» salva la promessa thesis_pitch');
+  assert(A.Rel.direct('after', { min: 25, mode: 'focus' }).kind === 'scene', 'Regia after: una scena della storia pronta (R1) ha precedenza sulla promessa');
+  A.S.rel.seen.R1 = '2026-12-20'; A.S.rel.seen.R3 = '2026-12-20'; A.S.rel.seen.R3b = '2026-12-21';
+  assert(A.Rel.direct('after', { min: 25, mode: 'focus' }).kind === 'promise', 'Alla pausa successiva senza scene in scadenza la Regia riprende la promessa thesis_pitch');
+  A.Rel.resolvePromise('thesis_pitch', 'kept', { outcome: 'ascoltata in pausa' });
+  A.offset = A.diffDays(A.dkey(new Date()), '2026-12-23');
+  A.now = () => new Date(2026, 11, 23, 10, 0, 0);
+  const fbEv = A.EVENTS.find(e => e.id === 'thesis_feedback');
+  assert(!!fbEv && fbEv.ok(A.relCtx()) && fbEv.lines[0](A.relCtx()).join(' ').includes('appuntamento fissato alla pausa'), 'Il giorno dopo Hana racconta quale gesto le è servito davvero');
+
+  A.now = origNow;
+  A.offset = 0;
+}
+
+/* ---------- 19. Tono a doppio livello (storia + tono di oggi), follow-up domande e scene estese ---------- */
+{
+  const origNow = A.now, origSay = A.Dlg.say;
+  A.S = A.fresh();
+  A.S.onboarded = true;
+  A.S.name = 'Alex';
+  A.S.bond = 320; // tappa 2 (Amica)
+  A.S.stats.sessions = 5;
+  A.S.rel.c = 15; A.S.rel.t = 2; // storia chiaramente scherzosa/complice
+  A.S.settings.spicy = true;
+  A.S.settings.intensity = 'intensa';
+  A.offset = A.diffDays(A.dkey(new Date()), '2026-12-26');
+  A.now = () => new Date(2026, 11, 26, 15, 0, 0);
+
+  /* 18a. Contrasto tra storia complice (r.c=15) e confidenza seria oggi */
+  assert(A.Rel.historyTone() === 'c' && A.Rel.tone() === 'c' && !A.relCtx().seriousToday, 'In partenza il tono segue la storia della relazione (complice)');
+  assert(A.relCtx().spicy && A.relCtx().intense, 'Prima del momento serio, spicy e intense sono attivi');
+
+  const heavyInit = A.INITIATIVES.find(x => x.id === 'I_heavy_check');
+  assert(!!heavyInit, 'Iniziativa I_heavy_check presente');
+  let capLines = [], capCh = null;
+  A.Dlg.say = (lines, opts = {}) => {
+    capLines = Array.isArray(lines) ? lines : [lines];
+    capCh = opts.choices || null;
+    if (!opts.choices && opts.after) opts.after();
+  };
+  A.Rel.play(heavyInit);
+  assert(capCh && capCh.length === 3 && capCh[0].label === 'Questa cosa oggi mi pesa davvero', 'I_heavy_check offre la scelta «Questa cosa oggi mi pesa davvero»');
+  capCh[0].fn();
+  assert(A.Rel.historyTone() === 'c' && A.Rel.tone() === 't' && A.relCtx().seriousToday && A.relCtx().sceneTone === 't', 'Dopo «Questa cosa oggi mi pesa davvero», la storia resta complice ma oggi Hana ti prende subito sul serio');
+  assert(!A.relCtx().spicy && !A.relCtx().intense, 'Nel momento serio spicy e intense si sospendono subito');
+  assert(capLines.join(' ').includes('Di solito con me ci ridi sopra'), 'Hana riconosce esplicitamente il contrasto con il tuo tono abituale');
+  assert(capCh && capCh.length === 3, 'I_heavy_check apre il 2° turno con 3 scelte di supporto');
+  capCh[0].fn(); // «Rallentiamo oggi: un passo piccolo e zero pressioni» (tone: 't', senza serious esplicito)
+  A.Dlg.say = origSay;
+
+  assert(A.Rel.historyTone() === 'c' && A.Rel.todayTone() === 't' && A.relCtx().seriousToday, 'La scelta tenera del 2° turno preserva seriousToday per tutta la giornata');
+  assert(!!A.Rel.promiseOf('light_day'), 'La scelta del 2° turno salva la promessa light_day');
+  assert(A.Rel.greetLine(14).includes('niente battute da tutor spietata') || A.Rel.greetLine(14).includes('Niente battute da tutor spietata'), 'greetLine si adatta subito al momento serio rispettando historyTone === c');
+  A.Rel.pokeT = [];
+  assert(A.Rel.poke('body').join(' ').includes('Niente punzecchiature oggi'), 'poke resta delicato durante una giornata seria');
+  sandbox.location.hash = '#relazione';
+  A.ui.render();
+  assert(getEl('view').innerHTML.includes('Complice · Oggi: Serio'), 'Il badge in Relazione mostra sia la storia (Complice) sia il tono di oggi (Serio)');
+
+  /* sanitizeState preserva rel.todayTone e scarta valori corrotti */
+  const sanTone = A.sanitizeState(JSON.parse(JSON.stringify(A.S)));
+  assert(sanTone.rel.todayTone && sanTone.rel.todayTone.tone === 't' && sanTone.rel.todayTone.serious === true && sanTone.rel.todayTone.day === '2026-12-26', 'sanitizeState preserva rel.todayTone');
+  const badTone = A.sanitizeState(Object.assign(A.fresh(), { rel: Object.assign(A.fresh().rel, { todayTone: { tone: 'x', day: 'bad' } }) }));
+  assert(badTone.rel.todayTone === null, 'sanitizeState ripulisce rel.todayTone non valido');
+
+  /* Il giorno successivo il tono torna naturalmente alla storia della relazione (complice) */
+  A.offset = A.diffDays(A.dkey(new Date()), '2026-12-27');
+  A.now = () => new Date(2026, 11, 27, 15, 0, 0);
+  assert(A.Rel.todayTone() === null && !A.relCtx().seriousToday && A.Rel.tone() === 'c' && A.relCtx().spicy, 'Il giorno dopo il tono torna naturalmente alla storia della relazione e riattiva spicy');
+  const recEv = A.EVENTS.find(e => e.id === 'serious_recovery_cb');
+  assert(!!recEv && recEv.ok(A.relCtx()), 'Il giorno dopo un giorno pesante diventa disponibile il check-in gentile serious_recovery_cb');
+
+  /* 18b. Risposta tenera a una lettera sposta todayTone senza cancellare historyTone */
+  A.Letters.sync(true);
+  assert(!!A.Letters.reply('t1', 't'), 'Risposta tenera a t1 riuscita');
+  assert(A.Rel.historyTone() === 'c' && A.Rel.todayTone() === 't' && A.Rel.tone() === 't', 'Risposta tenera alla lettera sposta il tono di oggi a tenero tenendo la storia complice');
+  sandbox.location.hash = '#relazione';
+  A.ui.render();
+  assert(getEl('view').innerHTML.includes('Complice · Oggi: Tenero'), 'Il badge in Relazione mostra «Complice · Oggi: Tenero»');
+
+  /* 18c. Domanda del giorno q_fear: seriousOpts + 2° turno con promessa anti_block */
+  const qFear = A.QUESTIONS.find(q => q.id === 'q_fear');
+  const ansLines = A.Rel.answer(qFear, 'bloccarmi');
+  assert(ansLines.length >= 2 && A.relCtx().seriousToday, 'Rispondere «bloccarmi» a q_fear attiva seriousToday');
+  const fu = A.Rel.questionFollowUp(qFear, 'bloccarmi');
+  assert(!!fu && fu.ch.length === 2, 'q_fear apre un 2° turno di follow-up con 2 scelte');
+  const fuRes = fu.ch[0].run();
+  assert(fuRes.length >= 1 && !!A.Rel.promiseOf('anti_block'), 'Il 2° turno di q_fear registra la promessa anti_block');
+
+  /* 18d. Copertura 2° turni estesi, promesse dedicate e protezione spicy su I_spicy_tease */
+  ['R2', 'R3', 'R4', 'R5', 'R6'].forEach(id => {
+    const sc = A.SCENE_BY[id];
+    const beats = typeof sc.beats === 'function' ? sc.beats(A.relCtx()) : sc.beats;
+    assert(beats.some(b => (b.ch || []).some(ch => Array.isArray(ch.ch) && ch.ch.length >= 2)), `Scena storia ${id} ha conversazione con 2° turno`);
+  });
+  ['bar1', 'bar2', 'chiusura', 'telefono', 'ripasso1', 'ripasso2', 'c_bar', 'sp_scommessa'].forEach(id => {
+    const dt = A.DATES.find(x => x.id === id);
+    assert(dt && dt.beats.some(b => (b.ch || []).some(ch => Array.isArray(ch.ch) && ch.ch.length >= 2)), `Appuntamento ${id} ha conversazione con 2° turno`);
+  });
+  assert(A.SCENE_BY.R5.beats[0].ch.some(ch => ch.serious), 'R5 include un\'opzione seria/vulnerabile');
+  assert(A.DATES.find(x => x.id === 'telefono').beats[0].ch.some(ch => ch.serious), 'Telefonata notturna include un\'opzione seria/vulnerabile');
+  ['avl_teach', 'time_plan', 'thesis_pitch', 'company_break', 'matcha_try', 'graphs_review', 'light_day', 'challenge_duel', 'study_team', 'anti_block', 'matcha_celebrate', 'late_night_date'].forEach(pid => {
+    assert(typeof A.PROMISE_SCENES[pid] === 'function', `Scena dedicata presente per la promessa ${pid}`);
+  });
+  const spInit = A.INITIATIVES.find(x => x.id === 'I_spicy_tease');
+  A.Rel.last = { min: 25, mode: 'focus' };
+  assert(!!spInit && !spInit.ok(A.relCtx()), 'I_spicy_tease resta sospesa durante seriousToday');
+  A.S.rel.todayTone = null;
+  assert(spInit.ok(A.relCtx()), 'I_spicy_tease si attiva normalmente con spicy attivo in una giornata serena');
+
+  A.now = origNow;
+  A.offset = 0;
 }
 
 console.log(`ASD Quest verify: ${pass} passed, ${fail} failed`);
