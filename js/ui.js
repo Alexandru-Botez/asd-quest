@@ -805,8 +805,7 @@
       <div class="tl-card"><div class="tl-head"><h3>Esame di Algoritmi e Strutture Dati</h3><p>${status}</p></div>
       ${!passed && left === 0 ? '<button class="btn soft" data-act="examdone">Ho fatto l’esame</button>' : ''}</div></li>`);
     return `${pathHero()}
-    <div class="row"><button class="btn soft" data-act="plan">Pianifica un appello</button>
-      ${A.previousCampaign() ? '<button class="link" data-act="archive">Scarica la campagna precedente</button>' : ''}</div>
+    ${A.previousCampaign() ? '<div class="row"><button class="link" data-act="archive">Scarica la campagna precedente</button></div>' : ''}
     <div class="legend"><span><i class="dr lg done"></i>obiettivo raggiunto</span><span><i class="dr lg part" style="--p:50"></i>un po’ di studio</span><span><i class="dr lg rest"></i>riposo</span><span><i class="dr lg today"></i>oggi</span><span><i class="lg-k">prova</i>giorno di prova Moodle</span></div>
     <ol class="tl">${items.join('')}</ol>`;
   };
@@ -1533,7 +1532,7 @@
             </div>
             <div class="set-card">
               <div class="set-split">
-                <label class="field" style="flex:1">Data dell’esame (facoltativa)<input name="exam" data-set="exam" type="date" value="${esc(st.exam)}" ${s.plan ? 'disabled' : ''}>${s.plan ? '<small>Modifica le date da Percorso → Pianifica un appello.</small>' : ''}</label>
+                <label class="field" style="flex:1">Data dell’esame (facoltativa)<input name="exam" data-set="exam" type="date" value="${esc(st.exam)}" ${s.plan ? 'disabled' : ''}>${s.plan ? '<small>Data fissata dal piano già applicato.</small>' : ''}</label>
                 <span class="pill" id="examHintPill">${esc(examHint)}</span>
               </div>
               <label class="field">Premio abbinato<input name="bundle" data-set="bundle" maxlength="80" placeholder="Qualcosa che ti concedi solo mentre studi (es. playlist lo-fi)" value="${esc(st.bundle)}"></label>
@@ -2103,35 +2102,7 @@
   };
 
   /* ---------- azioni ---------- */
-  const weekNames = ['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];
-  let previewPlan = null;
-  const planForm = spec => {
-    const start = spec?.start || A.today(), end = spec?.end || A.addDays(start, 32);
-    const week = spec?.weekdays || [1,2,3,4,5];
-    modal(`<h2>Pianifica un appello</h2>
-      <p class="small">Scegli almeno sei giornate di studio entro un anno. L’ultima giornata può coincidere con l’esame.</p>
-      <form class="form" data-form="previewplan">
-        <label>Inizio<input type="date" name="start" required value="${start}"></label>
-        <label>Fine del piano<input type="date" name="end" required value="${end}"></label>
-        <label>Esame<input type="date" name="exam" required value="${spec?.exam || A.addDays(end, 1)}"></label>
-        <fieldset class="plan-week"><legend>Giorni di studio</legend>${[1,2,3,4,5,6,0].map(n =>
-          `<label><input type="checkbox" name="weekdays" value="${n}" ${week.includes(n) ? 'checked' : ''}>${weekNames[n]}</label>`).join('')}</fieldset>
-        <p role="alert" id="planError"></p><button class="btn">Anteprima</button>
-      </form>`);
-  };
   const ACT = {
-    plan: () => planForm(S().plan),
-    editplan: () => planForm(previewPlan),
-    applyplan: () => {
-      if (S().session) return toast('<b>Termina prima la sessione in corso</b>');
-      if (JSON.stringify(previewPlan) === JSON.stringify(S().plan)) {
-        close(); return toast('<b>Questo piano è già attivo</b>');
-      }
-      if (!A.applyPlan(previewPlan)) return profileError();
-      previewPlan = null;
-      close(); afterStateReplace('happy|Il nuovo calendario è pronto. Andiamo un giorno alla volta.');
-      toast('<b>Piano applicato</b><span>Trovi la campagna precedente in Percorso.</span>');
-    },
     archive: () => {
       const old = A.previousCampaign();
       if (!old) return;
@@ -2530,25 +2501,6 @@
       if (f.confirmErase.value !== 'ELIMINA') return;
       if (!A.eraseProfile()) return toast('<b>Cancellazione incompleta</b><span>Verifica i permessi del browser e riprova.</span>');
       erasedScreen();
-    },
-    previewplan: f => {
-      const data = new FormData(f);
-      const plan = A.makePlan({ start: data.get('start'), end: data.get('end'), exam: data.get('exam'),
-        weekdays: data.getAll('weekdays').map(Number) });
-      if (!plan) {
-        $('#planError').textContent = 'Controlla l’ordine delle date. Servono almeno 6 giorni disponibili e al massimo 365 giorni tra inizio ed esame.';
-        return;
-      }
-      previewPlan = plan.spec;
-      modal(`<p class="kicker">Anteprima · ${plan.days.length} giorni di studio</p>
-        <h2>Appello del ${A.fmtD(plan.spec.exam, {dateStyle:'long'})}</h2>
-        <p>${plan.spec.weekdays.map(n => weekNames[n]).join(' · ')}</p>
-        <ol class="plan-preview">${plan.phases.slice(1,6).map(p =>
-          `<li><b>${esc(p.fase)}</b> · ${A.fmtD(p.from)} – ${A.fmtD(p.to)}<br>${p.study.length} ${p.study.length === 1 ? 'giornata' : 'giornate'} · ${esc(p.hours)}</li>`).join('')}</ol>
-        <p class="small">I giorni liberi preservano la serie. Se salti un obiettivo, puoi riprenderlo nei primi 15 minuti della prossima giornata.</p>
-        <p class="small">Conservi progressi, premi già riscattati e storia con Hana. Riparte il conto alla rovescia. La campagna attuale diventerà la copia precedente, sostituendo quella archiviata e il punto di ripristino.</p>
-        <div class="row"><button class="btn" data-act="applyplan">Applica piano</button><button class="btn ghost" data-act="editplan">Modifica</button>
-        ${A.previousCampaign() ? '<button class="link" data-act="archive">Scarica prima la vecchia copia</button>' : ''}</div>`);
     },
     transfer: f => {
       if (A.transferTopic(f.dataset.old, f.dest.value)) {

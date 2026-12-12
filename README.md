@@ -49,11 +49,7 @@ I progressi restano nel `localStorage` del browser (`asdquest.v1`). Dalla pagina
 
 La serie richiede cinque minuti complessivi di studio al giorno, salvo riposo e protezioni. Correggere una stella è sempre possibile. Il premio si ottiene solo superando il massimo raggiunto su quell’argomento.
 
-## Preparare un altro appello
-
-In **Percorso → Piano → Pianifica un appello** scegli inizio, fine, esame e giorni della settimana. Servono almeno sei giornate disponibili entro un anno. L’anteprima mostra il carico dei cinque capitoli. Puoi modificarla prima della conferma. I giorni liberi preservano la serie. Dopo un obiettivo saltato, Oggi suggerisce di dedicare al recupero fino a 15 minuti della sessione successiva.
-
-Conservi stelle, carte, registro, storia e premi già ottenuti. Il browser mantiene **una campagna precedente** completa. Puoi scaricarla da Percorso e importarla dalle Opzioni. Scaricala prima di applicare un altro piano se vuoi conservare più versioni.
+## Ripasso e orale con Hana
 
 - **Oggi** propone un ripasso con Hana per gli errori di grafi e alberi in scadenza. Puoi rimandare senza registrare un tentativo. Dopo la risposta, conferma se hai rifatto anche l’esercizio originale.
 - **Percorso → Argomenti → Alberi** offre una prova orale facoltativa sulla Quercia Sbilanciata. Confronta la spiegazione con la soluzione e scegli cosa riprendere. L’app non registra l’audio e conserva le vittorie già ottenute.
