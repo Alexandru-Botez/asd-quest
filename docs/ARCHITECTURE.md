@@ -199,8 +199,8 @@ Se manca il prefisso (es. didascalie tra parentesi), l'espressione corrente di H
 - **Scenari (`AQ.SCENES` / `AQ.SCENE_SVG`):** `aula`, `biblio`, `camera`, `tempio`, `sakura` nel negozio; `bar`, `fuochi`, `inverno` disponibili solo per scene e appuntamenti.
 - **Vestiti (`AQ.OUTFITS`):** `divisa`, `felpa`, `cardigan`, `winter`, `date`, `kimono`, `toga` (immagini `assets/hana/body-<vestito>.webp`).
 
-**Hana viva in WebGL (`LiveMesh` in `js/hana.js`).** Il vestito è disegnato su una griglia 64×96 deformata nel vertex shader
-(respiro, testa e busto che seguono il puntatore, ciuffo, capelli, fiocco, gonna); il viso dell'espressione è composto nello
+**Hana viva in WebGL (`LiveMesh` in `js/hana.js`).** Il vestito è disegnato su una griglia 96×144 deformata nel vertex shader
+(respiro, busto, ciuffo, capelli, fiocco, gonna, poi le 24 ossa del corpo); il viso dell'espressione è composto nello
 shader sopra la testa in movimento. Regole:
 
 - **Capelli al vento senza zone fisse:** all'avvio, quando tutti i vestiti sono caricati, si legge ogni `body-*.webp`
@@ -209,6 +209,12 @@ shader sopra la testa in movimento. Regole:
   Se le immagini non si possono leggere si usano le vecchie zone fisse (`RIG.fallback`).
 - **Gonna e fiocco per vestito:** `OUTFIT_RIG` (0 = fermo, 1 = pieno); con la felpa niente gonna (sotto ci sono i leggings).
   Un nuovo vestito va aggiunto anche qui e in `OUTFIT_JIGGLE`, con i capelli nella stessa posizione degli altri.
+- **Ossa, gesti e regia (Motore 2.0, [DESIGN-MOTORE.md](DESIGN-MOTORE.md)):** `BONES` è lo scheletro, `SKIN.weights` ricava i pesi
+  di ogni vestito (4 ossa per vertice, calcolati nel tempo libero), `Body` muove i canali del corpo con una molla ciascuno,
+  `GESTURES` contiene le pose e `Director` sceglie un gesto ogni tanto quando non succede niente. `A.Hana.react(kind, gesto, pri)`
+  è l'ingresso per gli eventi: la precedenza è tocco > evento > dialogo > regia. Finché i pesi non sono pronti, o senza WebGL,
+  valgono le rotazioni rigide dello shader e le animazioni CSS `r-*`. Solo con Animazioni «Complete» ci sono gesti e regia.
+  Un nuovo vestito va aggiunto anche in `OUTFIT_ARM`.
 - **Vento a raffiche:** `SCENE_WIND` per scenario, modulato da onde lente a frequenze non multiple.
 - **Qualità:** le texture sono rimpicciolite dal browser a ~1,5× la dimensione sullo schermo (a scalini di 1/8, ricaricate se la
   scena cambia molto dimensione) e caricate premoltiplicate; niente antialiasing multisample.

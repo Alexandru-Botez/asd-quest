@@ -2304,6 +2304,7 @@
       if (!quiz.extra) A.answer(id, +g);
       if (+g === 2) quiz.ok++;
       if (+g === 0) quiz.missed.push(id);
+      if (A.Hana && A.Hana.react) A.Hana.react(+g === 2 ? 'right' : +g === 0 ? 'wrong' : 'nod');
       quiz.i++; flush(); showQuiz();
     },
     extraroll: () => {

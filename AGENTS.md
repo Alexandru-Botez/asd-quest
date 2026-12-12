@@ -39,6 +39,7 @@ Questo file raccoglie tutto ciò che un agente AI deve sapere prima di leggere, 
 │   └── verify.js           # Suite automatica zero-dipendenze (Node.js >= 18)
 ├── docs/
 │   ├── ARCHITECTURE.md     # Schema stato localStorage, DSL scene/lettere, ricette dettagliate
+│   ├── DESIGN-MOTORE.md    # Motore 2.0: ossa, gesti e regia di Hana (fase 1 fatta, braccia e mani da approvare)
 │   ├── DESIGN-RELAZIONE.md # Design narrativo, tappe, tono, limiti etici, posta di Hana
 │   ├── DESIGN-UI.md        # Regole di layout, tipografia, componenti, accessibilità
 │   └── RESEARCH.md         # Basi scientifiche delle meccaniche di studio e del Rifugio
@@ -88,6 +89,7 @@ Per dettagli tecnici completi (schema `localStorage`, DSL di scene e lettere, ev
 | Modificare regole XP, serie, Leitner, negozio o salvataggio | `js/game.js` |
 | Aggiungere/modificare scene storia, appuntamenti, domande o eventi | `js/story.js` (e `js/rel.js` se servono nuove regole) |
 | Aggiungere/modificare lettere, cartoline, bigliettini o risposte | `js/letters.js` |
+| Modificare gesti, ossa o regia di Hana | `GESTURES`, `BONES`, `Director` in `js/hana.js` (vedi `docs/DESIGN-MOTORE.md`) |
 | Modificare immagini di Hana, espressioni o scenari | `assets/` (Hana: `prove-stile/sorgenti/v3-capelli-fedeli/`) e `js/hana.js` |
 | Modificare viste, modali, badge, timer o strumenti del Rifugio | `js/ui.js`, `css/style.css`, `index.html` |
 

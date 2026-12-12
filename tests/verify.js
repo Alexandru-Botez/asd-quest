@@ -778,6 +778,128 @@ Object.entries(expectedAmb).forEach(([scId, cls]) => {
   assert(/uniform1f\(u\.eyeOn, eyeT \? 1 : 0\)/.test(hanaSrc), 'Occhi: sguardo e battito solo con l\'atlante caricato');
 }
 
+/* ---------- 17b. Motore 2.0: ossa, gesti e regia (docs/DESIGN-MOTORE.md) ---------- */
+{
+  const m = A.Hana.mesh, B = m.body, BO = m.bones, G = m.gestures, D = m.director;
+  const ids = ['divisa', 'felpa', 'cardigan', 'winter', 'date', 'kimono', 'toga', 'night'];
+  /* scheletro: ogni osso viene dopo il padre (le matrici si compongono in ordine) e il perno sta nel disegno */
+  assert(BO.length === 24 && BO[0][1] === -1 && BO.every((b, i) => i === 0 || (b[1] >= 0 && b[1] < i)) && BO.every(b => b[2] >= 0 && b[2] <= 1024 && b[3] >= 0 && b[3] <= 1536),
+    'Ossa: 24, padre sempre prima del figlio, perni dentro il disegno');
+  assert(ids.every(o => { const a = m.outfitArm[o]; return a && a.elbow > 20 && a.wrist > 20 && a.open > 0 && a.open <= 1 && a.up >= 0 && a.up <= 1; }) && m.outfitArm.toga.up === 0,
+    'Ossa: misure della manica e limiti per tutti gli 8 vestiti (con la toga petto e testa non salgono)');
+  /* pesi: somma 1, ossa esistenti, testa sulla testa, mani sulle mani, fondo fermo */
+  const cols = 96, rows = 144, hair = m.rig.fallback(cols, rows), badW = [];
+  const at = (k, x, y) => { const i = Math.round(y / 1536 * rows) * (cols + 1) + Math.round(x / 1024 * cols); const r = {}; for (let j = 0; j < 4; j++) { const n = BO[k.idx[i * 4 + j]][0]; r[n] = (r[n] || 0) + k.wei[i * 4 + j]; } return r; };
+  ids.forEach(o => {
+    const k = m.skin.weights(o, hair, cols, rows), nv = (cols + 1) * (rows + 1);
+    if (k.idx.length !== nv * 4 || k.wei.length !== nv * 4) { badW.push(o + ': misura'); return; }
+    for (let i = 0; i < nv; i++) {
+      let sum = 0;
+      for (let j = 0; j < 4; j++) { sum += k.wei[i * 4 + j]; if (k.idx[i * 4 + j] >= BO.length || !(k.wei[i * 4 + j] >= 0)) { badW.push(`${o}: osso o peso non valido`); return; } }
+      if (Math.abs(sum - 1) > 1e-4) { badW.push(`${o}: somma ${sum}`); return; }
+    }
+    if (!(at(k, 512, 300).testa > 0.9)) badW.push(o + ': il viso non segue la testa');
+    if (!(at(k, 225, 1260).manoSX > 0.6 && at(k, 745, 1260).manoDX > 0.6)) badW.push(o + ': le mani non seguono il polso');
+    if (!(at(k, 490, 1536).radice > 0.8)) badW.push(o + ': il fondo non è fermo');
+    if ((at(k, 266, 1290).manoSX || 0) > 0.3 || (at(k, 704, 1290).manoDX || 0) > 0.3) badW.push(o + ': la mano trascina la gonna');
+  });
+  assert(badW.length === 0, 'Ossa: pesi validi per tutti i vestiti' + (badW.length ? ' (' + badW.join(', ') + ')' : ''));
+
+  /* a riposo, senza respiro né sguardo, ogni matrice è quasi l'identità */
+  const still = { t: 0, breath: 0, amp: 0, lite: false, hx: 0, hy: 0, tilt: 0, pat: 0, talk: 0, outfit: 'divisa' };
+  const reset = () => { B.stop(); Object.values(B.s).concat(Object.values(B.hair)).forEach(s => { s.p = 0; s.v = 0; }); };
+  reset(); B.step(1 / 60, still);
+  assert(BO.every((b, i) => { const M = B.m[i]; return Math.abs(M[0] - 1) < 1e-3 && Math.abs(M[1]) < 1e-3 && Math.abs(M[4]) < 1 && Math.abs(M[5]) < 1; }), 'Ossa: a riposo il corpo resta dov\'è il disegno');
+
+  /* gesti: partono e finiscono a riposo, tempi crescenti, canali esistenti, nessuna posa fuori misura */
+  const badG = [], CH = ['occX'].concat(Object.keys(B.s));
+  for (const g in G) {
+    const K = G[g].k;
+    if (Object.keys(K[0][1]).length || Object.keys(K[K.length - 1][1]).length) badG.push(g + ': non parte o non finisce a riposo');
+    if (K.some((x, i) => i && x[0] <= K[i - 1][0]) || K[K.length - 1][0] > 7) badG.push(g + ': tempi');
+    K.forEach(([, P]) => { for (const c in P) if (!CH.includes(c) || Math.abs(P[c]) > (/R$|^(br|av|ma)/.test(c) ? 10 : 26)) badG.push(`${g}: ${c}=${P[c]}`); });
+  }
+  assert(Object.keys(G).length === 15 && badG.length === 0, 'Gesti: 11 gesti e 4 reazioni, pose valide' + (badG.length ? ' (' + badG.join(', ') + ')' : ''));
+  /* ogni gesto, su ogni vestito: le molle restano limitate e alla fine il corpo torna fermo */
+  const badS = [];
+  ids.forEach(o => { for (const g in G) {
+    reset(); B.start(g, 2, () => 0.99);
+    let peak = 0;
+    for (let i = 0; i < 60 * 11; i++) { B.advance(1 / 60); B.step(1 / 60, { ...still, t: i / 60, outfit: o }); for (const c in B.s) peak = Math.max(peak, Math.abs(B.s[c].p)); }
+    const left = Math.max(...Object.keys(B.s).map(c => Math.abs(B.s[c].p)));
+    if (B.g || left > 0.05 || !(peak < 40)) badS.push(`${o}/${g}: picco ${peak.toFixed(1)}, resto ${left.toFixed(2)}`);
+  } });
+  assert(badS.length === 0, 'Gesti: su ogni vestito il corpo torna a riposo senza scatti' + (badS.length ? ' (' + badS.slice(0, 4).join(', ') + ')' : ''));
+  /* la toga non spinge mai il tocco oltre il bordo: petto e testa non salgono */
+  reset(); B.start('stira', 2, () => 0.99);
+  let rise = 0;
+  for (let i = 0; i < 180; i++) { B.advance(1 / 60); B.step(1 / 60, { ...still, outfit: 'toga' }); rise = Math.max(rise, B.s.petY.p, B.s.tesY.p, B.s.petS.p); }
+  assert(rise < 1, `Toga: stiracchiandosi il tocco resta dentro l'immagine (salita ${rise.toFixed(2)} px)`);
+
+  /* precedenze: tocco, evento, dialogo, regia */
+  reset();
+  assert(B.start('peso', 0) && B.start('annuisce', 1) && !B.start('intorno', 0) && B.g === 'annuisce' && B.start('carezza', 3) && !B.start('risatina', 2) && B.g === 'carezza',
+    'Gesti: precedenza tocco > evento > dialogo > regia');
+  reset();
+
+  /* tutte le reazioni usate dal gioco portano a gesti esistenti */
+  const src = ['js/hana.js', 'js/ui.js', 'js/rel.js'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
+  const asked = [], oG = m.gesture;
+  m.gesture = (id, pri) => { asked.push([id, pri]); return true; };
+  const mmS = sandbox.matchMedia, motS = A.S.settings.motion;
+  sandbox.matchMedia = () => ({ matches: false }); A.S.settings.motion = 'full';
+  A.Hana.patUntil = 0;
+  for (const e of ['happy', 'proud', 'wink']) { A.Hana.set(e, true); for (const k of ['joy', 'recoil', 'huff', 'flutter', 'shiver', 'droop', 'nod', 'pat', 'right', 'wrong']) for (let i = 0; i < 6; i++) A.Hana.react(k); }
+  assert(asked.length === 180 && asked.every(([id, p]) => G[id] && p === 2), 'Reazioni: ogni nome porta a un gesto che esiste');
+  asked.length = 0; A.Hana.react('joy', 'dondolo', 1);
+  assert(asked.join() === 'dondolo,1', 'Reazioni: gesto e precedenza si possono scegliere');
+  assert(/A\.Hana\.react\(\+g === 2 \? 'right' : \+g === 0 \? 'wrong' : 'nod'\)/.test(src), 'Ripasso: «Sapevo» e «Non sapevo» hanno una reazione del corpo');
+  m.gesture = oG;
+  assert(m.gesture('peso', 0) === false && !B.g, 'Senza WebGL: nessun gesto con le ossa, resta l\'animazione CSS');
+
+  /* regia */
+  const sv = { active: A.Rel.active, typing: A.Dlg.typing, session: A.S.session, now: A.now, face: m.face };
+  const hour = h => { A.now = () => { const d = new Date(sv.now()); d.setHours(h); return d; }; };
+  A.Rel.active = null; A.Dlg.typing = false; A.S.session = null; m.face = 'normal'; hour(15);
+  const dirReset = () => Object.assign(D, { moment: '', bag: [], last: '', next: 8, checkAt: 0 });
+  const run = (sec, t0 = 0) => { const out = []; for (let t = t0; t < t0 + sec; t += 0.25) { const g = D.step(t); if (g) out.push([t, g]); } return out; };
+  dirReset();
+  const calm = run(1800);
+  assert(calm.length > 60 && calm.every((x, i) => !i || (x[1] !== calm[i - 1][1] && x[0] - calm[i - 1][0] >= 10)) && new Set(calm.map(x => x[1])).size === 3,
+    `Regia: nei momenti calmi un gesto ogni 10-20 s, mai due uguali di fila (${calm.length} in mezz'ora)`);
+  dirReset(); A.S.session = { mode: 'focus', pausedAt: null };
+  const study = run(1800);
+  assert(study.length >= 28 && study.length <= 62 && study.every((x, i) => !i || x[0] - study[i - 1][0] >= 30) && !study.some(x => x[1] === 'intorno' || x[1] === 'stira'),
+    `Regia: mentre si studia un gesto ogni 30-60 s (${study.length} in mezz'ora)`);
+  A.S.session = null;
+  const after = run(30, 1800);
+  assert(after.length > 0 && after[0][1] === 'stira', 'Regia: finita la sessione Hana si sgranchisce');
+  dirReset(); hour(2);
+  assert(run(600).some(x => x[1] === 'sonno'), 'Regia: di notte arriva il colpo di sonno');
+  dirReset(); m.face = 'worried';
+  assert(!run(600).some(x => x[1] === 'sonno' || x[1] === 'stira'), 'Regia: con un viso preoccupato niente sonno né stiracchiate');
+  m.face = 'normal';
+  dirReset(); hour(15); A.Dlg.typing = true;
+  assert(run(120).length === 0, 'Regia: tace mentre Hana parla');
+  A.Dlg.typing = false;
+  const next = run(60, 120);
+  assert(next.length > 0 && next[0][0] >= 125.5, 'Regia: dopo una battuta aspetta almeno 6 secondi');
+  dirReset(); A.Rel.active = { id: 'x' };
+  assert(run(120).length === 0, 'Regia: tace nelle scene della storia');
+  A.Rel.active = null;
+  for (const v of ['lite', 'off']) { dirReset(); A.S.settings.motion = v; assert(run(120).length === 0, `Regia: nessun gesto con Animazioni «${v}»`); }
+  A.S.settings.motion = 'full';
+  B.start('broncio', 1); A.Hana.applyMotion();
+  assert(B.g === 'broncio', 'Animazioni complete: il gesto in corso continua');
+  A.S.settings.motion = 'lite'; A.Hana.applyMotion();
+  assert(!B.g, 'Passando a «Leggere» il gesto in corso si ferma');
+  A.Rel.active = sv.active; A.Dlg.typing = sv.typing; A.S.session = sv.session; A.now = sv.now; m.face = sv.face;
+  sandbox.matchMedia = mmS; A.S.settings.motion = motS; dirReset(); reset();
+  A.Hana.set('normal', true);
+  /* lo shader passa il controllo alle ossa solo quando ci sono */
+  assert(src.includes('uniform vec4 uBone[${BN * 2}]') && (src.match(/Mask \* rigid;/g) || []).length === 3, 'Shader: bacino e testa non ruotano due volte');
+}
+
 /* ---------- 18. Sistema dialogo evoluto: 2° turno, promesse, Regia anti-bug e iniziativa di Hana ---------- */
 {
   const origNow = A.now;
