@@ -152,11 +152,21 @@ AQ.TITLES = [
   { lv: 17, n: 'Leggenda di Dijkstra', req: ['a18', 'a19'], st: 2, what: '18–19 · Grafi pesati e MST' },
   { lv: 20, n: "Asso dell'Esame", req: 'all', st: 3, what: 'Tutti i 19 argomenti' }
 ];
-/* fasce dello stemma: il metallo dipende dal livello */
+/* Il bocciolo iniziale precede i dieci ranghi. La fascia dipende solo dagli XP. */
 AQ.TIERS = [
-  { from: 1, id: 'br', n: 'bronzo' }, { from: 7, id: 'ag', n: 'argento' },
-  { from: 15, id: 'au', n: 'oro' }, { from: 20, id: 'iri', n: 'iridescente' }
+  {from: 1, id: 'bud', n: 'Bocciolo iniziale'},
+  {from: 2, id: 'jade', n: 'Germoglio', line: 'Ecco il primo germoglio. Ti va di vederlo crescere insieme?'},
+  {from: 4, id: 'amber', n: 'Bocciolo', line: 'Guarda che colore ha preso!'},
+  {from: 6, id: 'ruby', n: 'Fioritura', line: 'Il nostro Sakura sta fiorendo.'},
+  {from: 8, id: 'moon', n: 'Lunare', line: 'Una luna tutta per te.'},
+  {from: 10, id: 'ice', n: 'Glaciale', line: 'Dieci! Facciamo una pausa per festeggiare?'},
+  {from: 12, id: 'sky', n: 'Celeste', line: 'Sembra che abbia un pianeta tutto suo.'},
+  {from: 14, id: 'arc', n: 'Arcano', line: 'Questa me la devi spiegare tu…'},
+  {from: 16, id: 'gold', n: 'Imperiale', line: 'Ti sta bene quella corona.'},
+  {from: 18, id: 'diamond', n: 'Leggendario', line: 'Lo sapevo che avresti brillato così.'},
+  {from: 20, id: 'iri', n: 'Sakura Divino', line: 'Ricordi il primo petalo? Guarda fin dove siamo arrivati.'}
 ];
+
 
 /* Affinità con Hana: livelli, vestiti, lettere. */
 AQ.BOND = [

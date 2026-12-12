@@ -574,7 +574,12 @@ Object.entries(expectedAmb).forEach(([scId, cls]) => {
   const T = lv => A.TITLES.find(t => t.lv === lv);
   assert(A.TITLES.length === 11 && A.TITLES.every(t => t.req === 'all' || t.req.every(id => A.TOPICS.some(x => x.id === id))), 'Titoli: 11, requisiti su argomenti esistenti');
   assert(!A.TITLES.some(t => /Greedy|DP/.test(t.n)), 'Titoli senza argomenti fuori programma (Greedy, DP)');
-  assert(A.tier(6).id === 'br' && A.tier(7).id === 'ag' && A.tier(14).id === 'ag' && A.tier(15).id === 'au' && A.tier(19).id === 'au' && A.tier(20).id === 'iri', 'Fasce dello stemma ai livelli 6/7, 14/15, 19/20');
+  assert(A.tier(1).id === 'bud' && A.TIERS.length === 11, 'Bocciolo iniziale e dieci ranghi Sakura');
+  ['jade','amber','ruby','moon','ice','sky','arc','gold','diamond','iri'].forEach((id, idx) => {
+    const lv = 2 * idx + 2;
+    assert(A.tier(lv).id === id && A.tier(lv+1).id === id && A.tier(lv-1).id !== id, 'Evoluzione Sakura al livello ' + lv);
+  });
+  assert(A.tier(45).id==='iri', 'Sakura Divino resta attivo sopra il livello 20');
 
   A.S = A.fresh();
   assert(A.S.titles.join() === '1' && A.S.lvPaid === 1 && A.title() === 'Matricola', 'Profilo nuovo: solo «Matricola»');
@@ -586,7 +591,7 @@ Object.entries(expectedAmb).forEach(([scId, cls]) => {
   const lvEv = A.events.find(e => e.type === 'level');
   const lvPet = [2, 3, 4, 5, 6, 7].reduce((a, n) => a + A.levelPetals(n), 0);
   assert(lvEv && lvEv.level === 7 && lvEv.p === lvPet && A.S.petals - p0 === lvPet, `Salto di più livelli: petali di ogni livello (${lvPet})`);
-  assert(lvEv.tierUp && lvEv.tierUp.id === 'ag' && lvEv.need && lvEv.need.lv === 7, 'Evento livello: cambio fascia e titolo mancante');
+  assert(lvEv.tierUp && lvEv.tierUp.id === 'ruby' && lvEv.need && lvEv.need.lv === 7, 'Salto fino al 7: Fioritura e titolo mancante');
   A.ui.flush();
   /* la stella sblocca il titolo */
   A.events.length = 0;
@@ -651,7 +656,32 @@ Object.entries(expectedAmb).forEach(([scId, cls]) => {
   assert(A.emblemParts().join() === 'graph' && !A.events.some(e => e.type === 'emblem'), 'Emblema: togliere e ripristinare una stella non ripete la ricompensa');
   sandbox.location.hash = '#tessera';
   A.ui.render();
-  assert(getEl('view').innerHTML.includes('Grafi</strong><small>Pezzo sbloccato') && getEl('lvMark').innerHTML.includes('data-lit="true"'), 'Emblema: il pezzo compare nella Tessera e nella barra');
+  const clickSk = (act,arg) => docListeners.click.forEach(fn=>fn({target:{closest:()=>({dataset:{act,arg}})},preventDefault(){}}));
+  clickSk('sktab','bosses');
+  assert(getEl('view').innerHTML.includes('Grafi · boss sconfitto') && getEl('lvMark').innerHTML.includes('data-parts="graph"'), 'Sakura: petalo dei Grafi in tessera e in barra');
+  A.S = A.fresh();
+  for (let lv = 1; lv < 14; lv++) A.S.xp += A.need(lv);
+  A.S.xp += 210;
+  assert(A.xpToRank(14)===0 && A.xpToRank(15)===120 && A.xpToRank(16)===500 && A.xpToRank(20)===2220, 'XP cumulativi dal 14 fino al 20');
+  const savedMotionQuery = sandbox.matchMedia;
+  sandbox.matchMedia = () => ({ matches: false });
+  clickSk('skgallery','all');
+  assert((getEl('view').innerHTML.match(/data-act="skpick"/g)||[]).length===10 && getEl('view').innerHTML.includes('data-act="skreplay" data-arg="14"'), 'Galleria con dieci ranghi e replica del rango attuale');
+  clickSk('skpick','16');
+  assert(getEl('view').innerHTML.includes('Mancano 500 XP') && !getEl('view').innerHTML.includes('data-act="skreplay"'), 'Rango futuro: requisito senza replica');
+  const before = JSON.stringify(A.S), previous = getEl('modalBox').innerHTML;
+  clickSk('skreplay','16');
+  assert(getEl('modalBox').innerHTML===previous, 'Impossibile rivedere una promozione futura');
+  clickSk('skreplay','12');
+  assert(getEl('modalBox').innerHTML.includes('Replica') && JSON.stringify(A.S)===before, 'Rivedere una promozione non modifica il profilo');
+  clickSk('close');
+  A.S.settings.motion='off';
+  clickSk('skpick','14');
+  assert(!getEl('view').innerHTML.includes('data-act="skreplay"'), 'Nessuna replica animata con animazioni ferme');
+  clickSk('skgallery','back');
+  clickSk('sktab','titles');
+  sandbox.matchMedia = savedMotionQuery;
+  A.S.settings.motion = 'full';
   const saved = A.sanitizeState({ ...A.fresh(), claimed: { boss_tree: '2026-12-20', boss_fond: '2026-12-21', boss_unknown: '2026-12-22' } });
   assert(A.emblemParts(saved).join() === 'fond,tree', 'Emblema: recupera i pezzi dai boss del salvataggio senza dipendere dall’ordine di vittoria');
 }

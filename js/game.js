@@ -62,6 +62,12 @@ window.AQ = window.AQ || {};
   A.titleNow = (st = A.S) => { const own = (st && st.titles) || [1]; return A.TITLES.filter(t => own.includes(t.lv)).pop() || A.TITLES[0]; };
   A.title = (st = A.S) => A.titleNow(st).n;
   A.tier = lv => { let t = A.TIERS[0]; A.TIERS.forEach(x => { if (lv >= x.from) t = x; }); return t; };
+  A.xpToRank = target => {
+    const { lv, cur } = A.levelInfo();
+    let remaining = -cur;
+    for (let n = lv; n < target; n++) remaining += A.need(n);
+    return Math.max(0, remaining);
+  };
 
   const readJSON = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } };
   // Blocca anche gli autosalvataggi pendenti e quelli di pagehide.

@@ -1,11 +1,6 @@
-# Redesign del sistema dei livelli: «Titoli dagli argomenti»
+# Livelli, titoli e Sakura V4
 
-Stato: **implementato**. Scelta dell'utente: direzione **B · Titoli dagli argomenti**, completa (stemma, tessera, timbro), vista nel mockup locale `mockup/livelli.html`. Parte dalla barra già implementata (`docs/DESIGN-BARRA.md`).
-
-Differenze rispetto alla proposta:
-
-- i petali del livello e del titolo arrivano subito, insieme all'avviso dei premi (volano nella pillola della barra), non alla chiusura della scheda;
-- all'epoca il gioco non aveva un'opzione propria per ridurre il movimento; ora c'è (Impostazioni › Aspetto › Animazioni): con «Leggere» e «Ferme» stemma, raggi e timbro restano fermi.
+La **Tessera** riunisce i progressi personali. La **Galleria Sakura** permette di esplorare i dieci ranghi e rivedere le promozioni raggiunte.
 
 ## Idea
 
@@ -42,113 +37,43 @@ Gli argomenti aggiunti a mano (`custom`) non contano nei requisiti, nemmeno per 
 - Il titolo mostrato è quello **di livello più alto** tra quelli ottenuti. Un titolo può arrivare prima di uno di livello più basso: per esempio hai il livello 9 e la ricerca a ★★, ma non ancora gli alberi a ★.
 - **Profili già esistenti**: al primo avvio i titoli i cui requisiti sono già soddisfatti vengono assegnati in silenzio, senza schede né timbri.
 
-## 2. Lo stemma
+## 2. Evoluzione del Sakura
 
-Il distintivo del livello diventa uno **stemma** a forma di scudo, con un metallo diverso per fascia:
+Il livello 1 parte con un bocciolo di bronzo. A ogni livello pari dal 2 al 20 si sblocca un nuovo rango. Ai livelli dispari il Sakura conserva la forma del rango e acquista un accento luminoso. Dopo il 20 gli XP continuano a far salire il livello e il rango resta Sakura Divino.
 
-| Fascia | Livelli | Aspetto |
-|---|---|---|
-| Bronzo | 1–6 | gradiente rame |
-| Argento | 7–14 | gradiente grigio-azzurro |
-| Oro | 15–19 | gradiente dorato |
-| Iridescente | 20+ | gradiente rosa-oro-verde acqua-lilla che scorre piano |
+| Livello | Rango | Promozione | Durata |
+|---|---|---|---|
+| 2 | Germoglio | Scintilla | 1,2 s |
+| 4 | Bocciolo | Scintilla | 1,2 s |
+| 6 | Fioritura | Scintilla | 1,2 s |
+| 8 | Lunare | Scintilla | 1,2 s |
+| 10 | Glaciale | Scintilla | 1,2 s |
+| 12 | Celeste | Orbita celeste | 2,6 s |
+| 14 | Arcano | Sigillo | 2,8 s |
+| 16 | Imperiale | Incoronazione | 3,1 s |
+| 18 | Leggendario | Frattura | 3,8 s |
+| 20 | Sakura Divino | Eclissi | 5,4 s |
 
-**Nella barra** l'anello XP resta (è il feedback degli XP). Al centro, al posto del cerchio verde acqua, c'è lo stemma con il numero del livello. Accanto ci sono il titolo e «XP».
+Ogni boss sconfitto illumina un petalo dello stemma personale nella barra e sulla tessera. I cinque petali corrispondono ai cinque gruppi del corso. La galleria e le promozioni mostrano l'aspetto completo del rango.
 
-Il metallo dipende dal **livello**, non dai titoli. I titoli sono la collezione, lo stemma è il grado.
+## 3. Tessera e galleria
 
-## 3. La tessera dello studente
+Il livello nella barra apre `#tessera`, raggiungibile anche dalla sezione Hana. In alto si vedono livello, rango, titolo attivo e XP mancanti al livello successivo.
 
-Nuova sezione **Tessera** nel riquadro di Hana, accanto a Traguardi, con l'indirizzo `#tessera`. L'anello nella barra porta qui invece che ai Traguardi. Il riquadro del menu di Hana mostra «Livello 4 · 3 titoli su 11».
+- **Titoli** mostra il prossimo obiettivo, gli argomenti da studiare e il collegamento alla collezione completa.
+- **Petali** mostra i boss, gli argomenti ancora da portare all'orale e i petali conquistati.
+- **Ranghi** mostra gli XP mancanti al prossimo rango, anche quando dista due livelli.
+- **Galleria Sakura** permette di selezionare ciascun rango. Per quelli futuri indica gli XP mancanti. Per quelli raggiunti offre una replica senza premi e senza modifiche al profilo.
 
-Dall'alto in basso:
+## 4. Promozioni e ricompense
 
-1. **La tessera**: una carta con gradiente rosa-viola e un riflesso che passa ogni 5 secondi.
-   - in alto: «Università di Hana · Tessera» e «A.A. 2026/27»;
-   - stemma grande, titolo attuale, «Livello 3 · 3 titoli su 11», barra XP;
-   - lo spazio del timbro.
-2. **I titoli**: una griglia di riquadri, uno per titolo, con stemma piccolo, nome e due righe di requisiti: «✓ Livello 7» e «○ 8 · Alberi 2-3 e AVL · ★★». Gli stati sono tre:
-   - **ottenuto**: bordo verde acqua, stemma a colori;
-   - **quasi**: il livello c'è ma manca l'argomento; bordo oro tratteggiato. Toccandolo si apre Percorso → Argomenti con l'argomento evidenziato;
-   - **bloccato**: stemma grigio.
+Ogni livello assegna una sola volta 10 + 2 × livello petali. Se un premio fa saltare più livelli, la scheda riassume i petali ricevuti e mostra la promozione all'ultimo rango raggiunto. I titoli assegnano 20 petali ciascuno, 100 per «Asso dell'Esame». Il riepilogo della sessione precede le schede del livello e del titolo.
 
-   Una riga sopra la griglia spiega i bordi.
-3. Su telefono la tessera occupa tutta la larghezza e la griglia diventa una colonna.
+Con animazioni leggere, ferme o movimento ridotto di sistema si vede direttamente il fotogramma finale. Con animazioni complete si può mettere in pausa il bagliore di Sakura Divino. Il suono segue le impostazioni del gioco. Chiudendo la scheda si interrompono la scena e l'audio.
 
-## 4. I momenti
+## 5. Implementazione e verifica
 
-**Titolo nuovo** (il momento principale):
-
-- scheda al centro con Hana fiera, lo stemma del titolo che **gira su se stesso**, «Titolo nuovo: «Domatore di AVL»» e una riga su cosa l'ha sbloccato («8 · Alberi 2-3 e AVL a 2 stelle»);
-- pulsanti «Vedi la tessera» e «Continua». Se apri la tessera, ci cade sopra il **timbro** «Titolo nuovo!» con un colpo (si ingrandisce, poi si posa ruotato) e il riquadro del titolo pulsa d'oro;
-- una ricompensa piccola: **+20 petali** (+100 per «Asso dell'Esame»).
-
-**Livello nuovo:**
-
-- scheda più semplice: stemma con il nuovo numero, «Livello 8!», **+10 + 2 × livello petali** (per esempio livello 8 → +26);
-- se il livello ha un titolo ma manca l'argomento, la scheda lo dice: «Per «Domatore di AVL» manca: 8 · Alberi 2-3 e AVL a ★★», con il pulsante «Vai all'argomento»;
-- se cambia fascia, c'è la pillola «Stemma d'argento» (o d'oro, o iridescente) e lo stemma gira.
-
-**Regole comuni:**
-
-- **Ordine con gli altri dialoghi**: prima il riepilogo della sessione, poi la scheda del livello e poi quella del titolo, se arrivano insieme. Mai a metà di un dialogo di Hana.
-- La frase di Hana (`levelup`, più una nuova serie `title`) viene detta dopo la chiusura.
-- Ogni scheda si chiude anche con Esc o toccando fuori. Il focus va sul primo pulsante e poi torna dove era. `role="dialog"` e `aria-modal="true"`.
-
-## 5. Animazioni
-
-| Evento | Animazione | Durata |
-|---|---|---|
-| XP guadagnati | già nella barra: anello che si riempie e numero che conta | — |
-| Livello nuovo | anello della barra che si chiude, poi la scheda entra | 550 ms |
-| Cambio fascia o titolo | lo stemma gira su se stesso con effetto molla | 700 ms |
-| Timbro sulla tessera | cade grande e si posa ruotato di −12° | 600 ms |
-| Riquadro del titolo nuovo | alone oro che si allarga e svanisce | 1,4 s |
-| Riflesso sulla tessera | passa ogni 5 s, solo mentre la tessera è visibile | continuo |
-| Stemma iridescente | il gradiente scorre piano | 4 s, continuo |
-| Chiusura scheda | i petali contano nella pillola della barra, «+N» svanisce | 600 ms |
-
-Tutto spento con `prefers-reduced-motion` o con l'opzione del gioco: il timbro è già posato e lo stemma resta fermo.
-
-## 6. Dettagli tecnici
-
-- **`js/data.js`**:
-  - `AQ.TITLES` diventa `[{ lv, n, req: ['a08'], st: 2 }, …]`; per «Asso dell'Esame» `req: 'all'`;
-  - `AQ.TIERS = [{ from: 1, id: 'br', n: 'bronzo' }, { from: 7, id: 'ag', n: 'argento' }, { from: 15, id: 'au', n: 'oro' }, { from: 20, id: 'iri', n: 'iridescente' }]`;
-  - nuove frasi `AQ.LINES.title`.
-- **`js/game.js`**:
-  - `A.titleReady(t)` controlla livello e stelle (solo argomenti del corso, non `custom`);
-  - `A.checkTitles(silent)` aggiunge a `S.titles` i titoli pronti e non ancora ottenuti; se non è `silent` emette `ev('title', { t })` e dà i petali. Si chiama in `A.reward()` dopo il cambio di livello e in `A.setStar()`;
-  - `A.title()` restituisce il titolo di livello più alto tra quelli ottenuti (sempre almeno «Matricola»);
-  - `A.tier(lv)` restituisce la fascia;
-  - nell'evento `level` vanno i petali del livello (`10 + 2 × n`, dati una volta per livello) e, se c'è, il titolo che manca con l'argomento mancante.
-- **Stato salvato** (regola di `AQ.fresh()` / `load()`):
-  - `titles: [1]` (livelli dei titoli ottenuti) e `lvPaid: 1` (ultimo livello di cui sono stati dati i petali);
-  - in `load()`, se mancano: `lvPaid` = livello attuale (niente premi arretrati), `titles` = `[1]` seguito da `A.checkTitles(true)`.
-- **`js/ui.js`**:
-  - nella barra lo stemma dentro `#lvRing` (classe di fascia sull'elemento) e `#lvBox` con `href="#tessera"`;
-  - nuova vista `vTessera()` come sezione `tessera` di Hana, con la rotta `tessera`;
-  - riquadro «Tessera» nel menu di Hana;
-  - `flush()` mette in coda le schede `level` e `title` nell'ordine indicato;
-  - il link dai riquadri «quasi» apre `#argomenti` ed evidenzia l'argomento.
-- **`css/style.css`**: `.emb` con le fasce `.t-br/.t-ag/.t-au/.t-iri`, `.tess`, `.stamp`, `.tt` (ottenuto/quasi/bloccato), schede `.lvup`, keyframes; colori `light-dark()`, bersagli ≥ 44 px.
-- Testi con `esc()`/`T()`. Il codice deve funzionare nel sandbox di `tests/verify.js`, da estendere con:
-  - titolo non dato con il solo livello;
-  - titolo dato quando arriva la stella;
-  - titolo conservato dopo aver tolto la stella;
-  - «Asso dell'Esame» solo con tutti i 19 a ★★★;
-  - profilo vecchio: titoli assegnati in silenzio e nessun petalo arretrato;
-  - fasce dello stemma ai livelli 6/7, 14/15, 19/20.
-
-## Verifica
-
-- Computer 1280 px, telefono 375 px; tema chiaro e scuro; «riduci movimento».
-- Casi:
-  - profilo nuovo;
-  - livello senza titolo;
-  - livello con titolo ma argomento mancante (scheda con «Vai all'argomento»);
-  - stella che sblocca un titolo;
-  - livello e titolo insieme a fine sessione (ordine delle schede);
-  - cambio di fascia;
-  - profilo vecchio.
-- Strumenti: `node tests/verify.js` dove Node è disponibile.
+- `js/data.js` definisce i ranghi in `AQ.TIERS`, i titoli in `AQ.TITLES` e le frasi di Hana.
+- `js/game.js` calcola il rango, gli XP mancanti e i petali dei boss dai dati già presenti nel salvataggio. La curva XP e i campi salvati restano invariati.
+- `js/ui.js` usa `assets/sakura-v4.webp` per disegnare gli emblemi e le scene su canvas. `css/emblem.css` gestisce la tessera, la galleria e il movimento.
+- Eseguire `node tests/verify.js`. Nel browser controllare anche la leggibilità su telefono, la navigazione fra le sezioni, la chiusura di una replica e la modalità con movimento ridotto.
