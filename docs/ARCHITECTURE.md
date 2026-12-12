@@ -20,7 +20,7 @@ Questo documento spiega come è organizzato il codice, in che ordine vengono car
 
 ## 2. Ordine di caricamento degli script (INVARIABILE)
 
-In `index.html` i fogli di stile (`css/style.css`, `css/emblem.css`) e gli script devono essere caricati **esattamente** nell'ordine verificato da `EXPECTED_SCRIPTS` in `tests/verify.js` (vedi anche l'indice sempre aggiornato in `docs/CODE_MAP.md`):
+In `index.html` i fogli di stile modulari con `@layer` (`css/tokens.css`, `css/base.css`, `css/stage.css`, `css/views.css`, `css/hana-views.css`, `css/settings.css`, `css/emblem.css`, `css/responsive.css`) e gli script devono essere caricati **esattamente** nell'ordine verificato da `EXPECTED_CSS` ed `EXPECTED_SCRIPTS` in `tests/verify.js` (vedi anche l'indice sempre aggiornato in `docs/CODE_MAP.md`):
 
 ```text
  1. js/data.js            → Costanti di gioco: piano (PHASES), boss/argomenti (GROUPS, TOPICS),

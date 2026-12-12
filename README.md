@@ -78,17 +78,15 @@ In **Opzioni → Dati**, il backup completo include anche i testi del Rifugio, l
 ```text
 asd-quest/
 ├── index.html              # Struttura della pagina e ordine di caricamento script
-├── css/
-│   ├── style.css           # Stili globali, temi chiaro/scuro, layout desktop e mobile
-│   └── emblem.css          # Stili della Tessera e Galleria Sakura V4
+├── css/                    # Stili modulari con @layer: tokens, base, stage, views, hana-views, settings, emblem, responsive
 ├── js/
 │   ├── data.js             # Piano, argomenti, 34 carte, missioni, obiettivi, linee base
-│   ├── game.js             # Stato, localStorage/backup, AQ.T(), XP, serie, carte/Leitner, boss
+│   ├── game.js             # Stato, localStorage/backup, comandi Session/Rifugio/Profile, AQ.T(), XP, serie, Leitner, boss
 │   ├── hana-rig.js         # Motore 2.0: registro vestiti OUTFIT_SPEC, 24 ossa, gesti e regia
 │   ├── hana.js             # Hana WebGL LiveMesh, occhi a livelli e scenari (assets/)
 │   ├── dlg.js              # Parser battute (AQ.parseLine) e motore dialogo typewriter (AQ.Dlg)
 │   ├── story/              # Contenuti narrativi modulari: scenes.js, dates.js, events.js, promises.js
-│   ├── rel.js              # Motore della relazione (regia, promesse, doppio tono, assenze, poke)
+│   ├── rel.js              # Motore puro della relazione (zero DOM, hook onEffect, regia, promesse, doppio tono)
 │   ├── letters.js          # Sistema «La Posta di Hana» (24 lettere/cartoline/post-it + risposte)
 │   ├── ui/                 # Viste e sottosistemi UI: shared, sakura, study, hana, rifugio, settings
 │   ├── ui.js               # Nucleo UI: HUD, modali, timer, router SPA, delega ACT/FORMS, boot
@@ -97,11 +95,13 @@ asd-quest/
 │   ├── gen_code_map.js     # Rigenera/verifica docs/CODE_MAP.md (zero dipendenze)
 │   └── build_eye_layers.py # Ricava gli atlanti occhi a livelli dai face-*.webp
 ├── tests/
-│   └── verify.js           # Test automatici zero-dipendenze + fitness functions (Node.js)
+│   ├── verify.js           # Runner test zero-dipendenze (--only=<suite>, --list)
+│   └── suites/             # Suite per dominio: core.js, rel.js, ui.js, hana.js, fitness.js
 ├── docs/
 │   ├── CODE_MAP.md         # Indice automatico di moduli, simboli, sezioni e doc
 │   ├── ARCHITECTURE.md     # Guida tecnica: script, stato, DSL e ricette di modifica
 │   ├── DESIGN-*.md         # Specifiche di barra, Oggi, livelli/Sakura, Motore 2.0, relazione
+│   ├── archive/            # Documenti storici superati (ignorati dagli agenti AI)
 │   └── RESEARCH.md         # Studi scientifici dietro le meccaniche di studio e il Rifugio
 ├── AGENTS.md               # Indice snello e invarianti per agenti AI
 └── README.md               # Questo file

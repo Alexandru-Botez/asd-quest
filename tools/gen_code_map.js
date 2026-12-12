@@ -70,20 +70,29 @@ function buildMap() {
   out.push('');
   out.push('| File | Righe | ~Token | Contenuto |');
   out.push('|---|---:|---:|---|');
-  for (const rel of [...styles, 'js/types.js', 'tests/verify.js']) {
+  const suiteFiles = fs.existsSync(path.join(ROOT, 'tests', 'suites'))
+    ? fs.readdirSync(path.join(ROOT, 'tests', 'suites')).filter(f => f.endsWith('.js')).sort().map(f => 'tests/suites/' + f)
+    : [];
+  for (const rel of [...styles, 'js/types.js', 'tests/verify.js', ...suiteFiles]) {
     const txt = read(rel);
     const st = statsOf(txt);
+    const firstComment = (txt.match(/^\/\*\s*(.+?)(?:\n|\*\/)/) || [])[1] || '';
     let info = '';
     if (rel === 'js/types.js') info = `@typedef: ${extractTypedefs(txt).join(', ')}`;
-    else if (rel === 'tests/verify.js') info = 'Suite automatica zero-dipendenze + fitness functions';
-    else info = `${extractSections(txt).length} sezioni CSS`;
+    else if (rel === 'tests/verify.js') info = 'Runner test zero-dipendenze (`--only=<suite>`, `--list`)';
+    else if (rel.startsWith('tests/suites/')) info = firstComment.replace(/^Suite:\s*[a-z]+\s*[—-]\s*/i, '').slice(0, 95);
+    else {
+      const layer = (txt.match(/@layer\s+([a-z]+)\s*\{/) || [])[1];
+      const desc = firstComment.replace(/^ASD Quest\s*[—-]\s*/, '').slice(0, 80);
+      info = (layer ? `@layer ${layer} · ` : '') + (desc || `${extractSections(txt).length} sezioni CSS`);
+    }
     out.push(`| \`${rel}\` | ${st.lines} | ${st.tok.toLocaleString('en-US')} | ${info} |`);
   }
   out.push('');
 
   out.push('## 3. Indice rapido delle sezioni chiave (salta direttamente alla riga)');
   out.push('');
-  const landmarks = ['js/game.js', 'js/hana-rig.js', 'js/hana.js', 'js/rel.js', 'js/ui.js', 'css/style.css'];
+  const landmarks = ['js/game.js', 'js/hana-rig.js', 'js/hana.js', 'js/rel.js', 'js/ui.js'];
   for (const rel of landmarks) {
     const secs = extractSections(read(rel));
     if (!secs.length) continue;

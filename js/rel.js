@@ -1,9 +1,9 @@
 /* ASD Quest — motore della relazione con Hana: tappe, scene, appuntamenti, domande del giorno, eventi.
-   I contenuti (dialoghi) sono in story.js; qui ci sono solo le regole. */
+   I contenuti (dialoghi) sono in js/story/; qui ci sono solo le regole (nessun accesso DOM). */
 (function () {
   const A = AQ, S = () => A.S, R = () => A.S.rel;
   const say = (l, o) => A.Dlg.say(l, o);
-  const $ = id => document.getElementById(id);
+  const emitFx = (type, data) => { if (A.Rel && typeof A.Rel.onEffect === 'function') A.Rel.onEffect(type, data); };
 
   A.examDay = () => S().settings.exam || A.planEnd();
   /* l'esame è passato: pulsante «Ho fatto l'esame», oppure dalla sera (18:00) del giorno dell'esame */
@@ -47,18 +47,6 @@
     A.Dlg.vars.nick = R().nick || S().name || 'tu';
     A.Dlg.vars.herNick = R().flags.herNick || 'Hana';
   };
-  const fade = () => {
-    const st = $('stage');
-    if (!st || A.motion() === 'off') return;
-    const o = document.createElement('div'); o.className = 'fadeov'; st.appendChild(o);
-    setTimeout(() => o.remove(), 3500);
-  };
-  const warm = () => {
-    const st = $('stage');
-    if (!st || A.motion() === 'off') return;
-    const o = document.createElement('div'); o.className = 'warmov'; st.appendChild(o);
-    setTimeout(() => o.remove(), 4200);
-  };
   const apply = (x, c) => {
     if (x.tone === 'c') R().c++;
     if (x.tone === 't') R().t++;
@@ -88,7 +76,7 @@
   };
 
   A.Rel = {
-    active: null, last: null, pokeT: [], sceneTone: null, sceneSerious: false,
+    active: null, last: null, pokeT: [], sceneTone: null, sceneSerious: false, onEffect: null,
     stageName() { return R().ended === 'couple' ? 'Insieme' : R().ended === 'friend' ? 'Amicizia profonda' : A.BOND[A.bondTier()].n; },
     historyTone() { return historyToneOf(R()); },
     todayTone() { const tt = todayToneOf(R(), A.today()); return tt ? tt.tone : null; },
@@ -272,10 +260,10 @@
       this.sceneTone = null;
       this.sceneSerious = false;
       vars();
-      if (sc.bg) A.drawScene($('scene'), typeof sc.bg === 'function' ? sc.bg(ctx()) : sc.bg);
+      if (sc.bg) emitFx('scene', typeof sc.bg === 'function' ? sc.bg(ctx()) : sc.bg);
       if (sc.outfit) A.Hana.wear(typeof sc.outfit === 'function' ? sc.outfit(ctx()) : sc.outfit);
       const badge = replay ? 'Dal diario' : sc.date ? 'Appuntamento' : sc.promise ? 'Promessa' : sc.initiative ? 'Hana propone' : 'Scena della storia';
-      if (A.ui) A.ui.toast(`<b>♥ ${sc.t}</b><span>${badge}</span>`, 'pink');
+      emitFx('toast', { html: `<b>♥ ${sc.t}</b><span>${badge}</span>`, tone: 'pink' });
       const rootBeats = typeof sc.beats === 'function' ? sc.beats(ctx()) : sc.beats;
       const runSeq = (seq, onDone) => {
         const list = Array.isArray(seq) ? seq : [];
@@ -290,19 +278,17 @@
       };
       const runBeat = (b, onDone) => {
         const c = ctx();
-        if (b.bg) A.drawScene($('scene'), typeof b.bg === 'function' ? b.bg(c) : b.bg);
+        if (b.bg) emitFx('scene', typeof b.bg === 'function' ? b.bg(c) : b.bg);
         if (b.outfit) A.Hana.wear(typeof b.outfit === 'function' ? b.outfit(c) : b.outfit);
-        if (b.fx === 'fade') fade();
-        if (b.fx === 'warm') warm();
+        if (b.fx === 'fade' || b.fx === 'warm') emitFx('fx', b.fx);
         const lines = resolve(b.lines, c);
         const ch = (b.ch || []).filter(x => !x.if || x.if(c));
         if (ch.length) {
           say(lines, { choices: ch.map(x => ({ label: A.T(x.l), fn: () => {
             if (!replay) { apply(x, ctx()); A.save(); vars(); }
-            if (x.bg) A.drawScene($('scene'), typeof x.bg === 'function' ? x.bg(ctx()) : x.bg);
+            if (x.bg) emitFx('scene', typeof x.bg === 'function' ? x.bg(ctx()) : x.bg);
             if (x.outfit) A.Hana.wear(typeof x.outfit === 'function' ? x.outfit(ctx()) : x.outfit);
-            if (x.fx === 'fade') fade();
-            if (x.fx === 'warm') warm();
+            if (x.fx === 'fade' || x.fx === 'warm') emitFx('fx', x.fx);
             const l2 = resolve(x.lines, ctx());
             const followUp = () => {
               const subNext = typeof x.next === 'function' ? x.next(ctx()) : x.next;
@@ -325,7 +311,7 @@
         this.active = null;
         this.sceneTone = null;
         this.sceneSerious = false;
-        A.Hana.wear(null); A.drawScene($('scene'));
+        A.Hana.wear(null); emitFx('scene', null);
         if (!replay) {
           if (!sc.noSeen) R().seen[sc.id] = A.today();
           if (sc.end) sc.end(ctx());
@@ -335,7 +321,7 @@
           A.save();
         }
         const chain = !replay && sc.chain ? sc.chain(ctx()) : null;
-        if (A.ui) { A.ui.flush(); A.ui.render(); }
+        emitFx('finish');
         if (chain && A.SCENE_BY[chain] && !R().seen[chain]) { this.play(A.SCENE_BY[chain], opts); return; }
         if (opts.done) opts.done();
       };

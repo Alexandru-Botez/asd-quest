@@ -1,4 +1,5 @@
 /* Sakura V4 · la miniatura in barra lascia visibile l’anello degli XP. */
+@layer emblem {
 .sk-gem{display:block;aspect-ratio:1;width:100%;height:auto;flex:none;pointer-events:none}
 .lv-mark{position:absolute;inset:0;display:grid;place-items:center}
 .lv-mark .sk-gem{width:82%}
@@ -98,4 +99,5 @@
   .sk-short{display:inline}
   .sk-key{top:0;right:0;font-size:10px}
   .sk-selection{gap:10px}
+}
 }

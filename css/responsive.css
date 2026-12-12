@@ -1,0 +1,133 @@
+/* ASD Quest — breakpoint desktop/tablet/mobile e preferenze di movimento ridotto. */
+@layer responsive {
+/* ---------- responsive, tablet/mobile e preferenze movimento ---------- */
+/* ---------- desktop compatto e tablet ---------- */
+@media(max-width:1180px){
+  .brand .bt{gap:0}.brand em{display:none}
+  #lvTitle{display:none}
+  .dayline span{display:none}
+  .tabs a{padding:0 10px;gap:6px;font-size:13.5px}
+  .tabs a .ic{width:19px;height:19px}
+  .hchip{padding:0 9px;font-size:14px}
+}
+@media(max-width:1023px){
+  :root{--side:42vw}
+  .lv{gap:0}.lv .lt{display:none}
+  .tabs a{padding:0 11px}
+  .tabs a:not([aria-current=page]) span{display:none}
+  .tabs a[aria-current=page] span{display:inline}
+  .tabs a .ic{display:block}
+  .view{padding:20px 16px 32px}
+}
+@media(max-width:860px){
+  .brand .bt{display:none}
+}
+
+/* ---------- mobile: barra compatta in alto, striscia di Hana, sezioni in basso ---------- */
+@media(max-width:767px){
+  :root{--hud:54px;--nav:66px}
+  .hud{gap:6px;padding:0 8px}
+  .brand .bt{display:none}
+  .ava{width:42px;height:42px;margin:0}
+  .ava-in{width:38px;height:38px}
+  .hud-r{flex:1;gap:6px}
+  .lv{margin-right:auto}
+  .lv-ring{width:38px;height:38px}.lv-ring b{font-size:13px}
+  .hchips{gap:5px}
+  .hchip{min-height:36px;padding:0 9px;font-size:13.5px;gap:4px}
+  .hchip::before{inset:-4px -1px}
+  .hchip .ic,.flame,.flame svg{width:17px;height:17px}
+  .iconbtn{width:36px;height:36px}.iconbtn::after{inset:-4px}
+  .dayline span{display:none}
+  .app{display:block}
+  .stage{height:auto;min-height:36dvh;max-height:calc(100dvh - var(--hud) - var(--day) - var(--nav) - 120px);container-type:inline-size;z-index:var(--z-stage);border-right:0;border-bottom:2px solid var(--line);display:flex;flex-direction:column;justify-content:flex-start;padding:12px 12px 14px}
+  .hana{left:auto;right:-14%;transform:none;bottom:auto;top:0;height:max(48dvh,330px)}
+  .stage.in-session .hana{left:auto;right:-14%}
+  .dlg{position:relative;left:auto;right:auto;bottom:auto;width:62%;max-height:none;margin-top:14px;padding:20px 30px 14px 14px;overflow:visible}
+  .dlg p{font-size:15px;min-height:4.5em}
+  .choices{display:flex;flex-wrap:wrap}
+  .choice{flex:1 1 auto;min-height:40px;font-size:14px;padding:6px 10px}
+  .timer{position:relative;top:auto;left:auto;width:62%;grid-template-columns:auto 1fr;align-items:center;justify-items:start;padding:10px}
+  .timer .ring{width:96px}.tin b{font-size:22px}.tin b.long{font-size:16px}.tin span{display:none}
+  .tbtn{flex-direction:column}
+  .stage.in-session .dlg{margin-top:22px}.stage.in-session .dlg p{min-height:3em}
+  .stage.in-session .timer{width:58%}
+  .shrink{display:grid;place-items:center;position:absolute;z-index:5;top:6px;right:6px;width:36px;height:36px;border-radius:50%;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+  .stage.compact{min-height:0;height:64px;padding:8px 52px 8px 68px;justify-content:center}
+  .stage.compact .hana{right:auto;left:10px;top:8px;width:48px;height:48px;border-radius:50%;overflow:hidden;background:var(--pinkS);border:2px solid var(--pink);filter:none;aspect-ratio:auto}
+  .stage.compact .hana :is(.h-px,.h-react){transform:none!important;scale:none!important;translate:none!important;animation:none!important}
+  .stage.compact .hana .h-body{inset:auto;left:-169%;top:-92%;width:437%;aspect-ratio:1024/1536;animation:none!important;visibility:visible!important;opacity:1!important}
+  .stage.compact .hana :is(.h-gl,.h-fx,.h-emotes){display:none!important}
+  .stage.compact .dlg{width:100%;margin:0;padding:0;border:0;background:none;box-shadow:none;backdrop-filter:none}
+  .stage.compact .dlg p{min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+  .stage.compact :is(.who,.choices,.next,.scene,.amb){display:none}
+  .stage.compact{background:var(--panel)}
+  .stage.compact .shrink .ic{transform:rotate(180deg)}
+  .stage.compact .timer{display:none}
+  .tabs{position:fixed;top:auto;bottom:0;left:0;right:0;height:var(--nav);z-index:var(--z-nav);margin:0;display:grid;grid-template-columns:repeat(5,1fr);gap:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:var(--panel);border-radius:0;border-bottom:0;border-top:2px solid var(--line)}
+  .nav-pill{top:6px;bottom:calc(6px + env(safe-area-inset-bottom));border-radius:14px;background:var(--pinkS);box-shadow:none}
+  .tabs a{flex-direction:column;justify-content:center;gap:2px;padding:4px 2px;border-radius:14px;font-size:11.5px;min-height:0;color:var(--muted)}
+  .tabs a::after{display:none}
+  .tabs a:not([aria-current=page]) span{display:inline}
+  .tabs a .ic{display:block;width:22px;height:22px}
+  .tabs a[aria-current=page]{color:var(--pinkT)}
+  .tabs a[aria-current=page] .ic{stroke-width:2.5}
+  .tabs a .nbadge{position:absolute;top:2px;right:calc(50% - 22px);min-width:18px;height:18px;padding:0 4px;font-size:10px}
+  .tabs a[aria-current=page] .nbadge{background:var(--pink);color:#fff}
+  .view{padding:16px 12px 24px}
+  h2{font-size:22px}
+  .modal{place-items:end stretch;padding:0}
+  .box{width:100%;max-height:90dvh;border-radius:24px 24px 0 0;border-bottom:0;padding:28px 16px calc(20px + env(safe-area-inset-bottom));animation:sheet .25s ease-out}
+  @keyframes sheet{from{transform:translateY(30px);opacity:.4}}
+  .toasts{right:50%;transform:translateX(50%);bottom:calc(var(--nav) + 10px + env(safe-area-inset-bottom));justify-items:center}
+  html{scroll-padding-top:calc(var(--hud) + var(--day) + var(--stage-h,42dvh) + 12px)}
+  .stage{box-shadow:0 8px 14px -8px rgba(30,10,30,.45)}
+}
+@media(max-width:767px){
+  .box.settings-modal{width:100%;height:92dvh;max-height:92dvh;padding:0;border-radius:24px 24px 0 0;border-bottom:0;animation:sheet .25s ease-out}
+  .box.settings-modal .x{top:10px;right:10px;width:38px;height:38px}
+  .settings-shell,.settings-shell.inline{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+  .set-nav{padding:12px 12px 10px;gap:10px;border-right:0;border-bottom:2px solid var(--line)}
+  .set-nav-top{min-height:36px;display:flex;align-items:center;padding:0 44px 0 4px}
+  .set-menu{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+  .set-menu::-webkit-scrollbar{display:none}
+  .set-item{min-height:40px;padding:6px 12px;flex:none;font-size:13.5px}
+  .set-foot{display:none}
+  .set-main{padding:16px 14px calc(24px + env(safe-area-inset-bottom))}
+  .set-head{padding-right:0}
+  .save-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .choice-cards,.theme-cards{grid-template-columns:1fr}
+  .seg-ctrl{grid-template-columns:1fr}
+}
+
+@media(max-width:767px){
+  .quick-start{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;grid-column:1/-1}
+  .quick-start .btn{font-size:15px;min-height:48px;padding:8px 4px}
+  .quick-start .btn:not(.soft){background:light-dark(var(--tealD),var(--teal))}
+  .quick-start .link{grid-column:1/-1;min-height:44px;color:light-dark(var(--tealD),var(--teal))}
+  .stage .shrink{width:44px;height:44px}
+  .stage .shrink[hidden]{display:none}
+  .stage.compact{padding-right:56px}
+  .dstrip{grid-template-columns:repeat(auto-fit,minmax(36px,1fr))}
+  .hero:not(.rest-h)>[data-act=start],.hero-links>[data-act=five]{display:none}
+}
+@media(max-width:380px){.hchip.cdc{display:none}}
+@media (max-width:380px){.lvup-art{min-height:153px}}
+
+
+/* movimento: «riduci movimento» del sistema e Impostazioni › Aspetto › Animazioni (data-motion su <html>, A.motion in game.js) */
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.amb,.h-emotes,.h-gl,.fly-petal,.spark{display:none!important}.hana.gl-on .h-body{visibility:visible!important}.scene-img,.hana .h-px,.hana .h-react{transform:none!important;scale:none!important;translate:none!important}.fadeov{opacity:0}}
+/* Ferme: come «riduci movimento» */
+:root[data-motion=off] *,:root[data-motion=off] *::before,:root[data-motion=off] *::after{animation:none!important;transition:none!important}
+:root[data-motion=off] :is(.amb,.h-emotes,.h-gl,.fly-petal,.spark,.confetti){display:none!important}
+:root[data-motion=off] .hana.gl-on .h-body{visibility:visible!important}
+:root[data-motion=off] :is(.scene-img,.hana .h-px,.hana .h-react){transform:none!important;scale:none!important;translate:none!important}
+:root[data-motion=off] .fadeov{opacity:0}
+/* Leggere: Hana respira, sbatte le palpebre e parla; restano dissolvenze e transizioni brevi.
+   Via particelle, parallasse, salti, avvicinamento e decorazioni in loop; i fumetti (! ♥) compaiono solo in dissolvenza */
+:root[data-motion=lite] :is(.amb,.h-tap,.confetti,.spark,.fly-petal){display:none!important}
+:root[data-motion=lite] :is(.scene-img,.hana .h-px,.hana .h-react){transform:none!important;scale:none!important;translate:none!important}
+:root[data-motion=lite] .hana .h-react,:root[data-motion=lite] .h-fx *,:root[data-motion=lite] :is(.dlg.more .next,.topics li.hi,.tt.new,.box.lvup,.lvup-rw li){animation:none!important}
+:root[data-motion=lite] .h-em{animation:emfade 1.15s ease-out forwards}
+@keyframes emfade{0%{opacity:0}15%,70%{opacity:1}100%{opacity:0}}
+}

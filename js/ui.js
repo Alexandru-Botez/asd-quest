@@ -470,10 +470,8 @@
     const h = A.now().getHours();
     const sel = $('#topicSel');
     const topic = mode !== 'break' && mode !== 'exam' && A.allTopics().find(x => x.id === sel?.value);
-    S().session = { mode, dur: min * 60000, start: Date.now(), paused: 0, pausedAt: null, topic: topic?.n || '', topicId: topic?.id || '', mid: 0 };
-    if (mode !== 'break' && h >= 5 && h < 11) A.emit('early');
-    if (mode !== 'break' && h >= 5 && h < 9) A.unlock('early');
-    A.save(); sfx('start');
+    A.Session.start(min, mode, topic);
+    sfx('start');
     window.scrollTo(0, 0);
     if (mode === 'five') say(A.LINES.five_start);
     else if (mode === 'exam') { A.Hana.set('focus'); say(['focus|Modalità Esame: ' + (min / 60).toLocaleString('it-IT', { maximumFractionDigits: 1 }) + ' ore come allo scritto vero. Da adesso sto zitta fino alla fine.', 'calm|Leggi tutte le domande, poi parti da quella che sai meglio. In bocca al lupo!']); }
@@ -505,7 +503,7 @@
     document.title = `${fmt(r)} · ASD Quest`;
     const elapsedMin = Math.floor((s.dur - r) / 60000);
     if (s.mode === 'focus' && !S().settings.quiet && !s.pausedAt && elapsedMin > 0 && elapsedMin % 10 === 0 && s.mid !== elapsedMin && r > 60000) {
-      s.mid = elapsedMin; A.save(); say(A.Rel.midLine());
+      A.Session.markMid(elapsedMin); say(A.Rel.midLine());
     }
     if (r <= 0) complete();
   };
@@ -516,8 +514,8 @@
     document.title = 'ASD Quest con Hana';
   };
   const complete = () => {
-    const s = S().session; if (!s) return;
-    S().session = null; A.save(); stopTimerUI(); sfx('done');
+    const s = A.Session.clear(); if (!s) return;
+    stopTimerUI(); sfx('done');
     if (s.mode === 'break') { A.finishBreak(); flush(); say(A.LINES.brk_end, { choices: [{ label: 'Altra sessione', fn: () => startSession(S().settings.focus) }, { label: 'Basta per oggi', fn: () => say('calm|Ottimo lavoro oggi. Riposa bene, {name}.') }] }); render(); return; }
     const min = Math.round(s.dur / 60000);
     const res = A.finishSession(min, { early: s.early, topic: s.topic, topicId: s.topicId, mode: s.mode });
@@ -553,7 +551,7 @@
   const abandon = () => {
     const s = S().session; if (!s) return;
     const el = Math.floor((s.dur - remaining()) / 60000);
-    S().session = null; A.save(); stopTimerUI();
+    A.Session.clear(); stopTimerUI();
     if (s.mode !== 'break' && el >= 1) {
       A.finishSession(el, { partial: true, early: s.early, topic: s.topic, topicId: s.topicId, mode: s.mode });
       A.Dlg.vars.min = el;
@@ -562,9 +560,8 @@
     render();
   };
   const togglePause = () => {
-    const s = S().session; if (!s) return;
-    if (s.pausedAt) { s.paused += Date.now() - s.pausedAt; s.pausedAt = null; } else s.pausedAt = Date.now();
-    A.save(); tick();
+    if (!A.Session.togglePause()) return;
+    tick();
   };
 
   const resolvedTheme = () => {
@@ -726,12 +723,10 @@
     const sv = A.streakView(), p = A.phaseOf(k);
     if (dir.kind === 'absence' && op.checkAbsence) {
       const gap = op.checkAbsence;
-      if (sv.broken) s.seen.ret = k;
-      A.save();
+      if (sv.broken) A.Profile.markSeen('ret', k);
       const afterAbs = extraLines => {
         const lines = extraLines.slice();
-        if (!s.seen[p.id]) { s.seen[p.id] = k; lines.push(...A.LINES.chapter[p.id]); }
-        A.save();
+        if (!s.seen[p.id]) { A.Profile.markSeen(p.id, k); lines.push(...A.LINES.chapter[p.id]); }
         const q = A.Rel.question();
         if (q) askQuestion(lines, q); else say(lines, { choices: startChoices() });
       };
@@ -745,7 +740,7 @@
     }
     /* Priorità 2 (promessa pronta) o Priorità 3 (iniziativa di Hana) */
     if ((dir.kind === 'promise' || dir.kind === 'initiative') && dir.scene) {
-      if (!s.seen[p.id]) { s.seen[p.id] = k; A.save(); }
+      if (!s.seen[p.id]) A.Profile.markSeen(p.id, k);
       A.Rel.play(dir.scene, { done: () => say('happy|Allora, partiamo quando vuoi!', { choices: startChoices() }) });
       return;
     }
@@ -755,15 +750,14 @@
       dir.event.commit();
       lines.push(...dir.event.lines);
     }
-    if (op.abs) { if (sv.broken) s.seen.ret = k; }
-    else if (sv.broken && sv.was > 0 && s.seen.ret !== k) { s.seen.ret = k; lines.unshift(...A.LINES.ret); }
+    if (op.abs) { if (sv.broken) A.Profile.markSeen('ret', k); }
+    else if (sv.broken && sv.was > 0 && s.seen.ret !== k) { A.Profile.markSeen('ret', k); lines.unshift(...A.LINES.ret); }
     else {
       lines.unshift(A.Rel.greetLine(h));
       if (sv.willFreeze) lines.push('wink|Hai saltato un giorno, ma se studi oggi una protezione terrà viva la serie.');
       else if (sv.count >= 2) { A.Dlg.vars.streak = sv.count; lines.push(A.pick(A.LINES.streak)); }
     }
-    if (!s.seen[p.id]) { s.seen[p.id] = k; lines.push(...A.LINES.chapter[p.id]); }
-    A.save();
+    if (!s.seen[p.id]) { A.Profile.markSeen(p.id, k); lines.push(...A.LINES.chapter[p.id]); }
     const q = A.Rel.question();
     if (q) askQuestion(lines, q); else say(lines, { choices: startChoices() });
   };
@@ -868,8 +862,7 @@
     },
     close,
     theme: (a, b) => {
-      S().settings.theme = resolvedTheme() === 'dark' ? 'light' : 'dark';
-      A.save();
+      A.Profile.setSetting('theme', resolvedTheme() === 'dark' ? 'light' : 'dark');
       if (b && !reduceMotion()) {
         b.classList.remove('spin');
         void b.offsetWidth;
@@ -940,7 +933,7 @@
     start: m => { close(); startSession(+m || S().settings.focus); },
     five: () => { close(); startSession(5, 'five'); },
     startbreak: () => { close(); startSession(S().settings.brk, 'break'); },
-    dur: m => { S().settings.focus = +m; A.save(); render(); },
+    dur: m => { A.Profile.setSetting('focus', +m); render(); },
     cfilter: k => { U.st.cardFilter = k; render(); },
     mfilter: k => { U.st.mailFilter = k; render(); },
     hsub: k => {
@@ -998,8 +991,8 @@
       render();
     },
     rest: () => {
-      if (!A.canRest()) return;
-      A.day().rest = true; A.markActive(); A.save(); flush();
+      if (!A.Rifugio.markRest()) return;
+      flush();
       say(A.LINES.rest); render();
     },
     legacydownload: () => downloadJSON(S().legacyRaw, 'asd-quest-originale.json'),
@@ -1018,9 +1011,7 @@
     outcome: n => {
       const log = S().sessions[0], id = $('#resultTopic')?.value;
       if (!id || !log) { $('#resultTopic')?.focus(); return; }
-      log.topicId = id; log.result = +n;
-      if ((S().topics[id] || 0) < +n) ACT.star(id + ':' + n);
-      else A.save();
+      if (A.Session.recordOutcome(log, id, +n) === 'advance') ACT.star(id + ':' + n);
       $('#reflection').textContent = (A.saveStatus.ok ? 'Registrato · ' : 'Salvataggio non riuscito · ') + topicName(id) + ' · ' + LV_SHORT[+n];
     },
     library: id => library(id),
@@ -1107,11 +1098,8 @@
       render();
     },
     mood: k => {
-      const d = A.day(), m = A.LINES.mood[k], first = !d.mood;
-      d.mood = k; A.save();
-      A.emit('checkin');
-      if (first) A.reward({ bond: 3, why: 'Check-in con Hana' });
-      if (A.Letters) A.Letters.sync();
+      const m = A.LINES.mood[k];
+      A.Rifugio.setMood(k);
       const ex = flush();
       U.st.moodReply = k;
       say(m.say.concat(ex), { choices: [{ label: m.btn, fn: () => moodGo(k) }, { label: 'Più tardi', fn: () => { U.st.moodReply = null; render(); say('normal|Va bene. Io sono qui quando vuoi.'); } }] });
@@ -1147,8 +1135,7 @@
     wdone: () => {
       const txt = ($('#wBox') || {}).value || '';
       if (txt.trim().length < 10) { say('normal|Scrivi ancora un po’: anche frasi spezzate vanno benissimo.'); return; }
-      S().stats.worry++; A.emit('worry'); A.reward({ bond: 3, why: 'Svuota-preoccupazioni' });
-      if (A.Letters) A.Letters.sync();
+      A.Rifugio.logWorry();
       const first = txt.split(/[.!?\n]/).find(x => x.trim().length > 5) || '';
       modal(`<h2>Fatto</h2><p>Hai messo le preoccupazioni sul foglio, fuori dalla testa. Adesso puoi:</p>
         <div class="row"><button class="btn" data-act="burn">Bruciare il foglio</button><button class="btn soft" data-act="toreframe" data-arg="${esc(first.trim().slice(0, 200))}">Riformulare un pensiero</button></div>`);
@@ -1157,14 +1144,12 @@
     burn: () => modal(`<h2>Bruciato</h2><div class="burn" aria-hidden="true"></div><p>Il testo non è stato salvato.</p>
       <h3>Inizia la prova Moodle</h3>${examDurations()}<button class="btn ghost" data-act="close">Chiudi</button>`),
     toreframe: t => tools.reframe(t),
-    tpl: k => { const st = S().steps; st.task = st.task || { moodle: 'Prova Moodle a tempo', topic: 'Studiare un argomento nuovo', notes: 'Sistemare gli appunti' }[k]; st.list = TPL[k].map(t => ({ t: A.T(t), done: false })); A.save(); tools.passi(); },
+    tpl: k => { A.Rifugio.applyStepTemplate({ moodle: 'Prova Moodle a tempo', topic: 'Studiare un argomento nuovo', notes: 'Sistemare gli appunti' }[k], TPL[k]); tools.passi(); },
     stepchk: (i, b) => {
-      const it = S().steps.list[+i]; if (!it) return;
-      it.done = b.checked;
-      if (it.done && !it.rewarded) { it.rewarded = true; A.reward({ xp: 3, why: 'Micro-passo' }); A.emit('step'); flush(); }
-      A.save(); tools.passi();
+      if (A.Rifugio.toggleStep(i, b.checked)) flush();
+      tools.passi();
     },
-    stepdel: i => { S().steps.list.splice(+i, 1); A.save(); tools.passi(); },
+    stepdel: i => { A.Rifugio.deleteStep(i); tools.passi(); },
     drawwin: () => { const w = A.pick(S().wins); const el = $('#winPick'); el.hidden = false; el.textContent = `${A.fmtD(w.d)}: ${w.t}`; say('proud|Vedi? Questa l’hai fatta tu. Le prove contano più delle sensazioni.'); },
     letter: id => openLetter(id),
     unseal: id => { A.Letters.forceUnseal(id); openLetter(id); hud(); },
@@ -1176,11 +1161,10 @@
     },
     gift: id => { const g = A.GIFTS.find(x => x.id === id); if (A.buy('gift', id)) { sfx('card'); say([g.line].concat(flush())); render(); } },
     buyfreeze: () => { if (A.buy('freeze')) { say('wink|Protezione comprata. Se un giorno salti, la serie resta salva.'); render(); hud(); } },
-    outfit: id => { S().outfit = id; A.save(); A.Hana.draw(); say(A.pick(['happy|Ti piace? Mi sento già più motivata!', 'love|Questo vestito è il mio preferito. Grazie!'])); render(); },
+    outfit: id => { A.Profile.setOutfit(id); A.Hana.draw(); say(A.pick(['happy|Ti piace? Mi sento già più motivata!', 'love|Questo vestito è il mio preferito. Grazie!'])); render(); },
     bg: id => {
-      const sc = A.SCENES.find(x => x.id === id);
-      if (A.sceneOpen(sc)) S().bg = id; else if (!A.buy('bg', id)) return;
-      A.save(); A.drawScene($('#scene')); render(); hud();
+      if (!A.Profile.selectScene(id)) return;
+      A.drawScene($('#scene')); render(); hud();
     },
     progressfile: () => {
       const file = A.exportBackup('progress');
@@ -1281,13 +1265,10 @@
       } else toast('<b>Trasferimento non salvato</b>');
     },
     manualexam: f => {
-      const i = S().exams.push({ day: f.day.value, min: +f.minutes.value, score: '', errors: [] }) - 1;
-      A.save(); saveLog(i);
+      saveLog(A.Profile.addManualExam(f.day.value, f.minutes.value));
     },
     score: f => {
-      const i = +f.dataset.index;
-      S().exams[i].score = f.mark.value.trim().slice(0,24);
-      if (A.save()) toast('<b>Punteggio salvato</b>');
+      if (A.Profile.setExamScore(+f.dataset.index, f.mark.value)) toast('<b>Punteggio salvato</b>');
       else toast(`<b>${esc(A.saveStatus.err)}</b>`);
     },
     mistake: f => {
@@ -1297,47 +1278,38 @@
       saveLog(i);
     },
     onboard: f => {
-      S().name = f.name.value.trim().slice(0, 30); S().gender = f.gender.value; S().onboarded = true; S().seen.p0 = A.today();
-      A.save(true); requestPersist(); close(); render();
+      A.Profile.completeOnboarding(f.name.value, f.gender.value); requestPersist(); close(); render();
       const p = A.phaseOf(A.today());
       say(A.LINES.after_intro.concat(A.LINES.chapter[p.id] || []), { choices: [{ label: 'Solo 5 minuti', fn: () => startSession(5, 'five') }, { label: `Focus · ${S().settings.focus} min`, fn: () => startSession(S().settings.focus) }] });
-      S().seen[p.id] = A.today(); A.save();
+      A.Profile.markSeen(p.id);
     },
     settings: () => { flushSettingsInputs(); flashSaved('Salvato'); },
     addtopic: f => {
-      const n = f.n.value.trim(); if (!n) return;
-      S().custom.push({ id: 'c_' + Date.now().toString(36), g: f.g.value, n });
-      A.save(); render(); say('normal|Aggiunto. Ora anche questo conta per il boss del gruppo.');
+      if (!A.Profile.addCustomTopic(f.g.value, f.n.value)) return;
+      render(); say('normal|Aggiunto. Ora anche questo conta per il boss del gruppo.');
     },
     reframe: f => {
       const th = f.th.value.trim(), alt = f.alt.value.trim();
       if (!th || !alt) { say('normal|Scrivi almeno il pensiero automatico e quello più equilibrato.'); return; }
-      S().thoughts.unshift({ d: A.today(), sit: f.sit.value.trim(), th, ev: f.ev.value.trim(), alt });
-      A.emit('reframe'); A.reward({ bond: 2, why: 'Riformulazione' }); A.save();
+      A.Rifugio.addReframe({ sit: f.sit.value.trim(), th, ev: f.ev.value.trim(), alt });
       say(['proud|Ottimo lavoro. Il pensiero nuovo non deve essere positivo a tutti i costi: basta che sia più vero.'].concat(flush()));
       tools.reframe();
     },
     qa: f => { const q = A.QUESTIONS.find(x => x.id === f.dataset.q), v = f.a.value.trim(); if (!q || !v) return; close(); answered(q, v); },
-    task: f => { S().steps.task = f.task.value.trim(); A.save(); tools.passi(); },
-    step: f => { const t = f.t.value.trim(); if (!t) return; S().steps.list.push({ t, done: false }); A.save(); tools.passi(); },
+    task: f => { A.Rifugio.setTask(f.task.value.trim()); tools.passi(); },
+    step: f => { const t = f.t.value.trim(); if (!t) return; A.Rifugio.addStep(t); tools.passi(); },
     plan: f => {
-      S().plans.unshift({ if: f.if.value.trim(), then: f.then.value.trim(), d: A.today() });
-      S().plans = S().plans.slice(0, 20);
-      A.emit('plan'); A.save();
+      A.Rifugio.addPlan(f.if.value.trim(), f.then.value.trim());
       say(['happy|Piano salvato! Lo trovi anche nella pagina Oggi.'].concat(flush()));
       tools.piano();
     },
     woop: f => {
-      const w = { w: f.w.value.trim(), o: f.o.value.trim(), ob: f.ob.value.trim(), pl: f.pl.value.trim(), d: A.today() };
-      S().woops.unshift(w);
-      S().plans.unshift({ if: w.ob, then: w.pl, d: A.today() });
-      A.emit('plan'); A.checkAch(); A.save();
+      A.Rifugio.addWoop({ w: f.w.value.trim(), o: f.o.value.trim(), ob: f.ob.value.trim(), pl: f.pl.value.trim() });
       say(['proud|WOOP completato. Hai guardato l’ostacolo in faccia e hai già la risposta pronta.'].concat(flush()));
       tools.piano();
     },
     win: f => {
-      S().wins.unshift({ d: A.today(), t: f.t.value.trim() });
-      A.emit('win'); A.reward({ bond: 1, why: 'Vittoria salvata' }); A.save();
+      A.Rifugio.addWin(f.t.value.trim());
       say(['happy|Dentro il barattolo! Rileggilo quando hai dubbi.'].concat(flush()));
       tools.vittorie();
     }
@@ -1521,8 +1493,8 @@
     if (typeof matchMedia === 'function') matchMedia('(max-width:767px)').addEventListener?.('change', preferredScene);
     $('#shrink').addEventListener('click', e => {
       e.stopPropagation();
-      S().settings.compact = !$('#stage').classList.contains('compact');
-      preferredScene(); A.save();
+      A.Profile.setSetting('compact', !$('#stage').classList.contains('compact'));
+      preferredScene();
     });
     $('#stage').addEventListener('click', e => {
       if ($('#stage').classList.contains('compact') && !e.target.closest('#shrink')) {
@@ -1558,6 +1530,22 @@
     else if (A.saveStatus.recovered) toast('<b>Salvataggio recuperato</b><span>Ripristinato automaticamente dalla copia locale di sicurezza</span>');
     flush();
   };
+  const playStageFx = kind => {
+    const st = $('#stage');
+    if (!st || A.motion() === 'off') return;
+    const o = document.createElement('div');
+    o.className = kind === 'warm' ? 'warmov' : 'fadeov';
+    st.appendChild(o);
+    setTimeout(() => o.remove(), kind === 'warm' ? 4200 : 3500);
+  };
+  if (A.Rel) {
+    A.Rel.onEffect = (type, data) => {
+      if (type === 'scene') A.drawScene($('#scene'), data || undefined);
+      else if (type === 'fx') playStageFx(data);
+      else if (type === 'toast' && data) toast(data.html, data.tone);
+      else if (type === 'finish') { flush(); render(); }
+    };
+  }
   Object.assign(U.fn, { modal, close, setCleanup: fn => { cleanup = fn; }, render, hud, flush, toast, sfx, burst, applyTheme, resolvedTheme, stopTimerUI, runTimer, startSession, hudPrev, VIEWS, TAB });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   A.ui = { render, startSession, flush, toast, hud, syncAva, movePill, openSettings };

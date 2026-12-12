@@ -307,32 +307,14 @@ window.AQ = window.AQ || {};
     }
   };
   const applySetting = (key, rawVal) => {
-    const s = S(), st = s.settings;
-    if (key === 'name') s.name = String(rawVal || '').trim().slice(0, 30);
-    else if (key === 'gender' && ['m', 'f', 'n'].includes(rawVal)) s.gender = rawVal;
-    else if (key === 'focus') st.focus = Math.max(5, Math.min(240, Math.round(+rawVal || 25)));
-    else if (key === 'brk') st.brk = Math.max(1, Math.min(30, Math.round(+rawVal || 5)));
-    else if (key === 'exam') { st.exam = String(rawVal || ''); A.Letters.sync(true); }
-    else if (key === 'bundle') st.bundle = String(rawVal || '').trim().slice(0, 80);
-    else if (key === 'quiet') st.quiet = !!rawVal;
-    else if (key === 'sound') st.sound = !!rawVal;
-    else if (key === 'intensity') st.intensity = rawVal === 'intensa' ? 'intensa' : 'dolce';
-    else if (key === 'spicy') {
-      const was = !!st.spicy;
-      st.spicy = !!rawVal;
-      if (!st.spicy && s.outfit === 'night') { s.outfit = 'divisa'; A.Hana.draw(); }
-      if (A.Letters) A.Letters.sync();
-      if (!was && st.spicy) say(['heated|Ah, quindi togliamo i filtri, {nick}? ...Bene. Avevo giusto voglia di smettere di fare solo la brava tutor.'].concat(U.fn.flush()));
-    } else if (key === 'theme') {
-      st.theme = ['light', 'dark'].includes(rawVal) ? rawVal : 'system';
-      U.fn.applyTheme();
-    } else if (key === 'motion') {
-      st.motion = A.MOTIONS.includes(rawVal) ? rawVal : 'full';
-      U.fn.applyTheme();
+    const fx = A.Profile.applySetting(key, rawVal);
+    if (fx.redrawHana) A.Hana.draw();
+    if (fx.spicyOpened) say(['heated|Ah, quindi togliamo i filtri, {nick}? ...Bene. Avevo giusto voglia di smettere di fare solo la brava tutor.'].concat(U.fn.flush()));
+    if (fx.applyTheme) U.fn.applyTheme();
+    if (fx.redrawScene) {
       if (A.Hana.applyMotion) A.Hana.applyMotion();
       A.drawScene($('#scene'));
     }
-    A.save();
     requestPersist();
     U.fn.hud();
     syncSettingsVisuals();
@@ -345,15 +327,16 @@ window.AQ = window.AQ || {};
   const flushSettingsInputs = () => {
     clearTimeout(U.st.saveDebounce);
     const sh = $('#settingsShell'); if (!sh) return;
-    let changed = false;
-    const s = S(), st = s.settings;
     const g = sel => sh.querySelector(sel);
-    const nIn = g('input[data-set="name"]'); if (nIn && nIn.value.trim().slice(0, 30) !== s.name) { s.name = nIn.value.trim().slice(0, 30); changed = true; }
-    const fIn = g('input[data-set="focus"]'); if (fIn) { const v = Math.max(5, Math.min(240, Math.round(+fIn.value || 25))); if (v !== st.focus) { st.focus = v; changed = true; } }
-    const bIn = g('input[data-set="brk"]'); if (bIn) { const v = Math.max(1, Math.min(30, Math.round(+bIn.value || 5))); if (v !== st.brk) { st.brk = v; changed = true; } }
-    const eIn = g('input[data-set="exam"]'); if (eIn && eIn.value !== st.exam) { st.exam = eIn.value; A.Letters.sync(true); changed = true; }
-    const buIn = g('input[data-set="bundle"]'); if (buIn && buIn.value.trim().slice(0, 80) !== st.bundle) { st.bundle = buIn.value.trim().slice(0, 80); changed = true; }
-    if (changed) { A.save(); U.fn.hud(); }
+    const val = sel => { const el = g(sel); return el ? el.value : null; };
+    const changed = A.Profile.patchInputs({
+      name: val('input[data-set="name"]'),
+      focus: val('input[data-set="focus"]'),
+      brk: val('input[data-set="brk"]'),
+      exam: val('input[data-set="exam"]'),
+      bundle: val('input[data-set="bundle"]')
+    });
+    if (changed) U.fn.hud();
   };
   const stageImport = (txt) => {
     const parsed = A.parseBackup(txt);

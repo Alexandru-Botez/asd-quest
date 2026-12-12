@@ -19,23 +19,24 @@ Indice operativo snello (progressive disclosure): leggi solo questo file all'avv
 | Compito | File da leggere/modificare | Doc on-demand |
 |---|---|---|
 | Piano, argomenti, carte, missioni, obiettivi, titoli | `js/data.js` | `docs/ARCHITECTURE.md` |
-| Stato `AQ.S`, salvataggi/backup, XP, serie, Leitner, boss | `js/game.js` (`js/types.js`) | `docs/ARCHITECTURE.md` |
+| Stato `AQ.S`, salvataggi/backup, comandi `Session`/`Rifugio`/`Profile`, XP, serie, Leitner, boss | `js/game.js` (`js/types.js`) | `docs/ARCHITECTURE.md` |
 | Scene storia / appuntamenti / domande-eventi / promesse-iniziative | `js/story/scenes.js`, `js/story/dates.js`, `js/story/events.js`, `js/story/promises.js` | `docs/DESIGN-RELAZIONE.md` |
-| Motore relazione (`AQ.Rel`), regia, doppio tono, promesse | `js/rel.js` | `docs/DESIGN-RELAZIONE.md` |
+| Motore relazione puro (`AQ.Rel`, zero DOM, hook `onEffect`), regia, doppio tono, promesse | `js/rel.js` | `docs/DESIGN-RELAZIONE.md` |
 | Posta di Hana (lettere, cartoline, sorprese, risposte) | `js/letters.js` | `docs/DESIGN-RELAZIONE.md` |
 | Ossa, gesti, regia di Hana e registro vestiti (`OUTFIT_SPEC`) | `js/hana-rig.js` | `docs/DESIGN-MOTORE.md` |
 | WebGL `LiveMesh`, shader, espressioni, scenari | `js/hana.js` | `docs/ARCHITECTURE.md` |
 | Parser battute (`AQ.parseLine`) e typewriter (`AQ.Dlg`) | `js/dlg.js` | — |
 | Viste UI: Oggi/Percorso/Carte · Hana · Rifugio · Impostazioni · Sakura | `js/ui/study.js`, `js/ui/hana.js`, `js/ui/rifugio.js`, `js/ui/settings.js`, `js/ui/sakura.js` | `docs/DESIGN-OGGI.md`, `docs/DESIGN-LIVELLI.md` |
 | HUD, modali, timer, router, delega `ACT`/`FORMS`, `boot` | `js/ui.js`, `js/ui/shared.js`, `index.html` | `docs/DESIGN-BARRA.md` |
-| Stili globali e Sakura V4 | `css/style.css`, `css/emblem.css` | `docs/DESIGN-BARRA.md` |
+| Stili modulari (`@layer`) e Sakura V4 | `css/tokens.css`, `css/base.css`, `css/stage.css`, `css/views.css`, `css/hana-views.css`, `css/settings.css`, `css/emblem.css`, `css/responsive.css` | `docs/DESIGN-BARRA.md` |
+| Test modulari e linter architetturali (`--only=core\|rel\|ui\|hana\|fitness`) | `tests/verify.js`, `tests/suites/fitness.js` | — |
 
 ---
 
 ## 3. Invarianti e mine vaganti (NON rompere)
 
 1. **Zero bundler / zero ES modules:** niente `npm install`, CDN JS o `type="module"` (deve aprirsi via `file://`).
-2. **Ordine script fisso in `index.html`:** verificato da `EXPECTED_SCRIPTS` in `tests/verify.js`. Se aggiungi o sposti uno script, aggiorna `index.html`, `tests/verify.js` e rigenera `docs/CODE_MAP.md`.
+2. **Ordine script/CSS fisso e confini di layer:** verificati da `tests/suites/fitness.js`. Core puro (`data`, `game`, `rel`, `letters`, `story/*`) senza `document.*`; `rel.js` senza `A.ui` (usa `A.Rel.onEffect`); mutazioni di stato UI tramite comandi in `game.js` (`A.Session`, `A.Rifugio`, `A.Profile`, senza `A.save()` in `js/ui/*.js`). Se aggiungi o sposti file, aggiorna `index.html`, `tests/verify.js` e rigenera `docs/CODE_MAP.md`.
 3. **Retrocompatibilità salvataggi (`localStorage["asdquest.v1"]`):** ogni nuovo campo in `AQ.fresh()` va normalizzato anche in `AQ.sanitizeState()` dentro `js/game.js`.
 4. **Sicurezza XSS:** ogni testo dinamico/utente nei template HTML passa da `esc(...)` o `T(...)` (da `js/ui/shared.js`).
 5. **UI, temi e movimento:** usa `light-dark(...)` e variabili in `:root`; bersagli toccabili `>= 44px`; rispetta `AQ.motion()` (`full` / `lite` / `off`, dove `prefers-reduced-motion: reduce` vale sempre `off`); effetti decorativi solo con `AQ.motion() === 'full'`; un solo pulsante primario `.btn` per scheda.
@@ -51,8 +52,8 @@ Indice operativo snello (progressive disclosure): leggi solo questo file all'avv
 Dopo ogni modifica esegui:
 
 ```bash
-node tools/gen_code_map.js   # solo se hai cambiato struttura/sezioni/righe dei moduli
-node tests/verify.js         # obbligatorio: controlla test, contratti, fitness functions e freschezza CODE_MAP
+node tools/gen_code_map.js          # obbligatorio se hai cambiato struttura/sezioni/righe dei moduli
+node tests/verify.js                # obbligatorio: tutte le suite + linter architetturali (o --only=fitness|rel|ui|hana|core)
 ```
 
 Per test manuale nel browser: `python -m http.server 8765` → `http://localhost:8765` (data virtuale da console: `AQ.offset = N`).

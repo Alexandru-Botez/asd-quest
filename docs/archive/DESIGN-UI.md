@@ -1,6 +1,6 @@
 # Nuova interfaccia di ASD Quest: «Hana sempre presente»
 
-> **Stato: documento storico / parzialmente superato.** La barra in alto, la vista *Oggi* e la *Tessera* sono state ridefinite in [DESIGN-BARRA.md](DESIGN-BARRA.md), [DESIGN-OGGI.md](DESIGN-OGGI.md) e [DESIGN-LIVELLI.md](DESIGN-LIVELLI.md). Restano valide le regole trasversali su temi `light-dark()`, accessibilità (`44px`), gerarchia pulsanti e movimento ridotto.
+> **Stato: documento storico / parzialmente superato.** La barra in alto, la vista *Oggi* e la *Tessera* sono state ridefinite in [DESIGN-BARRA.md](../DESIGN-BARRA.md), [DESIGN-OGGI.md](../DESIGN-OGGI.md) e [DESIGN-LIVELLI.md](../DESIGN-LIVELLI.md). Restano valide le regole trasversali su temi `light-dark()`, accessibilità (`44px`), gerarchia pulsanti e movimento ridotto.
 
 ## Cosa resta uguale
 

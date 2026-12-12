@@ -1,0 +1,35 @@
+/* ASD Quest — ordine dei layer CSS, palette light-dark(), z-index e reset base. */
+@layer tokens, base, stage, views, hana, settings, emblem, responsive;
+
+@layer tokens {
+/* ASD Quest — interfaccia «Hana sempre presente» (vedi docs/DESIGN-BARRA.md, docs/DESIGN-OGGI.md, docs/DESIGN-LIVELLI.md).
+   VOICE: tenera e giocosa come una visual novel scolastica; incoraggia, non colpevolizza mai.
+   LAYOUT: desktop = colonna fissa con Hana a sinistra + contenuto a destra;
+           mobile  = striscia fissa con Hana in alto + barra delle sezioni in basso.
+   REGOLE: spaziature 4/8/12/16/24/32/48 · angoli 12/20/pillola · testo 13/15/17/20/26/34. */
+
+:root{color-scheme:light dark;
+  --bg:light-dark(#fde6ee,#1b1220);--ink:light-dark(#2d1a33,#f7e8ef);--muted:light-dark(#76586f,#c1a8ba);
+  --panel:light-dark(#fffafc,#271a2d);--panel2:light-dark(#fbeef3,#21162a);--line:light-dark(#f1c3d3,#4a3150);--field:light-dark(#fff,#1d1422);
+  --pink:#e5588a;--pinkD:#b93d68;--pinkT:light-dark(#b93d68,#ff8db4);--pinkS:light-dark(#ffd5e2,#4d2b40);
+  --teal:light-dark(#0e8b80,#36c9b6);--tealD:light-dark(#0a6b62,#1f9585);--tealT:light-dark(#fff,#08211e);--tealS:light-dark(#e2f5f2,#163430);
+  --gold:#e09a12;--goldT:light-dark(#8a5a00,#ffc65a);--goldS:light-dark(#fff3dc,#3a2414);--ice:light-dark(#2f86d6,#8cc4f5);
+  --red:#d9425b;--rc:#8c8f99;--rr:#2f86d6;--re:#9b4fd0;--rl:#e09a12;
+  --spring:cubic-bezier(.34,1.56,.64,1);
+  --r1:12px;--r2:20px;--hud:60px;--day:4px;--nav:0px;--side:clamp(360px,38vw,520px);
+  --z-stage:12;--z-dayline:19;--z-hud:20;--z-nav:30;--z-modal:50;--z-toast:60;--z-fx:80;--z-err:100}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:calc(var(--hud) + var(--day) + 16px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "M PLUS Rounded 1c",system-ui,"Segoe UI",sans-serif;overflow-x:clip;padding-bottom:var(--nav)}
+h2,h3,h4{line-height:1.15;margin:0;text-wrap:balance;font-weight:800}
+h2{font-size:26px}h3{font-size:20px}h4{font-size:17px}
+p{margin:0}a{color:var(--teal);font-weight:800}
+.small,small{font-size:13px;color:var(--muted)}
+.nw{white-space:nowrap;font-weight:800}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.ic{width:22px;height:22px;flex:none}.ic.pink{fill:var(--pink)}.ic.orange{fill:#f08a3a}.ic.fill{fill:currentColor;stroke:none}
+.ic.line{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.num{font-variant-numeric:tabular-nums}
+}
