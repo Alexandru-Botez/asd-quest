@@ -338,7 +338,8 @@
       dl.setAttribute('aria-valuenow', String(d.min));
       dl.title = `Oggi: ${d.min} / ${tg.min} min${d.min >= tg.min ? ' · obiettivo raggiunto!' : ''}`;
     }
-    if (dt) dt.textContent = `oggi ${d.min}/${tg.min} min`;
+    if (dt && tg.kind === 'off') dt.textContent = 'giorno libero';
+    else if (dt) dt.textContent = `oggi ${d.min}/${tg.min} min`;
 
     syncAva();
     hudPrev.init = true; hudPrev.lv = li.lv; hudPrev.xp = li.cur; hudPrev.need = li.need;
@@ -485,6 +486,12 @@
   const fmt = ms => { const t = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, p = n => String(n).padStart(2, '0'); return h ? `${h}:${p(m)}:${p(t % 60)}` : `${p(m)}:${p(t % 60)}`; };
   const startSession = (min, mode) => {
     if (S().session) return;
+    // Il timer sostituisce il dialogo. Una scena interrotta resta disponibile.
+    if (A.Rel.active) {
+      A.Rel.active = A.Rel.sceneTone = null;
+      A.Rel.sceneSerious = false;
+      A.Hana.wear(null); A.drawScene($('#scene'));
+    }
     mode = mode || 'focus';
     const h = A.now().getHours();
     const sel = $('#topicSel');
@@ -507,6 +514,7 @@
   };
   const runTimer = () => {
     clearInterval(tickT);
+    sceneLayout(false);
     $('#timer').hidden = false;
     $('#stage').classList.add('in-session');
     tickT = setInterval(tick, 250); tick();
@@ -530,6 +538,7 @@
   const stopTimerUI = () => {
     clearInterval(tickT); tickT = null;
     $('#timer').hidden = true; $('#stage').classList.remove('in-session');
+    sceneLayout(S().settings.compact);
     document.title = 'ASD Quest con Hana';
   };
   const complete = () => {
@@ -597,7 +606,7 @@
     const petal = '<svg class="pt" aria-hidden="true"><use href="#petal"/></svg>';
     return `<div class="week" role="group" aria-label="Questa settimana: tocca un giorno per i dettagli">${['L', 'M', 'M', 'G', 'V', 'S', 'D'].map((l, i) => {
       const x = A.addDays(mon, i), d = S().days[x], tg = A.target(x).min;
-      let st = x > k ? 'fut' : d && d.rest ? 'rest' : d && d.min >= tg ? 'done' : d && d.min > 0 ? 'part' : x < k ? 'miss' : '';
+      let st = A.offDay(x) ? 'rest' : x > k ? 'fut' : d && d.rest ? 'rest' : d && d.min >= tg ? 'done' : d && d.min > 0 ? 'part' : x < k ? 'miss' : '';
       if (x === k) st += ' today';
       const name = A.fmtD(x, { weekday: 'long', day: 'numeric', month: 'short' });
       return `<button type="button" class="wd ${st}" data-act="wday" data-arg="${x}" aria-label="${name}${d && d.min ? ` · ${d.min} minuti` : ''}"><i>${/done|part/.test(st) ? petal : ''}</i>${l}</button>`;
@@ -641,14 +650,22 @@
     const sims = examDurations();
     const durs = `<div class="chips durs" role="group" aria-label="Durata del focus">${[15, 25, 45, 50].map(m => `<button class="chip ${m === f ? 'on' : ''}" data-act="dur" data-arg="${m}" aria-pressed="${m === f}">${m}</button>`).join('')}</div>`;
     const topicSel = `<select id="topicSel" data-day="${k}" data-auto="${esc(next?.topicId || '')}" aria-label="Su cosa lavori?">${topicOptions(next?.topicId, 'Argomento libero')}</select>`;
-    const suggestion = next && !hot ? `<div class="study-tip"><div><b>Hana consiglia · ${next.min} min</b>
+    const exercise = A.Rel.exerciseFor();
+    const recovery = A.recovery();
+    const suggestion = next && (!hot || next.oral || exercise) ? `<div class="study-tip"><div><b>Hana consiglia · ${next.min} min</b>
       <p>${esc(topicName(next.topicId))} · ${esc(next.why)}</p></div>
-      ${next.exam != null ? `<button class="btn soft sm" data-act="examlog" data-arg="${next.exam}">Correggi</button>` :
+      ${next.oral ? '<button class="btn soft sm" data-act="oral">Riprova a voce</button>' :
+        exercise && next.exam === exercise.i && next.mistake === exercise.j ? `<button class="btn soft sm" data-act="exercise" data-arg="${exercise.i}:${exercise.j}">Prova con Hana</button>` :
+        next.exam != null ? `<button class="btn soft sm" data-act="examlog" data-arg="${next.exam}">Correggi</button>` :
         next.card ? `<button class="btn soft sm" data-act="dueone" data-arg="${esc(next.card)}">Ripassa</button>` : ''}</div>` : '';
     const links = `<div class="hero-links"><button class="link" data-act="five">Solo 5 minuti</button>${hot ? '' : `<button class="link" data-act="simtoggle" aria-expanded="${simOpen}">Simulazione Moodle ${simOpen ? '▾' : '▸'}</button>`}</div>${!hot && simOpen ? sims : ''}`;
     const bundle = s.settings.bundle ? `<p class="note pink">Premio abbinato: ${esc(s.settings.bundle)}</p>` : '';
     let hero;
-    if (d.rest && !met) {
+    if (t.kind === 'off' && !met) {
+      hero = `<article class="card hero rest-h"><h2>Giorno libero</h2>
+        <p>La serie è al sicuro. Oggi le missioni sono facoltative.</p>
+        <button class="btn soft" data-act="start" data-arg="${f}">Focus facoltativo · ${f} min</button>${links}</article>`;
+    } else if (d.rest && !met) {
       hero = `<article class="card hero rest-h">
         <div class="hero-main">${face('calm')}<div class="txt"><p class="kicker">Giorno di riposo</p><h2>Oggi ricarichi le energie</h2><p>La serie è salva. Riposare fa parte del piano: domani si riparte.</p></div></div>
         <div class="hero-links"><button class="link" data-act="start" data-arg="${f}">Studio comunque · ${f} min</button></div>
@@ -667,6 +684,7 @@
         <div class="hero-main"><div class="goalring">${ringSVG(d.min, t.min)}<div><b>${d.min}</b><span>/ ${t.min} min</span></div></div>
           <div class="txt"><p class="kicker">Prossimo passo · ${esc(t.label)}</p><h2>${esc(p.title)}</h2><p><b>${esc(p.fase)}.</b> ${esc(p.desc)}</p></div></div>
         ${suggestion}
+        ${recovery ? `<p class="small">Se ti va, dedica i primi ${recovery} minuti al passaggio rimasto in sospeso. L’obiettivo di oggi resta uguale.</p>` : ''}
         <div class="hero-opts">${durs}${topicSel}</div>
         <button class="btn big wide" data-act="start" data-arg="${f}">Inizia focus · ${f} min</button>
         ${links}${bundle}
@@ -674,6 +692,11 @@
     }
     const owned = Object.keys(s.cards).length, mood = d.mood && A.LINES.mood[d.mood];
     return `<section class="bento">
+      <div class="quick-start">
+        <button class="btn" data-act="start" data-arg="${f}">Focus · ${f} min</button>
+        <button class="btn soft" data-act="five">Solo 5 minuti</button>
+        ${!s.onboarded ? '<button class="link" data-act="introduce">Presentati a Hana</button>' : ''}
+      </div>
       <header class="greet"><h2>${greet}${s.name ? `, ${esc(s.name)}` : ''}</h2><p>${A.fmtD(k, { weekday: 'long', day: 'numeric', month: 'long' })} · ${esc(p.ch)}, ${phaseDay}${hot ? ' · <b class="pink-txt">giorno di prova</b>' : ''}</p></header>
       ${hero}
       <div class="study-nav"><button class="link" data-act="examlog">Registro Moodle${pending ? ' · ' + pending + ' da rifare' : ''}</button>
@@ -682,7 +705,7 @@
       <article class="card btile streak-t"><div class="ch"><h3>Serie</h3><span class="val">${sv.count} ${sv.count === 1 ? 'giorno' : 'giorni'}</span></div>
         ${weekStrip()}
         <p class="small">Record <b>${s.streak.best}</b> · protezioni <b>${s.streak.freezes}</b>. Per tenerla viva bastano 5 minuti totali di studio al giorno.</p>
-        ${d.rest ? '' : A.canRest() ? '<button class="btn ghost sm" data-act="rest">Oggi mi riposo · 1 volta a settimana</button>' : ''}
+        ${d.rest || t.kind === 'off' ? '' : A.canRest() ? '<button class="btn ghost sm" data-act="rest">Oggi mi riposo · 1 volta a settimana</button>' : ''}
       </article>
       <article class="card btile small-t"><div class="ch"><h3>Ripasso</h3><span class="big-n">${due}</span></div>
         <p class="small">${due ? (due === 1 ? 'carta da ripassare oggi.' : 'carte da ripassare oggi.') : owned ? 'Nessuna carta in scadenza oggi.' : 'Puoi esercitarti su tutte le domande, anche prima della prima pesca.'}</p>
@@ -716,15 +739,16 @@
   const dLong = k => A.fmtD(k, { weekday: 'long', day: 'numeric', month: 'long' });
   const phEnd = p => p.id === 'p6' ? A.addDays(p.from, 6) : p.to;
   const inDays = n => n === 0 ? 'oggi' : n === 1 ? 'domani' : `tra ${n} giorni`;
-  const activeGoal = () => { const t = A.today(); return A.PHASES.find(p => p.star && t <= p.to) || null; };
+  const activeGoal = () => { const t = A.today(); return A.phases().find(p => p.star && t <= p.to) || null; };
 
   const pathHero = () => {
     const t = A.today(), p = A.phaseOf(t), tg = A.target(t), exam = A.examDay(), left = A.diffDays(t, exam);
-    const chs = A.PHASES.filter(x => x.id !== 'p0' && x.id !== 'p6');
-    const start = chs[0].from, total = A.diffDays(start, A.PLAN_END) + 1;
+    const chs = A.phases().filter(x => x.id !== 'p0' && x.id !== 'p6');
+    const start = chs[0].from, total = A.diffDays(start, A.planEnd()) + 1;
     const nDay = Math.max(0, Math.min(total, A.diffDays(start, t) + 1));
     let line;
-    if (p.id === 'p0') line = `Prologo · il Capitolo 1 inizia <b>${inDays(A.diffDays(t, start))}</b>`;
+    if (tg.kind === 'off') line = 'Giorno libero · studio facoltativo';
+    else if (p.id === 'p0') line = `Prologo · il Capitolo 1 inizia <b>${inDays(A.diffDays(t, start))}</b>`;
     else if (p.id === 'p6') line = 'Epilogo · il lavoro grosso è fatto';
     else line = `${esc(p.ch)} · <b>giorno ${A.diffDays(p.from, t) + 1} di ${A.diffDays(p.from, p.to) + 1}</b> · ${tg.kind === 'std' ? 'obiettivo' : tg.kind === 'prova' ? 'prova a tempo ·' : 'correzione ·'} ${tg.min} min`;
     const cd = A.examPassed() ? '' : left > 0 ? `<div class="countdown"><b>${left}</b><span><strong>${left === 1 ? 'giorno' : 'giorni'} all’esame</strong>${dLong(exam)}</span></div>`
@@ -737,11 +761,11 @@
     return `<section class="path-hero">
       <div class="ph-top"><div><span class="oggi">Oggi</span><h2>${cap(dLong(t))}</h2><p>${line}</p></div>${cd}</div>
       <div class="tbar" role="img" aria-label="Giorno ${nDay} di ${total} del piano">${segs}<b class="tnow" style="left:${(pos / total * 100).toFixed(2)}%"></b></div>
-      <div class="tlab"><span>${dShort(start)} · inizio</span><span>${nDay} di ${total} giorni</span><span>${dShort(A.PLAN_END)} · fine piano</span></div>
+      <div class="tlab"><span>${dShort(start)} · inizio</span><span>${nDay} di ${total} giorni</span><span>${dShort(A.planEnd())} · fine piano</span></div>
     </section>`;
   };
 
-  const dayStrip = (st, t) => `<div class="dstrip" style="--n:${st.days.length}">${st.days.map(x => {
+  const dayStrip = (st, t) => `<div class="dstrip" style="--n:${Math.min(10, st.days.length)}">${st.days.map(x => {
     const isT = x.k === t, kind = A.target(x.k).kind, h = HOLI[x.k.slice(5)] || '';
     const pct = x.st === 'done' ? 100 : x.tg ? Math.min(100, Math.round(x.min / x.tg * 100)) : 0;
     const sub = isT ? 'oggi' : x.st === 'rest' ? 'riposo' : x.st === 'future' ? (h || (kind === 'prova' ? 'prova' : kind === 'corr' ? 'corr.' : '')) : x.min ? `${x.min}′` : '—';
@@ -756,7 +780,7 @@
 
   const vPiano = () => {
     const t = A.today(), s = S(), all = A.allTopics();
-    const list = A.PHASES.filter(p => p.id !== 'p6' || t > A.PLAN_END);
+    const list = A.phases().filter(p => p.id !== 'p6' || t > A.planEnd());
     const items = list.map(p => {
       const st = A.phaseStats(p), end = phEnd(p), cur = t >= p.from && t <= end, past = st.over;
       const skipped = p.id === 'p0' && st.total === 0;
@@ -781,6 +805,8 @@
       <div class="tl-card"><div class="tl-head"><h3>Esame di Algoritmi e Strutture Dati</h3><p>${status}</p></div>
       ${!passed && left === 0 ? '<button class="btn soft" data-act="examdone">Ho fatto l’esame</button>' : ''}</div></li>`);
     return `${pathHero()}
+    <div class="row"><button class="btn soft" data-act="plan">Pianifica un appello</button>
+      ${A.previousCampaign() ? '<button class="link" data-act="archive">Scarica la campagna precedente</button>' : ''}</div>
     <div class="legend"><span><i class="dr lg done"></i>obiettivo raggiunto</span><span><i class="dr lg part" style="--p:50"></i>un po’ di studio</span><span><i class="dr lg rest"></i>riposo</span><span><i class="dr lg today"></i>oggi</span><span><i class="lg-k">prova</i>giorno di prova Moodle</span></div>
     <ol class="tl">${items.join('')}</ol>`;
   };
@@ -810,13 +836,13 @@
     const f = topicFilter === 'todo' && !g0 ? 'all' : topicFilter || (g0 ? 'todo' : 'all');
     let banner;
     if (g0) {
-      const got = all.filter(x => lvOf(x) >= g0.star).length, miss = all.length - got, dl = A.diffDays(t, g0.to) + 1;
+      const got = all.filter(x => lvOf(x) >= g0.star).length, miss = all.length - got, dl = s.plan ? Math.max(1, A.phases().flatMap(p => p.study || []).filter(k => k >= t && k <= g0.to).length) : A.diffDays(t, g0.to) + 1;
       banner = `<section class="goal-hero ph-${g0.id}"><div class="gh-top"><div><span class="pchip">Obiettivo del ${esc(g0.ch)}</span><h2>Tutti gli argomenti a «${LV_SHORT[g0.star]}»</h2>
         <p>${miss ? `Ne ${miss === 1 ? 'manca' : 'mancano'} ${miss} · circa ${Math.ceil(miss / dl)} al giorno` : 'Obiettivo raggiunto: ottimo lavoro!'}</p></div>
         <div class="due-box"><small>entro</small><b>${wdS(g0.to)} ${dayN(g0.to)}</b><small>${mon3(g0.to)} · ${dl === 1 ? 'ultimo giorno' : `${dl} giorni`}</small></div></div>
         <div class="gh-bar">${meter(got, all.length, 'pinkbar thick')}<b>${got} / ${all.length}</b></div></section>`;
     } else banner = vhead('Argomenti e boss', 'Porta un gruppo a «Orale» su tutti gli argomenti per sconfiggere il suo boss.');
-    const lvls = `<div class="lvls">${[1, 2, 3].map(n => { const p = A.PHASES.find(x => x.star === n); return `<div class="lvl l${n}${g0 && g0.star === n ? ' on' : ''}"><div><span class="lnum">${n}</span><b>${LV_SHORT[n]}</b></div><small><span class="lch">${esc(p.ch)} · </span>entro <b>${dShort(p.to)}</b></small></div>`; }).join('')}</div>`;
+    const lvls = `<div class="lvls">${[1, 2, 3].map(n => { const p = A.phases().find(x => x.star === n); return `<div class="lvl l${n}${g0 && g0.star === n ? ' on' : ''}"><div><span class="lnum">${n}</span><b>${LV_SHORT[n]}</b></div><small><span class="lch">${esc(p.ch)} · </span>entro <b>${dShort(p.to)}</b></small></div>`; }).join('')}</div>`;
     const ord = A.GROUPS.flatMap(g => all.filter(x => x.g === g.id));
     const num = x => (String(x.n).match(/^(\d+)/) || [0, '+'])[1];
     const cnt = n => all.filter(x => lvOf(x) >= n).length;
@@ -836,6 +862,9 @@
       return `<article class="card boss g-${g.id}${dead ? ' dead' : ''}"><div class="boss-h"><span class="gbadge" aria-hidden="true">${esc(g.n.charAt(0))}</span><div class="boss-t">
         <div class="li-top"><h3>${esc(g.n)}</h3><span class="bname">${esc(g.boss)}</span></div>
         <div class="hprow">${meter(hp.left, hp.max, 'hpbar')}<span class="hp">${dead ? 'Sconfitto' : `PV ${hp.left}/${hp.max}`}</span></div></div></div>
+        ${g.id === 'tree' ? `<div class="study-tip"><div><b>La Quercia Sbilanciata · orale facoltativo</b>
+          <p>${A.oralTip() ? 'Da riprendere · ' + A.oralTip() : s.oral ? 'Prova completata · ' + A.fmtD(s.oral.day) : 'Tre chiavi, una rotazione doppia da spiegare a voce.'}</p></div>
+          <button class="btn soft sm" data-act="oral">${s.oral ? 'Riprova' : 'Prova a voce'}</button></div>` : ''}
         ${vis.length ? `<ul class="topics">${vis.map(row).join('')}</ul>` : `<p class="small">${f === 'todo' ? 'Niente da fare qui per questo traguardo.' : f === 'done' ? 'Ancora nessun argomento completato.' : 'Nessun argomento.'}</p>`}</article>`;
     }).join('');
     return `${migration(s)}${banner}${lvls}${heat}${chips}<div class="bosses">${groups}</div>
@@ -1127,6 +1156,8 @@
   /* tessera dello studente: stemma, titolo, collezione dei titoli (docs/DESIGN-LIVELLI.md) */
   const vTessera = () => {
     const s = S(), li = A.levelInfo(), now = A.titleNow(), tier = A.tier(li.lv);
+    const exam = A.parseD(A.examDay());
+    const year = exam.getFullYear() - (exam.getMonth() < 8 ? 1 : 0);
     const stampLv = pendingStamp, parts = A.emblemParts();
     const rankPath = A.TIERS.map(t => `<li class="rank${li.lv >= t.from ? ' reached' : ''}" data-tier="${t.id}"${t === tier ? ' aria-current="step"' : ''}>
       <i aria-hidden="true"></i><b>${esc(t.n)}</b><small>Liv. ${t.from}</small></li>`).join('');
@@ -1150,7 +1181,7 @@
     return `<section class="tess rank" data-tier="${tier.id}" aria-label="Tessera dello studente">
         <div class="tess-cover">
           ${emblemAtmosphere(tier)}
-          <header class="tess-uni"><span>Tessera dello studente</span><span>A.A. 2026/27</span></header>
+          <header class="tess-uni"><span>Tessera dello studente</span><span>A.A. ${year}/${String(year + 1).slice(-2)}</span></header>
           <div class="tess-main">
             <div class="tess-name"><p class="tess-university">Università di Hana</p><h2 id="tessera-title" tabindex="-1">${esc(now.n)}</h2>
               <span class="tess-rank">${TIER_PILL[tier.id]}</span>
@@ -1224,7 +1255,7 @@
       body = `<div class="hana-pane stack">
         <article class="card">
           <div class="ch"><div><p class="kicker">Personalizzazione</p><h3>Vestiti di Hana</h3></div><span class="pill">${esc(curOutfit)}</span></div>
-          <div class="thumbs">${A.OUTFITS.filter(o => !o.spicy || s.settings.spicy).map(o => { const open = A.outfitOpen(o); return `<button class="thumb ${s.outfit === o.id ? 'on' : ''}" data-act="outfit" data-arg="${o.id}" ${open ? '' : 'disabled'}><span class="pic" data-outfit="${o.id}"></span><b>${esc(o.n)}</b><small>${open ? (s.outfit === o.id ? 'Indossato' : 'Disponibile') : o.event ? `«${esc(A.BOND[o.tier].n)}» o 31 dic – 6 gen` : o.after ? `«${esc(A.BOND[o.tier].n)}» o dopo il 12 gen` : `Tappa «${esc(A.BOND[o.tier].n)}»`}</small></button>`; }).join('')}</div>
+          <div class="thumbs">${A.OUTFITS.filter(o => !o.spicy || s.settings.spicy).map(o => { const open = A.outfitOpen(o); return `<button class="thumb ${s.outfit === o.id ? 'on' : ''}" data-act="outfit" data-arg="${o.id}" ${open ? '' : 'disabled'}><span class="pic" data-outfit="${o.id}"></span><b>${esc(o.n)}</b><small>${open ? (s.outfit === o.id ? 'Indossato' : 'Disponibile') : o.event ? `«${esc(A.BOND[o.tier].n)}» o 31 dic – 6 gen` : o.after ? `«${esc(A.BOND[o.tier].n)}» o dopo il ${A.fmtD(A.planEnd())}` : `Tappa «${esc(A.BOND[o.tier].n)}»`}</small></button>`; }).join('')}</div>
         </article>
         <article class="card">
           <div class="ch"><div><p class="kicker">Atmosfera</p><h3>Scenari</h3></div><span class="pill">${esc(curScene)}</span></div>
@@ -1250,15 +1281,15 @@
       const timeline = `<ol class="rel-timeline" aria-label="Tappe della relazione">
         ${A.BOND.map((b, i) => {
           const done = couple || i < tier, cur = !couple && i === tier;
-          const tip = `${b.n}${i <= tier ? ' (raggiunta)' : ` · ${b.at} punti${b.from ? ' dal ' + A.fmtD(b.from) : ''}`}`;
+          const tip = `${b.n}${i <= tier ? ' (raggiunta)' : ` · ${b.at} punti${b.from ? ' dal ' + A.fmtD(A.milestone(b.from)) : ''}`}`;
           return `<li class="${cur ? 'on' : done ? 'done' : ''}" title="${esc(tip)}"><i>${done ? '✓' : i + 1}</i><span>${STAGE_SHORT[i]}</span></li>`;
         }).join('')}
         <li class="${couple ? 'on' : r.ended === 'friend' ? 'done' : ''}" title="${couple ? 'Insieme (raggiunta)' : r.ended === 'friend' ? 'Amicizia profonda' : 'Insieme · dopo l’esame'}"><i>♥</i><span>${couple ? 'Insieme' : r.ended === 'friend' ? 'Amici' : 'Esame'}</span></li>
       </ol>`;
       const nextHint = next
-        ? (next.from && k < next.from && s.bond >= next.at
-          ? `<b>Punti raggiunti!</b> «${esc(next.n)}» si sblocca il ${A.fmtD(next.from)}.`
-          : `Mancano <b>${Math.max(0, next.at - s.bond)} punti</b> per «${esc(next.n)}»${next.from && k < next.from ? ` (non prima del ${A.fmtD(next.from)})` : ''}.`)
+        ? (next.from && k < A.milestone(next.from) && s.bond >= next.at
+          ? `<b>Punti raggiunti!</b> «${esc(next.n)}» si sblocca il ${A.fmtD(A.milestone(next.from))}.`
+          : `Mancano <b>${Math.max(0, next.at - s.bond)} punti</b> per «${esc(next.n)}»${next.from && k < A.milestone(next.from) ? ` (non prima del ${A.fmtD(A.milestone(next.from))})` : ''}.`)
         : couple ? 'Siete insieme: gli appuntamenti di coppia e le lettere speciali sono sbloccati.' : 'Hai raggiunto l’ultima tappa prima dell’esame.';
 
       body = `<div class="hana-pane grid">
@@ -1385,7 +1416,7 @@
     const size = A.saveStatus.size || meta.size || JSON.stringify(s).length;
     const warn = needsExportHint(meta, sum);
     const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
-    const snapLbl = snap ? ({ 'pre-import': 'prima dell’ultimo import', 'pre-reset': 'prima dell’ultimo reset', undo: 'dallo stato precedente' }[snap.reason] || 'come copia locale') : '';
+    const snapLbl = snap ? ({ 'pre-import': 'prima dell’ultimo import', 'pre-reset': 'prima dell’ultimo reset', 'pre-plan': 'prima del cambio di piano', undo: 'dallo stato precedente' }[snap.reason] || 'come copia locale') : '';
     return `<div class="set-head"><h3>Salvataggio e condivisione</h3><p class="small">Ogni progresso si salva automaticamente in questo browser con una copia locale di emergenza. Scarica un file per fare backup o spostare il gioco su un altro dispositivo.</p></div>
       <div class="set-card save-health ${A.saveStatus.ok ? '' : 'is-err'}">
         <div class="sh-top">
@@ -1402,7 +1433,7 @@
       </div>
 
       <div class="set-card">
-        <div class="sc-title"><h4>Esporta e condividi</h4><p class="small">Crea un file portabile con tutto il profilo, la storia con Hana, le lettere e le carte.</p></div>
+        <div class="sc-title"><h4>Backup completo · dati personali</h4><p class="small">File, condivisione e codice includono nome, progressi, calendario, registro Moodle, errori, sessioni, lettere, risposte e storia con Hana, umore, pensieri riformulati, piani e vittorie del Rifugio, impostazioni ed eventuale profilo originale migrato. Il foglio bruciato non viene salvato. Le copie di emergenza e la campagna precedente restano nel browser.</p></div>
         <div class="save-cta">
           <button type="button" class="btn ${exportFlash === 'dl' ? 'ok-flash' : ''}" data-act="downloadsave">${icon(exportFlash === 'dl' ? 'i-check' : 'i-download')} ${exportFlash === 'dl' ? 'File scaricato!' : 'Salva su file (.json)'}</button>
           <button type="button" class="btn soft ${exportFlash === 'cp' ? 'ok-flash' : ''}" data-act="export">${icon(exportFlash === 'cp' ? 'i-check' : 'i-copy')} ${exportFlash === 'cp' ? 'Copiato!' : 'Copia codice'}</button>
@@ -1410,6 +1441,10 @@
         </div>
       </div>
 
+      <div class="set-card">
+        <div class="sc-title"><h4>Solo progressi</h4><p class="small">XP, petali, titoli, stelle del corso, carte e scadenze, totali di studio, boss, traguardi di studio e carte, premi dei capitoli. Esclude identità, relazione, Rifugio, cronologia, prove, argomenti personali e calendario. Importandolo riparti con un profilo nuovo.</p></div>
+        <button class="btn soft" data-act="progressfile">Scarica solo progressi</button>
+      </div>
       <div class="set-card">
         <div class="sc-title"><h4>Importa da file</h4><p class="small">Ripristina un salvataggio da un altro computer, telefono o backup precedente. Vedrai l’anteprima prima di sostituire i dati.</p></div>
         <label class="dropzone" id="dropzone" for="importFile">
@@ -1440,6 +1475,7 @@
         <div class="row">
           <button type="button" class="btn sm ghost" data-act="downloadsave">${icon('i-download')} Scarica prima un backup</button>
           <button type="button" class="btn sm danger" data-act="reset">Ricomincia da zero</button>
+          <button type="button" class="btn sm danger" data-act="erase">Elimina definitivamente</button>
         </div>
       </div>`;
   };
@@ -1497,7 +1533,7 @@
             </div>
             <div class="set-card">
               <div class="set-split">
-                <label class="field" style="flex:1">Data dell’esame (facoltativa)<input name="exam" data-set="exam" type="date" value="${esc(st.exam)}"></label>
+                <label class="field" style="flex:1">Data dell’esame (facoltativa)<input name="exam" data-set="exam" type="date" value="${esc(st.exam)}" ${s.plan ? 'disabled' : ''}>${s.plan ? '<small>Modifica le date da Percorso → Pianifica un appello.</small>' : ''}</label>
                 <span class="pill" id="examHintPill">${esc(examHint)}</span>
               </div>
               <label class="field">Premio abbinato<input name="bundle" data-set="bundle" maxlength="80" placeholder="Qualcosa che ti concedi solo mentre studi (es. playlist lo-fi)" value="${esc(st.bundle)}"></label>
@@ -1583,7 +1619,7 @@
   };
   const examHintText = () => {
     if (A.examPassed()) return 'Esame concluso';
-    if (!S().settings.exam) return 'Fine piano: ' + A.fmtD(A.PLAN_END);
+    if (!S().settings.exam) return 'Fine piano: ' + A.fmtD(A.planEnd());
     return cap(inDays(A.diffDays(A.today(), A.examDay())));
   };
   const syncSettingsVisuals = () => {
@@ -1686,7 +1722,11 @@
       $('#modalBox').innerHTML = `<button class="x" data-act="close" aria-label="Chiudi">×</button>` + renderSettingsShell(true);
     }
     render();
-    if (line) say(line);
+    if (line) {
+      A.Rel.active = A.Rel.sceneTone = null;
+      A.Rel.sceneSerious = false;
+      say(line);
+    }
     if (S().session) runTimer();
   };
   const vOpzioni = () => `<section class="settings-inline">${renderSettingsShell(false)}</section>`;
@@ -1869,8 +1909,16 @@
   };
 
   const startChoices = () => [{ label: `Inizia focus · ${S().settings.focus} min`, fn: () => startSession(S().settings.focus) }, { label: 'Solo 5 minuti', fn: () => startSession(5, 'five') }, { label: 'Come mi sento', fn: () => { location.hash = 'rifugio'; } }];
-  const expand = () => { const st = $('#stage'); if (st && st.classList.contains('compact')) { st.classList.remove('compact'); if (A.Hana && A.Hana.mesh) A.Hana.mesh.resume(); $('#shrink').setAttribute('aria-expanded', 'true'); $('#shrink').setAttribute('aria-label', 'Riduci la scena'); } };
-  const toStage = expand;
+  const sceneLayout = compact => {
+    const st = $('#stage'), btn = $('#shrink');
+    const mini = !!compact && !S().session && typeof matchMedia === 'function' && matchMedia('(max-width:767px)').matches;
+    st.classList.toggle('compact', mini);
+    if (A.Hana?.mesh) { if (mini) A.Hana.mesh.pause(); else A.Hana.mesh.resume(); }
+    btn.setAttribute('aria-expanded', String(!mini));
+    btn.setAttribute('aria-label', mini ? 'Mostra il dialogo con Hana' : 'Riduci la scena');
+    btn.hidden = !!S().session;
+  };
+  const toStage = () => { sceneLayout(false); window.scrollTo(0,0); };
   /* scelte da offrire a fine sessione secondo la Regia: 1. scena -> 2. promessa -> 3. iniziativa + appuntamento */
   const storyChoices = dir => {
     const ch = [], d = dir || A.Rel.direct('after');
@@ -2055,7 +2103,41 @@
   };
 
   /* ---------- azioni ---------- */
+  const weekNames = ['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];
+  let previewPlan = null;
+  const planForm = spec => {
+    const start = spec?.start || A.today(), end = spec?.end || A.addDays(start, 32);
+    const week = spec?.weekdays || [1,2,3,4,5];
+    modal(`<h2>Pianifica un appello</h2>
+      <p class="small">Scegli almeno sei giornate di studio entro un anno. L’ultima giornata può coincidere con l’esame.</p>
+      <form class="form" data-form="previewplan">
+        <label>Inizio<input type="date" name="start" required value="${start}"></label>
+        <label>Fine del piano<input type="date" name="end" required value="${end}"></label>
+        <label>Esame<input type="date" name="exam" required value="${spec?.exam || A.addDays(end, 1)}"></label>
+        <fieldset class="plan-week"><legend>Giorni di studio</legend>${[1,2,3,4,5,6,0].map(n =>
+          `<label><input type="checkbox" name="weekdays" value="${n}" ${week.includes(n) ? 'checked' : ''}>${weekNames[n]}</label>`).join('')}</fieldset>
+        <p role="alert" id="planError"></p><button class="btn">Anteprima</button>
+      </form>`);
+  };
   const ACT = {
+    plan: () => planForm(S().plan),
+    editplan: () => planForm(previewPlan),
+    applyplan: () => {
+      if (S().session) return toast('<b>Termina prima la sessione in corso</b>');
+      if (JSON.stringify(previewPlan) === JSON.stringify(S().plan)) {
+        close(); return toast('<b>Questo piano è già attivo</b>');
+      }
+      if (!A.applyPlan(previewPlan)) return profileError();
+      previewPlan = null;
+      close(); afterStateReplace('happy|Il nuovo calendario è pronto. Andiamo un giorno alla volta.');
+      toast('<b>Piano applicato</b><span>Trovi la campagna precedente in Percorso.</span>');
+    },
+    archive: () => {
+      const old = A.previousCampaign();
+      if (!old) return;
+      try { downloadJSON(JSON.stringify(old), 'asd-quest-campagna-' + (old.settings.exam || A.PLAN_END) + '.json'); }
+      catch { toast('<b>Download non riuscito</b>'); }
+    },
     close,
     theme: (a, b) => {
       S().settings.theme = resolvedTheme() === 'dark' ? 'light' : 'dark';
@@ -2090,6 +2172,43 @@
       if (i < 1) return;
       applySetting(arg.slice(0, i), arg.slice(i + 1));
     },
+    exercise: id => {
+      const item = A.Rel.exerciseFor();
+      if (!item || id !== item.i + ':' + item.j) return render();
+      toStage();
+      if (A.Rel.active) return toast('<b>Concludi prima il dialogo con Hana</b>');
+      const group = A.TOPICS.find(t => t.id === item.e.topicId).g;
+      const p = A.Rel.promiseOf(group === 'graph' ? 'graphs_review' : 'avl_teach');
+      const due = p && ['pending','postponed'].includes(p.status) && p.when.afterDay <= A.today();
+      A.Rel.play({ ...A.exerciseScene(item, due ? p : null), id: 'exercise', noSeen: true, promise: true });
+    },
+    oral: () => modal(`<p class="kicker">La Quercia Sbilanciata · orale facoltativo</p>
+      <h2>Ribilancia l’AVL</h2><p>Inserisci in ordine <b>30, 10, 20</b> in un AVL vuoto. Disegna l’albero e spiega a voce quale nodo si sbilancia e perché la rotazione conserva l’ordine delle chiavi.</p>
+      <p class="small">Nessuna registrazione. Stelle e vittorie restano invariate.</p>
+      <p>Quali rotazioni hai scelto?</p>
+      <button class="btn soft wide" data-act="rotation" data-arg="r">Solo a destra su 30</button>
+      <button class="btn soft wide" data-act="rotation" data-arg="lr">Sinistra su 10, poi destra su 30</button>
+      <button class="btn soft wide" data-act="rotation" data-arg="rl">Destra su 10, poi sinistra su 30</button>`),
+    rotation: choice => {
+      const ok = choice === 'lr';
+      if (!ok && !A.recordOral('rotation')) return profileError();
+      modal(`<p class="kicker">La Quercia Sbilanciata · verifica</p>
+        <h2>${ok ? 'Rotazione corretta' : 'Rivediamo il caso sinistra-destra'}</h2>
+        <p>30 ha a sinistra 10, che ha a destra 20. Il dislivello di 30 è due. Ruota a sinistra su 10 e poi a destra su 30.</p>
+        <pre class="avl-tree" aria-label="Radice 20, figlio sinistro 10, figlio destro 30">    20
+   /  \\
+ 10    30</pre>
+        <p>Ora i sottoalberi hanno la stessa altezza. La visita in ordine resta 10, 20, 30, quindi la proprietà di ricerca è salva.</p>
+        ${ok ? `<p>Hai spiegato sia il bilanciamento sia l’ordine?</p>
+          <button class="btn wide" data-act="oralresult" data-arg="done">Sì, ho spiegato entrambi</button>
+          <button class="btn soft wide" data-act="oralresult" data-arg="explanation">Riprendo la spiegazione domani</button>` :
+          '<p>Domani ritroverai l’ordine delle rotazioni in Oggi.</p><button class="btn wide" data-act="close">Chiudi</button>'}`);
+    },
+    oralresult: result => {
+      if (!A.recordOral(result)) return profileError();
+      close(); toast(result === 'done' ? '<b>Prova completata</b>' : '<b>Ripasso previsto per domani</b>');
+    },
+    introduce: () => { toStage(); onboard(); },
     start: m => { close(); startSession(+m || S().settings.focus); },
     five: () => { close(); startSession(5, 'five'); },
     startbreak: () => { close(); startSession(S().settings.brk, 'break'); },
@@ -2229,7 +2348,7 @@
       else close('#argomenti');
     },
     claim: id => {
-      const p = A.PHASES.find(x => x.id === id), r = A.claimChapter(p);
+      const p = A.phases().find(x => x.id === id), r = A.claimChapter(p);
       if (r) { sfx('level'); burst(); say([`proud|${p.ch} completato: ${Math.round(r.ratio * 100)}% dei giorni a obiettivo.`].concat(flush())); }
       render();
     },
@@ -2249,7 +2368,8 @@
     wday: x => {
       const k = A.today(), d = S().days[x], tg = A.target(x).min, m = d ? d.min : 0;
       const nm = A.fmtD(x, { weekday: 'long' }), N = nm.charAt(0).toUpperCase() + nm.slice(1);
-      if (x > k) say(`normal|${N}: ancora tutto da scrivere. Ci vediamo lì.`);
+      if (A.offDay(x)) say(`calm|${N} è un giorno libero. La serie è al sicuro.`);
+      else if (x > k) say(`normal|${N}: ancora tutto da scrivere. Ci vediamo lì.`);
       else if (d && d.rest) say(`calm|${N}: giorno di riposo. Anche quello fa parte del piano.`);
       else if (x === k) say(m >= tg ? `proud|Oggi: ${m} minuti su ${tg}. Obiettivo fatto!` : `focus|Oggi: ${m} minuti su ${tg}. Ne mancano ${tg - m}.`);
       else say(m ? `${m >= tg ? 'proud' : 'normal'}|${N}: ${m} minuti su ${tg}.` : `calm|${N}: niente studio. Si riparte, senza sensi di colpa.`);
@@ -2307,6 +2427,20 @@
       const sc = A.SCENES.find(x => x.id === id);
       if (A.sceneOpen(sc)) S().bg = id; else if (!A.buy('bg', id)) return;
       A.save(); A.drawScene($('#scene')); render(); hud();
+    },
+    progressfile: () => {
+      const file = A.exportBackup('progress');
+      try { downloadJSON(file.json, file.filename); }
+      catch { toast('<b>Download non riuscito</b>'); }
+    },
+    erase: () => {
+      close();
+      modal(`<h2>Eliminare tutti i dati locali?</h2>
+        <p>Perderai profilo, Rifugio, progressi, copie di sicurezza, campagna precedente e metadati in questo browser. L’operazione è irreversibile. Eventuali file già scaricati restano sul dispositivo.</p>
+        <form class="form" data-form="erase"><label>Scrivi ELIMINA per confermare
+          <input name="confirmErase" required pattern="ELIMINA" autocomplete="off"></label>
+          <button class="btn danger">Elimina definitivamente</button></form>
+        <button class="btn ghost" data-act="close">Annulla</button>`);
     },
     downloadsave: () => {
       const pack = A.exportBackup();
@@ -2391,6 +2525,30 @@
 
   /* ---------- moduli ---------- */
   const FORMS = {
+    erase: f => {
+      if (f.confirmErase.value !== 'ELIMINA') return;
+      if (!A.eraseProfile()) return toast('<b>Cancellazione incompleta</b><span>Verifica i permessi del browser e riprova.</span>');
+      erasedScreen();
+    },
+    previewplan: f => {
+      const data = new FormData(f);
+      const plan = A.makePlan({ start: data.get('start'), end: data.get('end'), exam: data.get('exam'),
+        weekdays: data.getAll('weekdays').map(Number) });
+      if (!plan) {
+        $('#planError').textContent = 'Controlla l’ordine delle date. Servono almeno 6 giorni disponibili e al massimo 365 giorni tra inizio ed esame.';
+        return;
+      }
+      previewPlan = plan.spec;
+      modal(`<p class="kicker">Anteprima · ${plan.days.length} giorni di studio</p>
+        <h2>Appello del ${A.fmtD(plan.spec.exam, {dateStyle:'long'})}</h2>
+        <p>${plan.spec.weekdays.map(n => weekNames[n]).join(' · ')}</p>
+        <ol class="plan-preview">${plan.phases.slice(1,6).map(p =>
+          `<li><b>${esc(p.fase)}</b> · ${A.fmtD(p.from)} – ${A.fmtD(p.to)}<br>${p.study.length} ${p.study.length === 1 ? 'giornata' : 'giornate'} · ${esc(p.hours)}</li>`).join('')}</ol>
+        <p class="small">I giorni liberi preservano la serie. Se salti un obiettivo, puoi riprenderlo nei primi 15 minuti della prossima giornata.</p>
+        <p class="small">Conservi progressi, premi già riscattati e storia con Hana. Riparte il conto alla rovescia. La campagna attuale diventerà la copia precedente, sostituendo quella archiviata e il punto di ripristino.</p>
+        <div class="row"><button class="btn" data-act="applyplan">Applica piano</button><button class="btn ghost" data-act="editplan">Modifica</button>
+        ${A.previousCampaign() ? '<button class="link" data-act="archive">Scarica prima la vecchia copia</button>' : ''}</div>`);
+    },
     transfer: f => {
       if (A.transferTopic(f.dataset.old, f.dest.value)) {
         render(); toast('<b>Progressi aggiornati</b>');
@@ -2460,7 +2618,20 @@
   };
 
   /* ---------- avvio ---------- */
+  const erasedScreen = () => {
+    A.erased = true;
+    clearTimeout(saveDebounce);
+    clearInterval(tickT);
+    A.S = A.fresh();
+    location.replace('#eliminato');
+    location.reload();
+  };
   const boot = () => {
+    if (location.hash === '#eliminato' && !A.saveMeta().savedAt && !S().onboarded) {
+      document.body.innerHTML = '<main class="card"><h1>Dati locali eliminati</h1><p>Le copie salvate in questo browser sono state rimosse.</p><button class="btn" id="restart">Inizia un nuovo profilo</button></main>';
+      $('#restart').addEventListener('click', () => { location.replace('#oggi'); location.reload(); });
+      return;
+    }
     applyTheme();
     /* su mobile lo scroll verso un elemento tiene conto dell'altezza di Hana in alto */
     const stage = document.querySelector('.stage');
@@ -2618,8 +2789,9 @@
     }
     /* un'altra scheda ha salvato: ricarica lo stato invece di sovrascriverlo */
     window.addEventListener('storage', e => {
-      if (e.key !== A.KEY) return;
-      A.S = A.load();
+      if (e.key !== A.KEY || A.erased) return;
+      if (e.newValue === null) return erasedScreen();
+      A.S = A.load(); sceneLayout(S().settings.compact);
       if (S().session && !tickT) runTimer(); else if (!S().session && tickT) stopTimerUI();
       applyTheme(); A.Hana.draw(); A.drawScene($('#scene')); render();
     });
@@ -2628,17 +2800,20 @@
     window.addEventListener('resize', () => movePill(true));
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => movePill(true));
     window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); onScroll(); });
-    /* su mobile la striscia di Hana si può ridurre; si riapre da sola quando Hana parla */
+    // L'arrivo di una battuta non sposta i comandi sotto il dito.
+    const preferredScene = () => sceneLayout(S().settings.compact);
+    preferredScene();
+    if (typeof matchMedia === 'function') matchMedia('(max-width:767px)').addEventListener?.('change', preferredScene);
     $('#shrink').addEventListener('click', e => {
       e.stopPropagation();
-      const st = $('#stage'), mini = st.classList.toggle('compact');
-      if (A.Hana && A.Hana.mesh) { if (mini) A.Hana.mesh.pause(); else A.Hana.mesh.resume(); }
-      e.currentTarget.setAttribute('aria-expanded', String(!mini));
-      e.currentTarget.setAttribute('aria-label', mini ? 'Mostra la scena' : 'Riduci la scena');
+      S().settings.compact = !$('#stage').classList.contains('compact');
+      preferredScene(); A.save();
     });
-    $('#stage').addEventListener('click', e => { if (!e.target.closest('#shrink')) expand(); }, true);
-    const say0 = A.Dlg.say.bind(A.Dlg);
-    A.Dlg.say = (l, o) => { expand(); return say0(l, o); };
+    $('#stage').addEventListener('click', e => {
+      if ($('#stage').classList.contains('compact') && !e.target.closest('#shrink')) {
+        e.stopPropagation(); toStage();
+      }
+    }, true);
     document.addEventListener('toggle', e => { if (e.target.id === 'setup') setupOpen = e.target.open; }, true);
     document.addEventListener('change', e => { if (e.target.id === 'topicSel') topicLabel(); });
     $('#hana').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#hana').click(); } });

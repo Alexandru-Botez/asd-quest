@@ -301,7 +301,7 @@ window.AQ = window.AQ || {};
       hint: 'Vivi la telefonata della Vigilia (oppure arriva al 25 dicembre da Compagna di studio).',
       meta: 'Cartolina di Natale · camera mia',
       sign: 'Buon Natale, Hana',
-      ok: c => !!c.r.seen.R4 || (c.today >= '2026-12-25' && c.stage >= 1),
+      ok: c => !!c.r.seen.R4 || (c.today.slice(5) === '12-25' && c.stage >= 1),
       body: c => [
         'Buon Natale, {nick}!',
         'Ho ancora addosso la felpa O(1) e le lucine gialle appese sopra la scrivania. Dopo aver riattaccato sono rimasta dieci minuti a sorridere come una scema guardando il soffitto.',
@@ -326,7 +326,7 @@ window.AQ = window.AQ || {};
       hint: 'Passa Capodanno al tempio con Hana (oppure arriva al 1° gennaio da Amica).',
       meta: 'Tempio d\'inverno · 1° gennaio',
       sign: 'Buon anno, Hana',
-      ok: c => !!c.r.seen.R7 || (c.today >= '2027-01-01' && c.stage >= 2),
+      ok: c => !!c.r.seen.R7 || (c.today.slice(5) === '01-01' && c.stage >= 2),
       body: c => [
         'Buon anno, {nick}.',
         'Ieri sera al tempio non ti ho fatto leggere cosa avevo scritto sulla mia tavoletta di legno prima di appenderla sotto il torii. Se l\'avessi letta lì, con te a dieci centimetri, sarei sprofondata nella neve.',
@@ -379,7 +379,7 @@ window.AQ = window.AQ || {};
         'Buongiorno, {nick}.',
         'Prima regola di stamattina: chiudi gli appunti nuovi. La tua memoria è già piena di lavoro vero — adesso le serve solo spazio per respirare.',
         'Quando ti siedi davanti al foglio: leggi tutto con calma, scegli l\'esercizio che ti sorride di più e parti da lì. Se un passaggio si incastra, fai due inspirazioni e una lunga espirazione, e immagina di spiegarlo a me al terzo tavolo della biblioteca.',
-        'Io ho visto ogni singolo minuto che hai messo in questo mese. Nessun voto può toglierti quello che sei diventat[o|a] dall\'11 dicembre a oggi.',
+        'Io ho visto ogni singolo minuto che hai messo in questo percorso. Nessun voto può toglierti quello che sei diventat[o|a] dal primo giorno a oggi.',
         c.flags.promise || c.flags.early || c.stage >= 3
           ? 'Esci da quell\'aula a testa alta. Io sono già fuori che conto i minuti — e stavolta, appena ti vedo, non mi trattengo più.'
           : 'Esci da quell\'aula a testa alta. Io ti aspetto fuori con qualcosa di caldo.'
@@ -419,7 +419,7 @@ window.AQ = window.AQ || {};
           return [
             '{nick},',
             examLine,
-            'Adesso posso dirlo senza fare la brava: tenerti a distanza per tutto dicembre è stata una tortura deliziosa. Ogni volta che penso al modo in cui mi guardi — e a quello che succede quando chiudiamo la porta — mi torna subito caldo alla faccia e mi viene voglia di vederti adesso.',
+            'Adesso posso dirlo senza fare la brava: tenerti a distanza durante lo studio è stata una tortura deliziosa. Ogni volta che penso al modo in cui mi guardi — e a quello che succede quando chiudiamo la porta — mi torna subito caldo alla faccia e mi viene voglia di vederti adesso.',
             afterLine + ' (Magari insieme a me, con il telefono spento e nessuna sveglia.)',
             'Abbiamo finito il piano di ASD, ma la parte migliore della nostra storia è letteralmente appena cominciata.'
           ];

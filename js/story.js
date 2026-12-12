@@ -140,7 +140,7 @@ window.AQ = window.AQ || {};
           ] }
       ] : [
         { lines: [
-            "calm|Stasera ripensavo all'11 dicembre. Eri così tes[o|a]... e anch'io avevo paura di non essere abbastanza brava ad aiutarti.",
+            "calm|Stasera ripensavo al nostro primo giorno. Eri così tes[o|a]... e anch'io avevo paura di non essere abbastanza brava ad aiutarti.",
             c.r.seen.R6
               ? 'love|Tu mi hai aiutata a non avere paura di parlare davanti a tutti. Io ti ho aiutat[o|a] a non avere paura di sederti a studiare. Siamo pari.'
               : 'love|Giorno dopo giorno hai trasformato la paura in costanza, e standoti accanto hai cambiato anche me.',
@@ -171,7 +171,7 @@ window.AQ = window.AQ || {};
       ] },
 
     { id: 'R7', t: 'Capodanno al tempio', at: ['open', 'after'], bg: 'tempio', outfit: 'kimono', bond: 15,
-      ok: c => (c.today === '2026-12-31' && c.hour >= 18) || c.today === '2027-01-01',
+      ok: c => (c.today.slice(5) === '12-31' && c.hour >= 18) || c.today.slice(5) === '01-01',
       beats: [
         { lines: [
             "happy|Eccoti! Ti piace il kimono? Me l'ha prestato mia nonna. Giuro che mi sento elegante il doppio ma cammino alla metà della velocità.",
@@ -193,7 +193,7 @@ window.AQ = window.AQ || {};
       end: c => { if (c.stage >= 3) c.r.flags.promise = true; } },
 
     { id: 'R4', t: 'Vigilia al telefono', at: ['open', 'after'], bg: 'camera', outfit: 'felpa', bond: 15,
-      ok: c => ((c.today === '2026-12-24' && c.hour >= 17) || c.today === '2026-12-25') && c.stage >= 1,
+      ok: c => ((c.today.slice(5) === '12-24' && c.hour >= 17) || c.today.slice(5) === '12-25') && c.stage >= 1,
       beats: [
         { lines: [
             'happy|Pronto? Sono io! Non disturbo, vero? Con le feste in casa c\'è sempre caos...',
@@ -233,7 +233,7 @@ window.AQ = window.AQ || {};
       ] },
 
     { id: 'R8', t: 'La presentazione', at: ['open', 'after'], bg: 'biblio', outfit: 'cardigan', bond: 15,
-      ok: c => !!c.r.seen.R6 && c.r.seen.R6 < c.today && c.today >= '2027-01-03' && !c.passed,
+      ok: c => !!c.r.seen.R6 && c.r.seen.R6 < c.today && c.today >= A.milestone('2027-01-03') && !c.passed,
       beats: [
         { lines: [
             'surprised|{nick}! {nick}! È andata! Ce l\'ho fatta!',
@@ -261,7 +261,7 @@ window.AQ = window.AQ || {};
 
     { id: 'R6', t: 'La sua paura', at: ['open', 'after'], bg: 'biblio', outfit: 'cardigan', bond: 15,
       /* finestra ampia: da Amica in poi, dal 29 dic fino a 2 giorni prima dell'esame, così non si perde mai per sbaglio */
-      ok: c => c.stage >= 2 && c.today >= '2026-12-29' && c.today <= A.addDays(c.exam, -2) && !c.passed,
+      ok: c => c.stage >= 2 && c.today >= A.milestone('2026-12-29') && c.today <= A.addDays(c.exam, -2) && !c.passed,
       beats: [
         { lines: [
             'worried|{nick}... posso chiederti un favore? Tra pochi giorni devo presentare il progetto della tesi davanti alla commissione.',
@@ -406,7 +406,7 @@ window.AQ = window.AQ || {};
       ] },
 
     { id: 'R3', t: 'La sfida', at: ['after'], bg: 'aula', bond: 8,
-      ok: c => c.stage >= 1 && c.today >= '2026-12-19',
+      ok: c => c.stage >= 1 && c.today >= A.milestone('2026-12-19'),
       beats: [
         { lines: ['wink|Palestra degli esercizi aperta! Ti propongo una sfida.', 'focus|Domani, una sessione a testa sullo stesso argomento: chi risolve più esercizi vince. Chi perde offre il matcha.'],
           ch: [
@@ -436,7 +436,7 @@ window.AQ = window.AQ || {};
       ] },
 
     { id: 'R5', t: 'Prova generale', at: ['after'], bg: 'camera', outfit: 'felpa', bond: 12,
-      ok: c => c.today >= '2026-12-28' && (c.last.mode === 'exam' || c.last.min >= 90),
+      ok: c => c.today >= A.milestone('2026-12-28') && (c.last.mode === 'exam' || c.last.min >= 90),
       beats: [
         { lines: [
             'worried|Prova a tempo finita. Adesso tocca aspettare la correzione... la parte in cui lo stomaco fa le capriole.',
@@ -629,7 +629,7 @@ window.AQ = window.AQ || {};
       { l: '«Fai finta che non l\'abbia detto» non funziona con me', tone: 'c', lines: ['shy|(Si nasconde metà faccia nella sciarpa.) ...Sapevo che non dovevo parlare!'] }
     ] }] },
 
-    { id: 'omikuji', kind: 'amici', t: 'Di nuovo al tempio', bg: 'tempio', outfit: 'kimono', ok: c => c.today >= '2026-12-31' && c.today <= '2027-01-06', beats: [{ lines: [
+    { id: 'omikuji', kind: 'amici', t: 'Di nuovo al tempio', bg: 'tempio', outfit: 'kimono', ok: c => (c.today.slice(5) === '12-31' || c.today.slice(5) <= '01-06'), beats: [{ lines: [
       'calm|Siamo tornati al tempio. Di giorno, con la neve sui tetti, sembra un altro mondo.',
       "happy|Peschiamo l'omikuji, il biglietto della fortuna? ...«Grande fortuna»! E il tuo?"
     ], ch: [
@@ -1010,7 +1010,7 @@ window.AQ = window.AQ || {};
     { id: 'ricorrenze', at: 'poke', min: 2, cd: 5, lines: ['happy|Ormai riconosco il tuo modo di scrivere le ricorrenze. Mi fa sorridere.'] },
     { id: 'parte', at: 'poke', min: 2, cd: 5, lines: ['love|Studiare con te è la parte migliore della mia giornata.'] },
     { id: 'hana_tired', at: 'open', min: 2, cd: 8, lines: ['sleepy|Oggi il turno in biblioteca era infinito: qualcuno ha rimesso i libri di Fisica negli scaffali di Informatica.', 'happy|Però appena ti vedo mi torna la carica.'] },
-    { id: 'hana_slides', at: 'open', min: 2, cd: 7, ok: c => c.today >= '2026-12-21' && !c.r.seen.R8 && !c.passed, lines: ['worried|Sto rifacendo la quarta slide della mia tesi da due giorni... a volte anche chi fa la tutor si blocca.', 'calm|Vederti andare avanti comunque mi dà coraggio, sai?'] },
+    { id: 'hana_slides', at: 'open', min: 2, cd: 7, ok: c => c.today >= A.milestone('2026-12-21') && !c.r.seen.R8 && !c.passed, lines: ['worried|Sto rifacendo la quarta slide della mia tesi da due giorni... a volte anche chi fa la tutor si blocca.', 'calm|Vederti andare avanti comunque mi dà coraggio, sai?'] },
     { id: 'hana_photo', at: 'poke', min: 2, cd: 7, lines: ['happy|Guarda la foto che ho fatto stamattina al parco: il ciliegio è tutto grigio e un po\' sfocato perché avevo le mani gelate.', 'wink|Però ad aprile viene perfetta, vedrai.'] },
 
     /* richiami alle risposte salvate & regali */
@@ -1121,6 +1121,35 @@ window.AQ = window.AQ || {};
   ];
 
   /* ---------- scene delle promesse: mantenere, cambiare idea o rimandare ---------- */
+  /* Il quesito controlla un concetto. Solo chi studia conferma la soluzione
+     dell'esercizio originale. Il testo libero resta nel dialogo in textContent. */
+  A.exerciseScene = (item, p) => {
+    const { e, i, j } = item, exam = A.S.exams[i];
+    const cards = A.cardsFor(e.topicId).map(id => A.CARDS.find(x => x.id === id));
+    const task = e.task.replace(/[|{}\[\]]/g, ' ').replace(/\s+/g,' ').trim();
+    const card = cards.find(c => task.toLowerCase().includes(c.n.toLowerCase())) || cards[0];
+    const [question, answer] = e.topicId === 'a19'
+      ? ['Tra Prim e Kruskal, quale fa crescere un solo albero?', 'Prim estende un solo albero. Kruskal unisce componenti diverse di una foresta.']
+      : [card.q, card.a];
+    const when = exam.day === A.addDays(A.today(),-1) ? 'Ieri' : 'Il ' + A.fmtD(exam.day);
+    const later = { l: 'Rimandiamo a domani', exercise: { i, j, e, action: 'later' },
+      resolvePromise: p && { id: p.id, status: 'postponed', days: 1 },
+      lines: ['calm|Va bene, lo teniamo per domani.'] };
+    const rate = solved => ({
+      l: solved ? 'Ho rifatto anche l’esercizio e torna' : 'Vorrei riprovarlo domani',
+      exercise: { i, j, e, action: solved ? 'solved' : 'retry' },
+      resolvePromise: p && { id: p.id, status: 'kept', outcome: 'ripasso svolto insieme' },
+      bond: p ? 5 : 0,
+      lines: [solved ? 'proud|Segnato! Hai collegato la regola al tuo esercizio.' : 'calm|Abbiamo fatto un passo. Domani ripartiamo da qui.']
+    });
+    return { t: 'Un esercizio con Hana', beats: [{
+      lines: [`normal|{nick}, ${when.toLowerCase()} hai annotato «${task}». Ti va di riprenderlo insieme?`,
+        'focus|' + question + ' Prova a rispondere a voce.'],
+      ch: [{ l: 'Ho risposto, confrontiamo', lines: ['happy|' + answer,
+        'normal|Ora riprova il tuo esercizio. Come va?'], ch: [rate(true), rate(false), later] }, later]
+    }] };
+  };
+
   A.PROMISE_SCENES = {
     avl_teach: (p, c) => ({
       t: 'La promessa sugli AVL',
@@ -1133,14 +1162,14 @@ window.AQ = window.AQ || {};
             : 'focus|Ho già preparato un foglio bianco e due penne colorate per le rotazioni. Ci mettiamo cinque minuti adesso?'
         ],
         ch: [
-          { l: 'Sì, spiegameli adesso!', tone: 't', bond: 5, resolvePromise: { id: p.id, status: 'kept', outcome: 'schema AVL fatto insieme' },
+          { l: 'Sì, spiegameli adesso!', tone: 't',
             lines: [
               'happy|Perfetto! Guarda: freccia sinistra-destra significa sempre «prima gira il figlio, poi gira la radice».',
               'normal|Proviamo un caso veloce: se inserisco un nodo nel sottoalbero sinistro del figlio destro, cosa fai per prima cosa?'
             ], ch: [
-              { l: 'Rotazione a destra sul figlio, poi a sinistra sulla radice', tone: 'c', set: { avlMastered: true },
+              { l: 'Rotazione a destra sul figlio, poi a sinistra sulla radice', tone: 'c', set: { avlMastered: true }, bond: 5, resolvePromise: { id: p.id, status: 'kept', outcome: 'risposta data insieme' },
                 lines: ['proud|Centro pieno! L\'hai visto subito senza esitare. Promessa mantenuta e tre punti d\'esame già in tasca!'] },
-              { l: 'Me lo fai rivedere con il disegnino?', tone: 't',
+              { l: 'Me lo fai rivedere con il disegnino?', tone: 't', resolvePromise: { id: p.id, status: 'postponed', days: 1 },
                 lines: ['calm|(Si sporge vicino a te e disegna le due frecce piano piano.) Eccolo qui: prima raddrizzi il gomito, poi ruoti in alto. Adesso è tuo!'] }
             ] },
           { l: 'Cambiamo idea: oggi preferisco i grafi', tone: 'c', bond: 3, resolvePromise: { id: p.id, status: 'changed', outcome: 'spostato sui grafi' },
@@ -1247,13 +1276,13 @@ window.AQ = window.AQ || {};
           'normal|Ho riassunto BFS, DFS, Dijkstra e Kruskal in quattro righe pulite. Ci buttiamo cinque minuti adesso o cambi programma?'
         ],
         ch: [
-          { l: 'Sì, facciamolo adesso!', tone: 't', bond: 5, resolvePromise: { id: p.id, status: 'kept', outcome: 'schema grafi completato' },
+          { l: 'Sì, facciamolo adesso!', tone: 't',
             lines: [
               'happy|Grande! Regola d\'oro: senza pesi è BFS; pesi positivi è Dijkstra; se ci sono pesi negativi scatta Bellman-Ford.',
               'focus|Test fulmineo: per trovare se un grafo orientato ha un ciclo, usi BFS o DFS?'
             ], ch: [
-              { l: 'DFS cercando archi all\'indietro!', tone: 'c', lines: ['proud|Esatto! Archi all\'indietro nella ricorsione. Il foglio bianco sui grafi è ufficialmente sconfitto!'] },
-              { l: 'Me lo segno accanto a DFS così non lo scordo più', tone: 't', lines: ['calm|Bravissim[o|a]: scriverlo a mano con le tue parole lo fissa dieci volte meglio.'] }
+              { l: 'DFS cercando archi all\'indietro!', tone: 'c', bond: 5, resolvePromise: { id: p.id, status: 'kept', outcome: 'risposta data insieme' }, lines: ['proud|Esatto! Archi all\'indietro nella ricorsione. Il foglio bianco sui grafi è ufficialmente sconfitto!'] },
+              { l: 'Me lo segno accanto a DFS così non lo scordo più', tone: 't', resolvePromise: { id: p.id, status: 'postponed', days: 1 }, lines: ['calm|Bravissim[o|a]: scriverlo a mano con le tue parole lo fissa dieci volte meglio.'] }
             ] },
           { l: 'Oggi preferisco ripassare un altro capitolo', tone: 'c', bond: 3, resolvePromise: { id: p.id, status: 'changed', outcome: 'spostato su altro argomento' },
             lines: ['normal|Nessun problema: i grafi non scappano. Seguire l\'argomento che senti più urgente oggi è la mossa giusta.'] },

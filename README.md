@@ -49,6 +49,22 @@ I progressi restano nel `localStorage` del browser (`asdquest.v1`). Dalla pagina
 
 La serie richiede cinque minuti complessivi di studio al giorno, salvo riposo e protezioni. Correggere una stella è sempre possibile. Il premio si ottiene solo superando il massimo raggiunto su quell’argomento.
 
+## Preparare un altro appello
+
+In **Percorso → Piano → Pianifica un appello** scegli inizio, fine, esame e giorni della settimana. Servono almeno sei giornate disponibili entro un anno. L’anteprima mostra il carico dei cinque capitoli. Puoi modificarla prima della conferma. I giorni liberi preservano la serie. Dopo un obiettivo saltato, Oggi suggerisce di dedicare al recupero fino a 15 minuti della sessione successiva.
+
+Conservi stelle, carte, registro, storia e premi già ottenuti. Il browser mantiene **una campagna precedente** completa. Puoi scaricarla da Percorso e importarla dalle Opzioni. Scaricala prima di applicare un altro piano se vuoi conservare più versioni.
+
+- **Oggi** propone un ripasso con Hana per gli errori di grafi e alberi in scadenza. Puoi rimandare senza registrare un tentativo. Dopo la risposta, conferma se hai rifatto anche l’esercizio originale.
+- **Percorso → Argomenti → Alberi** offre una prova orale facoltativa sulla Quercia Sbilanciata. Confronta la spiegazione con la soluzione e scegli cosa riprendere. L’app non registra l’audio e conserva le vittorie già ottenute.
+- **Su telefono** trovi Focus e Solo 5 minuti in alto. La freccia accanto a Hana salva la preferenza di visualizzazione. Durante il timer la scena si apre per mostrare i comandi.
+
+## Scegliere quali dati conservare
+
+In **Opzioni → Dati**, il backup completo include anche i testi del Rifugio, le risposte, il registro e l’eventuale profilo originale migrato. La campagna precedente si scarica separatamente. La copia **Solo progressi** trasferisce i risultati di studio, le carte con le scadenze e i premi del corso in un profilo nuovo. Importare una copia sostituisce il profilo attivo.
+
+**Ricomincia da zero** lascia una copia recuperabile. **Elimina definitivamente** richiede di digitare `ELIMINA` e rimuove anche le copie locali e i metadati. I file già scaricati restano sul dispositivo.
+
 ## Il piano di studio predefinito
 
 | Date | Capitolo | Fase | Obiettivo |
@@ -92,7 +108,7 @@ asd-quest/
 ## Personalizzare il corso
 
 - **Argomenti del tuo corso:** aggiungili direttamente dalla pagina *Percorso → Argomenti* oppure modifica `AQ.TOPICS` in `js/data.js`.
-- **Date del piano:** modifica `AQ.PHASES` in `js/data.js`.
+- Per cambiare le date usa **Percorso → Piano**. Il modello predefinito è in `AQ.PHASES` in `js/data.js`.
 - **Data dell'esame:** impostala nella pagina **Opzioni** per attivare il conto alla rovescia, la busta della mattina dell'esame e la scena finale *All'uscita*.
 - **Nuovi contenuti (carte, scene, lettere):** consulta le ricette pronte in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 

@@ -1232,6 +1232,96 @@ Object.entries(expectedAmb).forEach(([scId, cls]) => {
   assert(!finished.S.session && finished.S.exams.length === 1 && finished.S.stats.min === 120, 'Simulazione scaduta registrata alla riapertura');
   const again = reopen();
   assert(again.S.exams.length === 1 && again.S.stats.moodle === 1 && again.S.stats.min === 120, 'Ricaricare non accredita due volte la prova');
+
+  /* P2 · calendario, promesse, orale facoltativo e isolamento dei dati */
+  at('2027-03-01'); reset();
+  const spec = {start:'2027-03-01',end:'2027-03-31',exam:'2027-04-02',weekdays:[1,3,5]};
+  const model = JSON.stringify(A.PHASES), plan = A.makePlan(spec);
+  assert(plan.days.length === 14 && !A.S.plan && !storage.size, 'Anteprima del piano senza scritture');
+  assert(!A.makePlan({...spec,weekdays:[]}) && !A.makePlan({...spec,exam:'2027-03-23'})
+    && !A.makePlan({...spec,start:'2027-02-29'}) && !A.makePlan({...spec,exam:'2037-01-01'}), 'Validazione intervallo e disponibilità');
+  for (const n of [6,7,10,33,90,365]) {
+    const dates = A.makePlan({...spec, weekdays:[0,1,2,3,4,5,6],end:A.addDays(spec.start,n-1),exam:A.addDays(spec.start,n)});
+    const parts = dates.phases.slice(1,6);
+    assert(parts.every(p => p.study.length > 0) && parts[3].study.length >= 2 &&
+      parts.flatMap(p => p.study).join() === dates.days.join() && dates.days.length === n, 'Copertura esatta delle giornate · ' + n);
+  }
+  A.S.name = 'Fittizio'; A.S.rel.examDone = '2027-01-12'; A.S.bond = 500; A.S.rel.stage = 3;
+  A.S.topics.a08 = 3; A.S.claimed.boss_tree = A.today(); A.save(true);
+  const oldWrite = sandbox.localStorage.setItem;
+  for (const key of [A.ARCHIVE_KEY,A.SNAP_KEY,A.BAK_KEY,A.KEY]) {
+    sandbox.localStorage.setItem = (k,v) => { if (k === key) throw Error('quota'); oldWrite(k,v); };
+    assert(!A.applyPlan(spec) && !A.S.plan && !A.previousCampaign() && !A.getSnapshot(), 'Rollback nuovo appello · ' + key);
+    sandbox.localStorage.setItem = oldWrite;
+  }
+  assert(A.applyPlan(spec) && A.previousCampaign().rel.examDone === '2027-01-12' && !A.examPassed(), 'Nuovo appello e vecchia campagna indipendenti');
+  A.S = A.load();
+  assert(A.examDay() === spec.exam && A.S.topics.a08 === 3 && A.bondTier() === 3 && A.S.claimed.boss_tree, 'Riapertura senza regressione di tappe e vittorie');
+  assert(JSON.stringify(A.PHASES) === model && A.milestone('2026-12-19') === plan.phases[2].study[0], 'Tappe adattate senza mutare il calendario originale');
+  const p4 = A.phases()[4];
+  assert(A.phaseStats(p4).total === p4.study.length && p4.study.every((k,j) => A.target(k).kind === (j%2 ? 'corr':'prova')), 'Prova e correzione alternano solo sui giorni disponibili');
+  A.markActive(); at('2027-03-02');
+  assert(A.offDay(A.today()) && !A.recovery(), 'Giorno libero');
+  at('2027-03-03');
+  assert(!A.streakView().willFreeze && A.recovery() === 15, 'Recupero limitato al blocco iniziale');
+  A.markActive();
+  assert(A.S.streak.count === 2 && A.S.streak.freezes === 1,'Nessuna protezione consumata nei giorni liberi');
+  assert(!A.SCENE_BY.R4.ok({today:'2027-03-25',stage:3,hour:19}) &&
+    A.SCENE_BY.R4.ok({today:'2027-12-25',stage:3,hour:19}) && A.SCENE_BY.R7.ok({today:'2028-01-01',hour:12}), 'Festività reali anche negli anni successivi');
+  const victory = JSON.stringify(A.S.claimed), rewards = [A.S.xp,A.S.bond,A.S.petals].join();
+  click('oral'); click('rotation','r');
+  assert(A.S.oral.result === 'rotation' && getEl('modalBox').innerHTML.includes('sinistra su 10'), 'Rotazione errata con soluzione');
+  at('2027-03-05');
+  assert(A.nextStudy().oral && A.nextStudy().topicId === 'a08','L’orale ritorna in Oggi');
+  click('rotation','lr'); click('oralresult','explanation');
+  assert(A.load().oral.result === 'explanation', 'Punto debole della spiegazione persistito');
+  click('oralresult','done');
+  assert(!A.oralTip() && JSON.stringify(A.S.claimed) === victory && rewards === [A.S.xp,A.S.bond,A.S.petals].join(), 'Orale facoltativo e senza premi duplicati');
+
+  at('2027-03-06'); reset(); A.S.onboarded = true;
+  A.S.exams.push({day:'2027-03-05',min:120,errors:[]});
+  A.addMistake(0,'a19',A.ERROR_CAUSES[0],'Esercizio 17 · Prim e Kruskal',A.today());
+  A.addMistake(0,'a08',A.ERROR_CAUSES[1],'Esercizio 20 · AVL',A.today());
+  const gp = A.Rel.addPromise({id:'graphs_review',what:'Grafi',at:'after',afterDays:0});
+  const tp = A.Rel.addPromise({id:'avl_teach',what:'AVL',at:'after',afterDays:0});
+  const note = A.S.exams[0].errors[0], sayBefore = A.Dlg.say;
+  let answers;
+  A.Dlg.say = (lines, opts = {}) => { answers = opts.choices; if (!answers && opts.after) opts.after(); };
+  for (const mood of ['ansia','troppo']) {
+    A.day().mood = mood;
+    assert(!A.Rel.exerciseFor() && !A.Rel.duePromise('after'), 'Nessun richiamo automatico · ' + mood);
+  }
+  A.day().mood = null;
+  assert(A.Rel.promiseScene(tp).beats[0].lines.join().includes('Esercizio 20'), 'Promessa AVL collegata alla prova giusta');
+  const scene = A.Rel.promiseScene(gp);
+  assert(scene.beats[0].lines.join().includes('Esercizio 17') && scene.beats[0].lines.join().includes('solo albero'), 'Richiamo puntuale su Prim');
+  A.Rel.play(scene); answers[1].fn();
+  assert(!note.tries && !note.solved && note.due === '2027-03-07' && gp.status === 'postponed' && !A.S.bond,'Rinvio neutro');
+  at('2027-03-07'); A.Rel.play(A.Rel.promiseScene(gp)); answers[0].fn();
+  assert(gp.status !== 'kept' && !note.solved, 'Nessun credito prima della verifica');
+  answers[0].fn(); A.Dlg.say = sayBefore;
+  assert(note.solved && note.tries === 1 && gp.status === 'kept' && !A.Rel.exerciseFor('graph'), 'Soluzione esplicita sul solo esercizio selezionato');
+
+  const secret = 'NOME_PRIVATO';
+  A.S.name = secret; A.S.legacyRaw = secret; A.S.thoughts.push(secret); A.S.rel.answers.q = secret;
+  A.S.exams[0].score = secret; A.S.settings.bundle = secret; A.S.letters.replies.a = secret;
+  A.S.achClaimed.worry = A.today(); A.S.topics.a08 = 2; A.S.claimed.boss_graph = A.today();
+  A.S.stats.min = 190; A.S.review.avl = {due:A.today(),box:1,grade:0,private:secret};
+  A.S.custom = [{id:'private',n:secret,g:'tree'}]; A.S.extra = secret;
+  A.save(true);
+  const reduced = A.exportBackup('progress'), pub = A.parseBackup(reduced.json);
+  assert(pub.ok && !reduced.json.includes(secret) && !reduced.filename.includes(secret.toLowerCase()) && !A.saveMeta().lastExportAt, 'Export ridotto senza dati liberi o falso backup completo');
+  assert(pub.state.topics.a08 === 2 && pub.state.stats.min === 190 && pub.state.claimed.boss_graph &&
+    pub.state.review.avl.grade === 0 && !pub.state.achClaimed.worry && pub.state.exams.length === 0, 'Progressi didattici ripristinabili separatamente');
+  assert(A.exportBackup().json.includes(secret) && A.S.name === secret,'Profilo completo intatto');
+  assert(A.applyPlan(spec) && A.previousCampaign().name === secret,'Archivio separato prima della cancellazione');
+  storage.set('esterno','intatto');
+  const removeBefore = sandbox.localStorage.removeItem;
+  sandbox.localStorage.removeItem = () => { throw Error('no'); };
+  assert(!A.eraseProfile() && A.S.name === secret, 'Errore cancellazione segnalato');
+  sandbox.localStorage.removeItem = removeBefore;
+  assert(A.eraseProfile() && !A.save(true) && storage.size === 1 && storage.get('esterno') === 'intatto' &&
+    !A.load().name && !A.previousCampaign(), 'Cancellazione circoscritta a tutte le copie ASD Quest, anche dopo pagehide');
 }
 
 console.log(`ASD Quest verify: ${pass} passed, ${fail} failed`);

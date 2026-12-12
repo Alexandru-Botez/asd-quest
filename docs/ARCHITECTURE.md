@@ -118,7 +118,10 @@ Definito in `AQ.fresh()` dentro `js/game.js`:
     sealedSeen: { id: 'YYYY-MM-DD' },
     unsealed:   { id: 'YYYY-MM-DD' }
   },
+  plan: null,             // { start, end, exam, weekdays } con domenica = 0
+  oral: null,             // { day, result } con rotation, explanation o done
   settings: {
+    compact: true,        // preferenza per schermi fino a 767 px
     sound: true, focus: 25, brk: 5,
     bundle: '', exam: '', quiet: false,
     intensity: 'dolce',     // 'dolce' | 'intensa'
@@ -153,13 +156,19 @@ Definito in `AQ.fresh()` dentro `js/game.js`:
 
 Importazione, ripristino e reset passano per `AQ.applyBackup()`. Prima si scrive il profilo uscente in `.snap`, poi il nuovo in `.bak` e infine nella chiave primaria. Lo stato in memoria cambia solo dopo l’ultima scrittura. In caso di errore si tenta di ripristinare le copie precedenti in ordine inverso e si segnala il problema. I metadati restano facoltativi. Le scritture su chiavi diverse di localStorage non costituiscono una transazione atomica.
 
+Il cambio di piano archivia anche il profilo uscente in `asdquest.v1.campaign`, indipendente da `.snap`. La copia di soli progressi parte da `AQ.fresh()` e trasferisce esclusivamente campi ammessi. Esclude anche `legacyRaw` e i traguardi del Rifugio e di Hana. Il nome file e il riepilogo derivano dalla copia ridotta. `AQ.eraseProfile()` rimuove le cinque chiavi del gioco. Il blocco delle scritture evita che la chiusura della pagina ricrei il profilo.
+
 ### Calendario e missioni
 
-`AQ.PLAN_END` delimita i capitoli. `AQ.examDay()` usa la data scelta o, in mancanza, la fine del piano. `AQ.examPassed()` considera conclusa la prova dalla conferma esplicita o dalle 18 locali del giorno dell’appello. In mantenimento la timeline riepiloga la prima settimana, mentre Oggi continua senza un limite di sette giorni.
+`AQ.PHASES` e `AQ.PLAN_END` definiscono il modello originale. Le viste e le regole usano `AQ.phases()` e `AQ.planEnd()`. `AQ.makePlan()` ricostruisce le date dalle preferenze senza modificare lo stato. Riserva una giornata a ogni capitolo e una seconda alla correzione di Moodle. Distribuisce le altre secondo le durate originali. I giorni liberi sono esclusi da obiettivi di capitolo, assenze e interruzioni della serie. La missione facoltativa da cinque minuti permette comunque di giocare. `AQ.milestone()` colloca le tappe della relazione nella stessa frazione del rispettivo capitolo. Le festività seguono giorno e mese reali.
+
+`AQ.examDay()` usa la data scelta o, in mancanza, la fine del piano. `AQ.examPassed()` considera conclusa la prova dalla conferma esplicita o dalle 18 locali del giorno dell’appello. In mantenimento la timeline riepiloga la prima settimana, mentre Oggi continua senza un limite di sette giorni.
 
 `AQ.questsFor()` conserva i progressi e sostituisce automaticamente gli obiettivi irrealizzabili di oggi. La missione mattutina viene accreditata all’avvio di una sessione di studio dalle 5 alle 10:59. La scelta sostitutiva è deterministica e viene salvata. L’evento in corso ha precedenza sulla sostituzione, così anche l’ultima stella disponibile viene conteggiata.
 
 ### Studio, compatibilità e progressione
+
+`AQ.Rel.exerciseFor()` seleziona un errore aperto in scadenza. Le promesse sui grafi e sugli alberi possono usare `AQ.exerciseScene()` al posto della domanda generica. Il rinvio sposta la data senza consumare tentativi. La risposta sulla carta e la conferma di aver risolto l’esercizio sono passaggi distinti. `AQ.recordOral()` conserva l’ultimo esito della prova AVL separatamente da stelle e boss.
 
 `AQ.TOPIC_CARDS` collega argomenti e carte. La fonte delle scadenze è `review`. Le carte possedute mantengono anche scatola e scadenza per compatibilità con i vecchi client. La pratica libera evita `AQ.answer()`. `AQ.collect()` attiva solo le domande prive di programmazione. Il ripasso programmato conta una volta per giorno e ID anche se la risposta sbagliata torna subito disponibile.
 

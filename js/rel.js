@@ -5,7 +5,7 @@
   const say = (l, o) => A.Dlg.say(l, o);
   const $ = id => document.getElementById(id);
 
-  A.examDay = () => S().settings.exam || A.PLAN_END;
+  A.examDay = () => S().settings.exam || A.planEnd();
   /* l'esame è passato: pulsante «Ho fatto l'esame», oppure dalla sera (18:00) del giorno dell'esame */
   A.examPassed = () => { const k = A.today(), e = A.examDay(); return !!R().examDone || k > e || (k === e && A.now().getHours() >= 18); };
 
@@ -73,6 +73,12 @@
     if (x.promise) {
       const p = typeof x.promise === 'function' ? x.promise(c || ctx()) : x.promise;
       if (p) A.Rel.addPromise(p);
+    }
+    if (x.exercise) {
+      const { i, j, e, action } = x.exercise;
+      if (S().exams[i]?.errors[j] !== e || e.solved) return;
+      if (action === 'later') e.due = A.addDays(A.today(), 1);
+      else A.retryMistake(i, j, action === 'solved');
     }
     if (x.resolvePromise) {
       const rp = typeof x.resolvePromise === 'function' ? x.resolvePromise(c || ctx()) : x.resolvePromise;
@@ -193,17 +199,28 @@
       if (A.Letters) A.Letters.sync();
       return p;
     },
+    exerciseFor(group) {
+      const c = ctx();
+      if (c.seriousToday || c.s.settings.quiet || c.s.session || A.offDay(c.today)) return null;
+      return A.pendingErrors().find(({e}) => {
+        const g = A.TOPICS.find(t => t.id === e.topicId)?.g;
+        return e.due <= c.today && e.task && ['tree','graph'].includes(g) && (!group || g === group) && A.cardsFor(e.topicId).length;
+      }) || null;
+    },
     duePromise(at) {
       if (!S().onboarded || S().session || this.active) return null;
       const today = A.today(), list = ensurePromises(R());
       return list.find(p => (p.status === 'pending' || p.status === 'postponed')
+        && (!['avl_teach','graphs_review'].includes(p.id) || (!ctx().seriousToday && !S().settings.quiet && !A.offDay(today)))
         && (!at || p.when.at === 'any' || p.when.at === at)
         && p.when.afterDay <= today) || null;
     },
     promiseScene(p) {
       if (!p) return null;
       const spec = A.PROMISE_SCENES && A.PROMISE_SCENES[p.id];
-      const base = spec ? (typeof spec === 'function' ? spec(p, ctx()) : spec) : {
+      const group = { avl_teach: 'tree', graphs_review: 'graph' }[p.id];
+      const item = group && this.exerciseFor(group);
+      const base = item ? A.exerciseScene(item, p) : spec ? (typeof spec === 'function' ? spec(p, ctx()) : spec) : {
         t: 'Una promessa tra noi',
         beats: [{
           lines: [
@@ -531,7 +548,7 @@
     opening(opts = {}) {
       const c = ctx(), r = R(), out = { lines: [], absent: 0, checkAbsence: 0, event: null };
       if (r.lastOpen === c.today) return out;
-      const gap = r.lastOpen ? A.diffDays(r.lastOpen, c.today) - 1 : 0;
+      const gap = r.lastOpen ? A.studyGap(r.lastOpen, c.today) - 1 : 0;
       r.lastOpen = c.today; out.absent = gap;
       vars();
       if (opts.skipContent) { A.save(); return out; }

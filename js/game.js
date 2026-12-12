@@ -28,6 +28,7 @@ window.AQ = window.AQ || {};
   A.BAK_KEY = 'asdquest.v1.bak';
   A.SNAP_KEY = 'asdquest.v1.snap';
   A.META_KEY = 'asdquest.v1.meta';
+  A.ARCHIVE_KEY = 'asdquest.v1.campaign';
   A.fresh = () => ({
     v: 1, created: A.today(), name: '', gender: 'n', onboarded: false,
     xp: 30, petals: 20, bond: 0, titles: [1], lvPaid: 1,
@@ -37,7 +38,8 @@ window.AQ = window.AQ || {};
     owned: { bg: ['aula'] }, bg: 'aula', outfit: 'divisa',
     wins: [], plans: [], woops: [], thoughts: [], steps: { task: '', list: [] },
     tools: {}, seen: {}, letters: { unlocked: {}, read: {}, replies: {}, fav: {}, surprises: [], sealedSeen: {} }, claimed: {},
-    settings: { sound: true, focus: 25, brk: 5, bundle: '', exam: '', quiet: false, intensity: 'dolce', spicy: false, theme: 'system', motion: 'full' },
+    plan: null, oral: null,
+    settings: { compact: true, sound: true, focus: 25, brk: 5, bundle: '', exam: '', quiet: false, intensity: 'dolce', spicy: false, theme: 'system', motion: 'full' },
     /* relazione con Hana: tono (c = complice, t = tenero), tono di oggi, scene viste, scelte, risposte, eventi, promesse */
     rel: { c: 0, t: 0, todayTone: null, stage: 0, seen: {}, flags: {}, answers: {}, ev: {}, promises: [], nick: '', lastOpen: null, qDay: null, dateDay: null, lastDate: null, examDone: null, ended: null, pout: null },
     session: null, stats: { min: 0, sessions: 0, quiz: 0, worry: 0, moodle: 0, night: 0, breaks: 0, returns: 0, gifts: 0, firstBoss: '' }
@@ -62,9 +64,93 @@ window.AQ = window.AQ || {};
   A.tier = lv => { let t = A.TIERS[0]; A.TIERS.forEach(x => { if (lv >= x.from) t = x; }); return t; };
 
   const readJSON = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } };
-  const writeRaw = (key, str) => { localStorage.setItem(key, str); };
+  // Blocca anche gli autosalvataggi pendenti e quelli di pagehide.
+  A.erased = false;
+  const writeRaw = (key, str) => {
+    if (A.erased) throw new Error('Profilo eliminato');
+    localStorage.setItem(key, str);
+  };
+  A.eraseProfile = () => {
+    try {
+      for (const key of [A.ARCHIVE_KEY, A.SNAP_KEY, A.BAK_KEY, A.META_KEY, A.KEY]) {
+        localStorage.removeItem(key);
+        if (localStorage.getItem(key) !== null) throw new Error('Rimozione incompleta');
+      }
+      A.erased = true;
+      A.S = A.fresh();
+      return true;
+    } catch (e) { return saveError(e); }
+  };
   const record = x => !!x && typeof x === 'object' && !Array.isArray(x);
   const validDay = k => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k) && A.dkey(A.parseD(k)) === k;
+  /* Le date del corso originale sono il modello. Conserviamo solo i parametri. */
+  A.makePlan = spec => {
+    if (!record(spec)) return null;
+    const { start, end, exam, weekdays } = spec;
+    if (![start,end,exam].every(validDay) || start < '1901-01-01' || exam > '2098-12-31'
+        || end < start || exam < end || A.diffDays(start, exam) > 365 || !Array.isArray(weekdays)) return null;
+    const week = [1,2,3,4,5,6,0].filter(n => weekdays.includes(n));
+    const days = [];
+    for (let k = start; k <= end; k = A.addDays(k, 1)) {
+      if (week.includes(A.parseD(k).getDay())) days.push(k);
+    }
+    if (days.length < 6) return null;
+    const phases = A.PHASES.map(p => ({ ...p }));
+    Object.assign(phases[0], { from: A.addDays(start,-10), to: A.addDays(start,-1) });
+    Object.assign(phases[6], { from: A.addDays(end,1) });
+    // Quote proporzionali, con almeno un giorno per capitolo e due per prova e correzione.
+    const sizes = [1,1,1,2,1], weights = [8,5,4,9,7];
+    for (let i = 6; i < days.length; i++) {
+      const deficit = weights.map((w,j) => w * days.length / 33 - sizes[j]);
+      sizes[deficit.indexOf(Math.max(...deficit))]++;
+    }
+    let pos = 0;
+    sizes.forEach((size,i) => {
+      const p = phases[i+1];
+      p.from = i ? days[pos] : start;
+      p.study = days.slice(pos, pos + size);
+      pos += size;
+      p.to = i === 4 ? end : A.addDays(days[pos], -1);
+    });
+    return { spec: { start, end, exam, weekdays: week }, phases, days };
+  };
+  let cachedSpec, cachedPlan;
+  const calendar = () => {
+    const spec = A.S?.plan;
+    if (spec !== cachedSpec) { cachedPlan = A.makePlan(spec); cachedSpec = spec; }
+    return cachedPlan;
+  };
+  A.phases = () => calendar()?.phases || A.PHASES;
+  A.planEnd = () => calendar()?.spec.end || A.PLAN_END;
+  A.milestone = (date, state = A.S) => {
+    const plan = state === A.S ? calendar() : A.makePlan(state.plan);
+    if (!plan) return date;
+    const i = A.PHASES.findIndex(p => p.from <= date && date <= p.to);
+    const p = A.PHASES[i], days = plan.phases[i]?.study;
+    if (!days) return date;
+    return days[Math.round(A.diffDays(p.from,date) * (days.length-1) / A.diffDays(p.from,p.to))];
+  };
+  A.offDay = k => {
+    const plan = calendar();
+    return !!plan && k >= plan.spec.start && k <= plan.spec.end && !plan.spec.weekdays.includes(A.parseD(k).getDay());
+  };
+  A.recovery = () => {
+    const k = A.today(), days = calendar()?.days, i = days?.indexOf(k);
+    if (!(i > 0) || A.S.days[k]?.min) return 0;
+    const prev = days[i-1], d = A.S.days[prev];
+    if (prev < A.S.created || d?.rest) return 0;
+    return Math.max(0, Math.min(15, A.target(prev).min - (d?.min || 0)));
+  };
+  A.studyGap = (a,b) => {
+    let n = A.diffDays(a,b);
+    const spec = calendar()?.spec;
+    if (spec && n > 1) {
+      for (let k = a < spec.start ? spec.start : A.addDays(a,1); k < b && k <= spec.end; k = A.addDays(k,1)) {
+        if (A.offDay(k)) n--;
+      }
+    }
+    return n;
+  };
   const count = v => Math.floor(num(v, 0));
   const emptyDay = () => ({ min: 0, sessions: 0, q: {}, qs: null, chest: false, rest: false, mood: null });
   const validProfile = s => record(s) && (s.v === undefined || s.v === 1)
@@ -171,6 +257,12 @@ window.AQ = window.AQ || {};
     if (!['m', 'f', 'n'].includes(s.gender)) s.gender = 'n';
     s.onboarded = !!s.onboarded;
     if (!validDay(s.created)) s.created = f.created;
+    s.settings.compact = s.settings.compact !== false;
+    s.plan = A.makePlan(s.plan)?.spec || null;
+    if (s.plan) s.settings.exam = s.plan.exam;
+    s.rel.stage = Math.min(A.BOND.length - 1, count(s.rel.stage));
+    s.oral = record(s.oral) && validDay(s.oral.day) && ['rotation','explanation','done'].includes(s.oral.result)
+      ? { day: s.oral.day, result: s.oral.result } : null;
     if (!validDay(s.settings.exam)) s.settings.exam = '';
     if (!validDay(s.streak.last)) s.streak.last = null;
     for (const k of ['examDone','lastOpen','dateDay','qDay']) if (!validDay(s.rel[k])) s.rel[k] = null;
@@ -282,7 +374,7 @@ window.AQ = window.AQ || {};
     let lv = 1, rest = num(s.xp, 0, 0);
     while (rest >= 80 + 20 * lv) { rest -= 80 + 20 * lv; lv++; }
     const title = A.title(s);
-    const tier = A.bondTier(num(s.bond, 0, 0));
+    const tier = A.bondTier(num(s.bond, 0, 0), s);
     const stage = s.rel?.ended === 'couple' ? 'Insieme' : s.rel?.ended === 'friend' ? 'Amicizia profonda' : A.BOND[tier].n;
     const min = num(s.stats && s.stats.min, 0, 0) || Object.values(s.days || {}).reduce((acc, d) => acc + num(d && d.min, 0, 0), 0);
     const days = Object.values(s.days || {}).filter(d => d && (d.min > 0 || d.rest)).length;
@@ -362,15 +454,43 @@ window.AQ = window.AQ || {};
   };
 
   /* esportazione portabile (formato v2 con metadati, retrocompatibile in lettura con v1) */
-  A.exportBackup = () => {
+  // Lista positiva. Non copiare campi liberi, dati del Rifugio o copie storiche.
+  A.progressOnly = () => {
+    const s = A.S, out = A.fresh();
+    for (const key of ['xp','petals','lvPaid','pity']) out[key] = count(s[key]);
+    out.titles = A.TITLES.filter(t => s.titles.includes(t.lv)).map(t => t.lv);
+    for (const key of ['min','sessions','quiz','moodle']) out.stats[key] = count(s.stats[key]);
+    for (const { id } of A.TOPICS) {
+      out.topics[id] = count(s.topics[id]);
+      out.starMax[id] = count(s.starMax[id]);
+    }
+    for (const { id } of A.CARDS) {
+      const c = s.cards[id];
+      if (c) out.cards[id] = { n: count(c.n), box: count(c.box), due: validDay(c.due) ? c.due : A.today() };
+      if (s.review[id]) out.review[id] = cleanReview(s.review[id]);
+    }
+    for (const { id } of A.GROUPS) {
+      if (s.claimed['boss_' + id]) out.claimed['boss_' + id] = out.created;
+    }
+    for (const { id, cat } of A.ACH) {
+      if (cat !== 'studio' && cat !== 'carte') continue;
+      if (s.ach[id]) out.ach[id] = out.created;
+      if (s.achClaimed[id]) out.achClaimed[id] = out.created;
+    }
+    for (const { id } of A.PHASES) if (s.claimed[id]) out.claimed[id] = out.created;
+    return out;
+  };
+  A.exportBackup = (mode = 'full') => {
     const exportedAt = new Date().toISOString();
-    const summary = A.saveSummary(A.S);
-    const envelope = { app: 'asd-quest', format: 2, exportedAt, summary, state: A.S };
+    const limited = mode === 'progress';
+    const state = limited ? A.progressOnly() : A.S;
+    const summary = A.saveSummary(state);
+    const envelope = { app: 'asd-quest', format: 2, exportedAt, summary, state };
     const json = JSON.stringify(envelope, null, 2);
-    const slug = (A.S.name || 'salvataggio').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'salvataggio';
+    const slug = limited ? 'progressi' : (state.name || 'salvataggio').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'salvataggio';
     const filename = `asd-quest-${slug}-${A.today()}.json`;
     const meta = A.saveMeta();
-    writeMeta({ lastExportAt: exportedAt, exports: (meta.exports || 0) + 1 });
+    if (!limited) writeMeta({ lastExportAt: exportedAt, exports: (meta.exports || 0) + 1 });
     return { json, filename, exportedAt, summary, size: json.length };
   };
 
@@ -398,13 +518,30 @@ window.AQ = window.AQ || {};
     return { ok: true, state, summary, format, exportedAt, size: txt.length };
   };
 
+  A.previousCampaign = () => {
+    const old = readJSON(A.ARCHIVE_KEY);
+    return validState(old) ? A.sanitizeState(old) : null;
+  };
+  A.applyPlan = spec => {
+    const plan = A.makePlan(spec);
+    if (!plan || A.S.session) return false;
+    const s = A.S, k = A.today(), today = s.days[k];
+    if (JSON.stringify(plan.spec) === JSON.stringify(s.plan)) return true;
+    const days = { ...s.days };
+    // Una missione già pagata resta completata anche se il nuovo piano alza la soglia.
+    if (today?.q.minutes >= A.target(k).min) days[k] = { ...today, minutesPaid: true };
+    return A.applyBackup({ ...s, days, plan: plan.spec, settings: { ...s.settings, exam: plan.spec.exam },
+      rel: { ...s.rel, examDone: null, stage: Math.max(s.rel.stage, A.bondTier()) } }, 'pre-plan');
+  };
   A.applyBackup = (state, reason = 'pre-import') => {
     if (!validState(state)) return false;
     // La chiave primaria è l'ultima scrittura: le altre schede vedono solo profili confermati.
     const undo = [];
     try {
       const next = A.sanitizeState(state), json = JSON.stringify(next);
-      for (const [key, value] of [[A.SNAP_KEY, snapshotJSON(reason)], [A.BAK_KEY, json]]) {
+      const writes = [[A.SNAP_KEY, snapshotJSON(reason)], [A.BAK_KEY, json]];
+      if (reason === 'pre-plan') writes.unshift([A.ARCHIVE_KEY, JSON.stringify(A.S)]);
+      for (const [key, value] of writes) {
         const old = localStorage.getItem(key);
         writeRaw(key, value);
         undo.push([key, old]);
@@ -435,11 +572,12 @@ window.AQ = window.AQ || {};
   A.pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
   /* ---------- fasi e obiettivi ---------- */
-  A.phaseOf = k => A.PHASES.find(p => k >= p.from && k <= p.to) || A.PHASES[A.PHASES.length - 1];
+  A.phaseOf = k => A.phases().find(p => k >= p.from && k <= p.to) || A.phases()[k < A.phases()[0].from ? 0 : 6];
   A.target = k => {
     const p = A.phaseOf(k);
+    if (A.offDay(k)) return { min: 5, label: 'Giorno libero · studio facoltativo', kind: 'off' };
     if (p.alt) {
-      const i = A.diffDays(p.from, k);
+      const i = p.study ? p.study.indexOf(k) : A.diffDays(p.from, k);
       return i % 2 === 0 ? { min: p.min, label: 'Giorno di prova a tempo', kind: 'prova' } : { min: p.alt, label: 'Giorno di correzione', kind: 'corr' };
     }
     return { min: p.min, label: p.fase, kind: 'std' };
@@ -470,7 +608,13 @@ window.AQ = window.AQ || {};
     return got;
   };
   /* la tappa richiede sia i punti sia la data minima, così la storia non si brucia in pochi giorni */
-  A.bondTier = (b = A.S.bond) => { let i = 0; A.BOND.forEach((t, j) => { if (b >= t.at && (!t.from || A.today() >= t.from)) i = j; }); return i; };
+  A.bondTier = (b = A.S.bond, state = A.S) => {
+    let i = 0;
+    A.BOND.forEach((t, j) => {
+      if (b >= t.at && (!t.from || A.today() >= A.milestone(t.from, state) || (state.plan && state.rel.stage >= j))) i = j;
+    });
+    return i;
+  };
   A.syncStage = () => { const t = A.bondTier(); if (t > A.S.rel.stage) { A.S.rel.stage = t; ev('bond', { tier: t }); if (A.Letters) A.Letters.sync(true); A.save(); } };
 
   /* Coda di eventi che l'interfaccia mostra (toast, dialoghi). */
@@ -542,7 +686,7 @@ window.AQ = window.AQ || {};
     return d.qs.map(id => {
       const q = A.QUESTS[id];
       const n = q.n === 'target' ? A.target(k).min : q.n;
-      const prog = Math.min(n, d.q[id] || 0);
+      const prog = id === 'minutes' && d.minutesPaid === true ? n : Math.min(n, d.q[id] || 0);
       return { id, t: q.t.replace('{n}', n), n, prog, done: prog >= n, xp: q.xp, p: q.p };
     });
   };
@@ -574,7 +718,7 @@ window.AQ = window.AQ || {};
   A.streakView = () => {
     const st = A.S.streak, t = A.today();
     if (!st.last) return { count: 0, broken: false };
-    const gap = A.diffDays(st.last, t);
+    const gap = A.studyGap(st.last, t);
     if (gap <= 1) return { count: st.count, broken: false };
     const missed = gap - 1;
     return missed <= st.freezes ? { count: st.count, broken: false, willFreeze: missed } : { count: 0, broken: true, was: st.count };
@@ -585,7 +729,7 @@ window.AQ = window.AQ || {};
     let returned = false, froze = 0;
     if (!st.last) st.count = 1;
     else {
-      const gap = A.diffDays(st.last, t);
+      const gap = A.studyGap(st.last, t);
       if (gap === 1) st.count++;
       else if (gap > 1) {
         const missed = gap - 1;
@@ -631,7 +775,7 @@ window.AQ = window.AQ || {};
         d.moodle = true;
       }
     }
-    const extra = Math.min(min, Math.max(0, d.min - t.min * 1.5)), overCap = extra > 0;
+    const extra = Math.min(min, Math.max(0, d.min - (t.kind === 'off' ? 60 : t.min) * 1.5)), overCap = extra > 0;
     const xp = Math.round(min - extra / 2);
     if (before < 5 && d.min >= 5 && A.S.days[A.addDays(k,-1)]?.rest) A.S.stats.returns++;
     const p = Math.floor(min / 5) || (full ? 1 : 0);
@@ -746,18 +890,28 @@ window.AQ = window.AQ || {};
   };
   A.pendingErrors = () => A.S.exams.flatMap((exam, i) => exam.errors.map((e,j) => ({ e, i, j })))
     .filter(x => !x.e.solved).sort((a,b) => a.e.due.localeCompare(b.e.due));
+  A.recordOral = result => {
+    if (!['rotation','explanation','done'].includes(result)) return false;
+    const old = A.S.oral;
+    A.S.oral = { day: A.today(), result };
+    if (A.save()) return true;
+    A.S.oral = old;
+    return false;
+  };
+  A.oralTip = () => ({ rotation: 'Ordine delle rotazioni AVL', explanation: 'Spiegare equilibrio e ordine delle chiavi' })[A.S.oral?.result];
   A.nextStudy = () => {
     const k = A.today(), s = A.S, all = A.allTopics(), first = A.pendingErrors()[0];
     const focus = s.settings.focus;
-    if (first && first.e.due <= k) return { topicId: first.e.topicId, exam: first.i, min: focus,
+    if (first && first.e.due <= k) return { topicId: first.e.topicId, exam: first.i, mistake: first.j, min: focus,
       why: 'Correzione Moodle · ' + first.e.task };
+    if (A.oralTip() && s.oral.day < k) return { topicId: 'a08', oral: true, min: 5, why: A.oralTip() };
     const due = A.dueCards(), card = due.find(id => s.review[id].grade === 0) || due[0];
     if (card) {
       const t = all.find(x => A.cardsFor(x.id).includes(card));
       const why = s.review[card].grade === 0 ? 'Da riprovare' : 'Ripasso in scadenza';
       return { topicId: t?.id || '', card, min: focus, why: why + ' · ' + A.CARDS.find(x => x.id === card).n };
     }
-    const goal = A.PHASES.find(p => p.star && k <= p.to);
+    const goal = A.phases().find(p => p.star && k <= p.to);
     const remaining = all.filter(t => (s.topics[t.id] || 0) < (goal?.star || 3));
     const candidates = remaining.length ? remaining : all;
     const last = id => s.sessions.find(x => x.topicId === id)?.day || '';
@@ -911,8 +1065,12 @@ window.AQ = window.AQ || {};
   };
 
   /* ---------- vestiti e sfondi ---------- */
-  const inEvent = e => e && A.today() >= e[0] && A.today() <= e[1];
-  A.outfitOpen = o => (!o.spicy || !!A.S.settings.spicy) && (A.bondTier() >= o.tier || inEvent(o.event) || (o.after && A.today() > o.after));
+  const inEvent = e => {
+    if (!e) return false;
+    const [a,b] = e.map(x => x.slice(5)), k = A.today().slice(5);
+    return a <= b ? k >= a && k <= b : k >= a || k <= b;
+  };
+  A.outfitOpen = o => (!o.spicy || !!A.S.settings.spicy) && (A.bondTier() >= o.tier || inEvent(o.event) || (o.after && A.today() > A.planEnd()));
   A.sceneOpen = sc => sc.cost === 0 || A.S.owned.bg.includes(sc.id) || inEvent(sc.event);
   A.buy = (kind, id) => {
     if (kind === 'bg') {
@@ -942,22 +1100,23 @@ window.AQ = window.AQ || {};
   /* ---------- capitoli ---------- */
   A.phaseStats = p => {
     const t = A.today();
-    const end = p.to > A.PLAN_END && p.id === 'p6' ? A.addDays(p.from, 6) : p.to;
+    const end = p.to > A.planEnd() && p.id === 'p6' ? A.addDays(p.from, 6) : p.to;
     const days = [];
     const from = p.id === 'p0' && A.S.created > p.from ? A.S.created : p.from;
     for (let k = from; k <= end; k = A.addDays(k, 1)) {
       const d = A.S.days[k], tg = A.target(k).min;
+      if (A.offDay(k)) { days.push({ k, st: 'rest', min: d?.min || 0, tg, off: true }); continue; }
       let st = 'future';
       if (k < t) st = d && d.rest ? 'rest' : d && d.min >= tg ? 'done' : d && d.min > 0 ? 'part' : 'miss';
       else if (k === t) st = d && d.min >= tg ? 'done' : 'today';
       days.push({ k, st, min: d ? d.min : 0, tg });
     }
-    const met = days.filter(x => x.st === 'done' || x.st === 'rest').length;
-    return { days, met, total: days.length, over: t > end };
+    const met = days.filter(x => !x.off && (x.st === 'done' || x.st === 'rest')).length;
+    return { days, met, total: days.filter(x => !x.off).length, over: t > end };
   };
   A.claimChapter = p => {
     const s = A.phaseStats(p);
-    if (!s.over || A.S.claimed[p.id]) return null;
+    if (!s.total || !s.over || A.S.claimed[p.id]) return null;
     A.S.claimed[p.id] = A.today();
     const ratio = s.met / s.total;
     const xp = Math.round(60 + 140 * ratio), pt = Math.round(20 + 60 * ratio);

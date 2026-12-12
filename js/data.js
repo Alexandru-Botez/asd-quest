@@ -237,7 +237,7 @@ AQ.ACH = [
 AQ.LINES = {
   intro: [
     'happy|Ciao! Io sono Hana. Ho passato Algoritmi e Strutture Dati l\'anno scorso... e adesso tocca a te.',
-    'normal|Ho visto il tuo piano: dall\'11 dicembre al 12 gennaio, cinque fasi. Ti va se lo affrontiamo insieme, come un gioco?',
+    'normal|Ho visto il tuo piano: cinque fasi. Ti va se lo affrontiamo insieme, come un gioco?',
     'wink|Ogni minuto di studio diventa XP, petali e carte da collezionare. E quando l\'ansia si fa sentire, ci penso io.',
     'normal|Prima però dimmi come ti chiami.'
   ],
@@ -344,12 +344,12 @@ AQ.LINES = {
     bene: { l: 'Bene', say: ['happy|Che bello! Approfittiamone: è il momento giusto per l\'argomento più difficile.'], tool: 'focus', btn: 'Iniziamo' }
   },
   chapter: {
-    p0: ['normal|Oggi è il Prologo. Il Capitolo 1 inizia l\'11 dicembre.', 'wink|Se ti va, prova una sessione da 5 minuti per scaldarti. Così domani non parti da zero.'],
-    p1: ['normal|Capitolo 1: Il quaderno disordinato.', 'worried|Appunti sparsi tra Notion e le dispense della prof... sembra una lista concatenata senza puntatori!', 'happy|In questi 8 giorni li riordiniamo in Obsidian. Obiettivo: 3 ore al giorno. Ce la facciamo.'],
+    p0: ['normal|Oggi è il Prologo. Il Capitolo 1 si avvicina.', 'wink|Se ti va, prova una sessione da 5 minuti per scaldarti. Così rompiamo il ghiaccio.'],
+    p1: ['normal|Capitolo 1: Il quaderno disordinato.', 'worried|Appunti sparsi tra Notion e le dispense della prof... sembra una lista concatenata senza puntatori!', 'happy|Riordiniamoli in Obsidian. Puntiamo a 3 ore nei giorni di studio. Ce la facciamo.'],
     p2: ['normal|Capitolo 2: La palestra degli esercizi.', 'focus|La regola è: teoria, poi subito esercizi. Rileggere non basta, bisogna mettersi alla prova.', 'happy|Ogni argomento che rifai sale di una stella nella pagina Argomenti. Voglio vedere quelle stelle!'],
-    p3: ['calm|Capitolo 3: La mappa segreta. È Natale, quindi si va piano: un\'ora al giorno.', 'normal|Costruisci il tuo schema: passaggi chiave e complessità di ogni algoritmo. Scritto da te, non copiato.', 'wink|E buone feste! Un mochi me lo merito anch\'io, no?'],
-    p4: ['surprised|Capitolo 4: Le prove del drago Moodle!', 'focus|Un giorno prova a tempo, il giorno dopo correzione. Come all\'esame vero.', 'calm|Prima di ogni prova, 10 minuti nello Svuota-preoccupazioni: scrivere le paure libera la memoria di lavoro.'],
-    p5: ['normal|Capitolo 5: Le carte della memoria.', 'happy|Anki e prove pratiche: rispondi a voce, come all\'orale. Le carte che hai collezionato servono proprio a questo.', 'proud|Ultima settimana. Non sei più la persona dell\'11 dicembre.'],
+    p3: ['calm|Capitolo 3: La mappa segreta. Qui ci prendiamo un\'ora per volta.', 'normal|Costruisci il tuo schema: passaggi chiave e complessità di ogni algoritmo. Scritto da te, non copiato.', 'wink|Quando finiamo la mappa, ci prendiamo un mochi?'],
+    p4: ['surprised|Capitolo 4: Le prove del drago Moodle!', 'focus|Prima una prova a tempo, poi la correzione al prossimo incontro. Come all\'esame vero.', 'calm|Prima di ogni prova, 10 minuti nello Svuota-preoccupazioni: scrivere le paure libera la memoria di lavoro.'],
+    p5: ['normal|Capitolo 5: Le carte della memoria.', 'happy|Anki e prove pratiche: rispondi a voce, come all\'orale. Le carte che hai collezionato servono proprio a questo.', 'proud|Ultimo capitolo. Guarda quanta strada hai fatto.'],
     p6: ['proud|Il piano è finito. Comunque vada l\'esame, hai costruito qualcosa di vero.', 'love|Grazie per avermi fatto studiare con te. In bocca al lupo, {nick}!']
   }
 };
