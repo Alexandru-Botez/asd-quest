@@ -65,6 +65,7 @@ const byId = new Map();
 const getEl = id => { if (!byId.has(id)) byId.set(id, makeEl(id)); return byId.get(id); };
 const gearEl = makeEl('gear');
 
+const docListeners = {};
 const sandbox = {
   console, Math, Date, Object, Array, String, Number, Boolean, Set, Map, JSON, RegExp, Error,
   setTimeout: () => 1, clearTimeout: () => {}, setInterval: () => 1, clearInterval: () => {},
@@ -88,7 +89,7 @@ const sandbox = {
     },
     querySelectorAll: () => [],
     createElement: tag => Object.assign(makeEl(), { tagName: tag.toUpperCase() }),
-    addEventListener: () => {}
+    addEventListener: (ev, fn) => { (docListeners[ev] ||= []).push(fn); }
   }
 };
 sandbox.window = sandbox;
@@ -969,6 +970,137 @@ Object.entries(expectedAmb).forEach(([scId, cls]) => {
 
   A.now = origNow;
   A.offset = 0;
+}
+
+/* ---------- 19. P0: profili, appello e missioni ---------- */
+{
+  const origNow = A.now, originalWrite = sandbox.localStorage.setItem;
+  const clock = (day, hour) => { A.now = () => new Date(day + 'T' + String(hour).padStart(2, '0') + ':00:00'); };
+  const view = route => { sandbox.location.hash = '#' + route; A.ui.render(); return getEl('view').innerHTML; };
+  const click = (act, extra = {}) => {
+    const b = { dataset: { act, ...extra } };
+    docListeners.click.forEach(fn => fn({ target: { closest: () => b }, preventDefault() {} }));
+  };
+  clock('2026-12-30', 14);
+  const k = A.today();
+  storage.clear();
+  A.S = A.fresh();
+  A.S.name = 'Prima';
+  A.save(true);
+  const incoming = A.parseBackup(JSON.stringify({ v: 1, xp: 90, name: 'Dopo',
+    days: { [k]: { min: 15 } }, cards: { avl: { n: 1 } }, session: { mode: 'focus' } }));
+  assert(incoming.ok && incoming.state.days[k].q?.minutes === 15 && !incoming.state.session &&
+    incoming.state.cards.avl.box === 1 && incoming.state.cards.avl.due === k, 'Normalizza giorni, carte e timer incompleti');
+  for (const bad of [{app:'asd-quest',format:2,state:[]}, {app:'asd-quest',format:2,state:{}},
+    {app:'asd-quest',format:3,state:{xp:2}}, {v:1,days:[]}, {v:1,xp:20,days:{[k]:null}}]) {
+    assert(!A.parseBackup(JSON.stringify(bad)).ok, 'Rifiuta un profilo non valido prima della conferma');
+  }
+  const failWrite = key => { sandbox.localStorage.setItem = (keyIn, value) => {
+    if (keyIn === key) throw Object.assign(new Error('quota'), {name:'QuotaExceededError'});
+    originalWrite(keyIn, value);
+  }; };
+  assert(A.applyBackup(incoming.state) && A.S.name === 'Dopo', 'Importazione di un giorno parziale');
+  try { assert(view('oggi').includes('15'), 'Giorno incompleto visualizzabile'); }
+  catch (e) { assert(false, 'Giorno incompleto non renderizzato: ' + e.message); }
+  for (const key of [A.SNAP_KEY, A.BAK_KEY, A.KEY]) {
+    const before = A.S, stored = [A.KEY, A.BAK_KEY, A.SNAP_KEY].map(x => storage.get(x));
+    failWrite(key);
+    assert(!A.restoreSnapshot() && A.S === before && !A.saveStatus.ok, 'Ripristino fallito conserva il profilo attivo: ' + key);
+    assert(!A.applyBackup(A.fresh()) && A.S === before, 'Importazione fallita senza sostituzione: ' + key);
+    click('reset', {sure:'1'});
+    assert(A.S === before && [A.KEY,A.BAK_KEY,A.SNAP_KEY].every((x,i) => storage.get(x) === stored[i]), 'Reset fallito conserva anche copia e annullamento: ' + key);
+    sandbox.localStorage.setItem = originalWrite;
+  }
+  assert(A.restoreSnapshot() && A.S.name === 'Prima' && A.getSnapshot().summary.name === 'Dopo', 'Annullamento ancora disponibile dopo errore');
+  click('reset', {sure:'1'});
+  assert(!A.S.name && A.restoreSnapshot() && A.S.name === 'Prima', 'Reset riuscito e recuperabile');
+  storage.set(A.KEY, '[]');
+  assert(A.load().name === 'Prima' && A.saveStatus.recovered, 'Profilo principale strutturalmente corrotto recuperato da .bak');
+  const partial = { v: 1, xp: 100, days: { [k]: { min: 42, qs: ['minutes','missing','early'] }, bad: null } };
+  storage.delete(A.BAK_KEY);
+  storage.set(A.KEY, JSON.stringify(partial));
+  const salvaged = A.load();
+  assert(salvaged.xp === 100 && salvaged.days[k].min === 42 && !salvaged.days.bad && !salvaged.days[k].qs, 'Senza .bak recupera i giorni leggibili e rigenera le missioni sconosciute');
+  A.S = A.fresh();
+  A.S.bond = 650;
+  assert(A.saveSummary().stage === A.Rel.stageName(), 'Anteprima del backup rispetta le date della relazione');
+
+  A.S = A.fresh();
+  A.S.settings.exam = '2027-02-20';
+  clock('2027-02-04', 14);
+  const future = view('mappa');
+  assert(future.includes('<b>16</b><span><strong>giorni all’esame') && future.includes('febbraio') && !future.includes('Fatto. Comunque') &&
+    getEl('cdN').textContent === '16', 'Appello spostato dopo il piano, stessa data per HUD e timeline');
+  assert(!view('oggi').includes('23 di 7') && view('oggi').includes('Mantenimento'), 'Mantenimento senza contatore oltre il limite');
+  clock('2027-02-20', 14);
+  assert(view('mappa').includes('Oggi è l’esame') && !A.examPassed(), 'Giorno della prova');
+  clock('2027-02-20', 18);
+  assert(view('mappa').includes('exam past') && !getEl('cdBox').classList.contains('urgent'), 'Fine prova coerente con la storia alle 18');
+  clock('2026-12-15', 12);
+  A.S.settings.exam = '2026-12-20';
+  const earlyExam = view('mappa');
+  assert(earlyExam.includes('<b>5</b><span><strong>giorni all’esame') && earlyExam.indexOf('tl-item exam') < earlyExam.indexOf('tl-item ph-p3'), 'Appello anticipato in ordine cronologico');
+  A.S.rel.examDone = A.today();
+  assert(view('mappa').includes('exam past') && getEl('cdN').textContent === '—', 'Conferma manuale chiude il conto alla rovescia');
+  A.S = A.fresh();
+  assert(A.examDay() === A.PLAN_END && view('mappa').includes('fine piano'), 'Appello predefinito alla fine del piano');
+
+  clock(k, 14);
+  A.S = A.fresh();
+  for (const c of A.CARDS.slice(0,5)) A.S.cards[c.id] = {n:1,box:1,due:k};
+  const ids = () => A.questsFor(k).map(q => q.id);
+  assert(!ids().includes('early') && ids().includes('worry'), '30 dicembre: prova pomeridiana con missioni fattibili');
+  const d = A.day();
+  d.qs = ['minutes','worry','early']; d.q = {minutes:120,worry:1};
+  clock(k, 10);
+  assert(ids().includes('early'), 'Prima delle 11 la missione è ancora disponibile');
+  clock(k, 11);
+  const replaced = ids();
+  assert(!replaced.includes('early') && new Set(replaced).size === 3 && d.q.minutes === 120 && d.q.worry === 1, 'Cambio gratuito alle 11 preserva le altre missioni');
+  A.S = A.load();
+  assert(ids().join() === replaced.join(), 'Sostituzione persistita');
+  A.emit('min',30);
+  const q = A.QUESTS[replaced[2]];
+  A.emit(q.ev, q.n);
+  assert(A.openChest() && !A.openChest(), 'Scrigno riscattabile una sola volta dopo la sostituzione');
+  const xpAfterChest = A.S.xp;
+  A.emit(q.ev, q.n);
+  assert(A.S.xp === xpAfterChest && !A.openChest(), 'Né missione né scrigno pagano due volte');
+  A.S = A.fresh();
+  A.day().qs = ['minutes','topic','early'];
+  A.TOPICS.forEach(t => { A.S.topics[t.id] = 3; });
+  const double = ids();
+  assert(new Set(double).size === 3 && !double.includes('early') && !double.includes('topic'), 'Due sostituzioni simultanee senza duplicati');
+  A.S = A.fresh();
+  A.day().qs = ['minutes','early','topic'];
+  A.day().q.early = 1;
+  A.TOPICS.forEach(t => { A.S.topics[t.id] = 3; });
+  assert(ids().includes('early') && !ids().includes('topic'), 'Missione finita protetta e nessuna stella impossibile');
+  A.S = A.fresh();
+  A.day().qs = ['minutes','early','topic'];
+  A.TOPICS.forEach(t => { A.S.topics[t.id] = 3; });
+  A.S.topics.a01 = 2;
+  A.setStar('a01',3);
+  assert(A.day().q.topic === 1 && ids().includes('topic'), 'Ultima stella assegnata prima di rivalutare la fattibilità');
+  A.S = A.fresh();
+  A.day().qs = ['minutes','early','step'];
+  clock(k,10);
+  A.ui.startSession(120,'exam');
+  clock(k,12);
+  assert(ids().includes('early') && A.day().q.early === 1, 'Prova iniziata prima delle 11 valida anche oltre le 11');
+  A.S = A.fresh();
+  clock(k,10);
+  A.day().qs = ['minutes','early','step'];
+  A.ui.startSession(5,'break');
+  assert(!A.day().q.early, 'Una pausa non completa la missione mattutina');
+  A.S.session = null;
+  sandbox.document.visibilityState = 'visible';
+  docListeners.visibilitychange.forEach(fn => fn());
+  view('oggi');
+  clock(k,11);
+  docListeners.visibilitychange.forEach(fn => fn());
+  assert(!getEl('view').innerHTML.includes('prima delle 11'), 'Ritorno alla scheda alle 11 aggiorna Oggi senza ricaricare');
+  A.now = origNow;
 }
 
 console.log(`ASD Quest verify: ${pass} passed, ${fail} failed`);

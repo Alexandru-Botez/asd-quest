@@ -17,7 +17,7 @@ AQ.PHASES = [
     fase: 'Scritti Moodle', hours: '2–3 ore prova · 1 ora correzione', desc: 'Alterna una prova a tempo e un giorno di correzione.' },
   { id: 'p5', ch: 'Capitolo 5', title: 'Le carte della memoria', from: '2027-01-06', to: '2027-01-12', min: 120, star: 3,
     fase: 'Anki + prove pratiche Moodle', hours: '2 ore, Anki incluso', desc: "Continua ad allenarti per lo scritto e rispondi a voce alle flashcard per l'orale." },
-  { id: 'p6', ch: 'Epilogo', title: "Il giorno dell'esame", from: '2027-01-13', to: '2099-12-31', min: 60,
+  { id: 'p6', ch: 'Epilogo', title: 'Ripasso di mantenimento', from: '2027-01-13', to: '2099-12-31', min: 60,
     fase: 'Mantenimento', hours: '1 ora', desc: 'Ripasso leggero, sonno, fiducia. Il lavoro grosso è fatto.' }
 ];
 

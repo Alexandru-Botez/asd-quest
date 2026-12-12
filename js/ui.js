@@ -303,9 +303,9 @@
     }
 
     /* conto alla rovescia esame / fine piano */
-    const goal = s.settings.exam || A.PLAN_END, n = A.diffDays(k, goal);
+    const n = A.examPassed() ? -1 : A.diffDays(k, A.examDay());
     const cdBox = $('#cdBox'), cdN = $('#cdN'), cdL = $('#cdL');
-    const cdFull = n < 0 ? 'Piano concluso'
+    const cdFull = n < 0 ? 'Esame concluso'
       : s.settings.exam ? (n === 0 ? 'Oggi è il giorno dell’esame!' : n === 1 ? '1 giorno all’esame' : `${n} giorni all’esame`)
       : (n === 0 ? 'Ultimo giorno del piano' : n === 1 ? '1 giorno a fine piano' : `${n} giorni a fine piano`);
     if (cdN) cdN.textContent = n >= 0 ? String(n) : '—';
@@ -488,7 +488,8 @@
     mode = mode || 'focus';
     const h = A.now().getHours();
     const sel = $('#topicSel');
-    S().session = { mode, dur: min * 60000, start: Date.now(), paused: 0, pausedAt: null, topic: sel ? sel.value : '', early: h >= 5 && h < 11, mid: 0 };
+    S().session = { mode, dur: min * 60000, start: Date.now(), paused: 0, pausedAt: null, topic: sel ? sel.value : '', mid: 0 };
+    if (mode !== 'break' && h >= 5 && h < 11) A.emit('early');
     if (mode !== 'break' && h >= 5 && h < 9) A.unlock('early');
     A.save(); sfx('start');
     window.scrollTo(0, 0);
@@ -623,7 +624,7 @@
     }
     const hot = t.kind === 'prova', met = d.min >= t.min, f = s.settings.focus;
     const h = A.now().getHours(), greet = h < 5 ? 'Notte fonda' : h < 12 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera';
-    const pEnd = p.id === 'p6' ? A.addDays(p.from, 6) : p.to, dayN = Math.max(1, A.diffDays(p.from, k) + 1), dayTot = A.diffDays(p.from, pEnd) + 1;
+    const phaseDay = p.id === 'p6' ? 'Mantenimento' : `giorno ${Math.max(1, A.diffDays(p.from, k) + 1)} di ${A.diffDays(p.from, p.to) + 1}`;
     const face = e => `<span class="hface" aria-hidden="true"><img src="assets/hana/face-${e}.webp" alt=""></span>`;
     const sims = `<div class="chips" role="group" aria-label="Simulazione Moodle">${[[120, '2 h'], [150, '2 h 30'], [180, '3 h']].map(([m, l]) => `<button class="chip" data-act="exam" data-arg="${m}">${l}</button>`).join('')}</div>`;
     const durs = `<div class="chips durs" role="group" aria-label="Durata del focus">${[15, 25, 45, 50].map(m => `<button class="chip ${m === f ? 'on' : ''}" data-act="dur" data-arg="${m}" aria-pressed="${m === f}">${m}</button>`).join('')}</div>`;
@@ -656,7 +657,7 @@
     }
     const owned = Object.keys(s.cards).length, mood = d.mood && A.LINES.mood[d.mood];
     return `<section class="bento">
-      <header class="greet"><h2>${greet}${s.name ? `, ${esc(s.name)}` : ''}</h2><p>${A.fmtD(k, { weekday: 'long', day: 'numeric', month: 'long' })} · ${esc(p.ch)}, giorno ${dayN} di ${dayTot}${hot ? ' · <b class="pink-txt">giorno di prova</b>' : ''}</p></header>
+      <header class="greet"><h2>${greet}${s.name ? `, ${esc(s.name)}` : ''}</h2><p>${A.fmtD(k, { weekday: 'long', day: 'numeric', month: 'long' })} · ${esc(p.ch)}, ${phaseDay}${hot ? ' · <b class="pink-txt">giorno di prova</b>' : ''}</p></header>
       ${hero}
       ${quests}
       <article class="card btile streak-t"><div class="ch"><h3>Serie</h3><span class="val">${sv.count} ${sv.count === 1 ? 'giorno' : 'giorni'}</span></div>
@@ -699,7 +700,7 @@
   const activeGoal = () => { const t = A.today(); return A.PHASES.find(p => p.star && t <= p.to) || null; };
 
   const pathHero = () => {
-    const t = A.today(), p = A.phaseOf(t), tg = A.target(t), left = A.diffDays(t, A.PLAN_END);
+    const t = A.today(), p = A.phaseOf(t), tg = A.target(t), exam = A.examDay(), left = A.diffDays(t, exam);
     const chs = A.PHASES.filter(x => x.id !== 'p0' && x.id !== 'p6');
     const start = chs[0].from, total = A.diffDays(start, A.PLAN_END) + 1;
     const nDay = Math.max(0, Math.min(total, A.diffDays(start, t) + 1));
@@ -707,7 +708,7 @@
     if (p.id === 'p0') line = `Prologo · il Capitolo 1 inizia <b>${inDays(A.diffDays(t, start))}</b>`;
     else if (p.id === 'p6') line = 'Epilogo · il lavoro grosso è fatto';
     else line = `${esc(p.ch)} · <b>giorno ${A.diffDays(p.from, t) + 1} di ${A.diffDays(p.from, p.to) + 1}</b> · ${tg.kind === 'std' ? 'obiettivo' : tg.kind === 'prova' ? 'prova a tempo ·' : 'correzione ·'} ${tg.min} min`;
-    const cd = left > 0 ? `<div class="countdown"><b>${left}</b><span><strong>${left === 1 ? 'giorno' : 'giorni'} all’esame</strong>${dLong(A.PLAN_END)}</span></div>`
+    const cd = A.examPassed() ? '' : left > 0 ? `<div class="countdown"><b>${left}</b><span><strong>${left === 1 ? 'giorno' : 'giorni'} all’esame</strong>${dLong(exam)}</span></div>`
       : left === 0 ? '<div class="countdown"><b>!</b><span><strong>Oggi è l’esame</strong>in bocca al lupo</span></div>' : '';
     const pos = Math.max(0, Math.min(total, A.diffDays(start, t) + 0.5));
     const segs = chs.map(x => {
@@ -717,7 +718,7 @@
     return `<section class="path-hero">
       <div class="ph-top"><div><span class="oggi">Oggi</span><h2>${cap(dLong(t))}</h2><p>${line}</p></div>${cd}</div>
       <div class="tbar" role="img" aria-label="Giorno ${nDay} di ${total} del piano">${segs}<b class="tnow" style="left:${(pos / total * 100).toFixed(2)}%"></b></div>
-      <div class="tlab"><span>${dShort(start)} · inizio</span><span>${nDay} di ${total} giorni</span><span>${dShort(A.PLAN_END)} · esame</span></div>
+      <div class="tlab"><span>${dShort(start)} · inizio</span><span>${nDay} di ${total} giorni</span><span>${dShort(A.PLAN_END)} · fine piano</span></div>
     </section>`;
   };
 
@@ -746,20 +747,20 @@
       const chip = cur ? `In corso · giorno ${A.diffDays(p.from, t) + 1} di ${A.diffDays(p.from, end) + 1}` : skipped ? 'Saltato' : past ? 'Concluso' : cap(inDays(A.diffDays(t, p.from)));
       const score = skipped ? '<b>—</b><span>saltato</span>' : past || cur ? `<b>${st.met}/${st.total}</b><span>giorni a obiettivo</span>` : `<b>${st.total}</b><span>giorni</span>`;
       const goal = p.star && !past ? `<div class="tl-goal"><span>Argomenti tutti a <b>«${LV_SHORT[p.star]}»</b> entro <b class="due">${dShort(p.to)}</b> · ${all.filter(x => (s.topics[x.id] || 0) >= p.star).length} di ${all.length}</span><a href="#argomenti">Vai agli argomenti →</a></div>` : '';
-      const fase = p.alt ? `${p.fase} · prova a tempo e correzione a giorni alterni` : `${p.fase} · ${p.hours} al giorno`;
+      const fase = p.id === 'p6' ? 'Prima settimana di mantenimento' : p.alt ? `${p.fase} · prova a tempo e correzione a giorni alterni` : `${p.fase} · ${p.hours} al giorno`;
       return `<li class="tl-item ph-${p.id}${cur ? ' cur' : ''}${past ? ' past' : ''}">${dateCol(p.from, end, cur)}
         <div class="tl-rail" aria-hidden="true"><span class="tl-node">${past ? '✓' : num}</span></div>
         <details class="tl-card"${cur || canClaim ? ' open' : ''}><summary><div class="tl-head"><span class="pchip">${chip}</span><h3>${esc(p.title)}</h3><p>${esc(p.ch)} · ${esc(fase)}</p></div><div class="score">${score}</div></summary>
           <div class="body">${skipped ? `<p class="note">${T('Hai iniziato il gioco dopo il Prologo: sei partit[o|a] dal Capitolo 1.')}</p>` : ''}${st.total ? dayStrip(st, t) : ''}${goal}${claim}</div>
         </details></li>`;
     });
-    if (t <= A.PLAN_END) {
-      const left = A.diffDays(t, A.PLAN_END);
-      items.push(`<li class="tl-item exam">${dateCol(A.PLAN_END, A.PLAN_END, true)}<div class="tl-rail" aria-hidden="true"><span class="tl-node">★</span></div>
-        <div class="tl-card"><div class="tl-head"><h3>Esame di Algoritmi e Strutture Dati</h3><p>Scritto Moodle e orale · ${left ? inDays(left) : 'è oggi!'}</p></div></div></li>`);
-    } else {
-      items.splice(items.length - 1, 0, `<li class="tl-item exam past">${dateCol(A.PLAN_END, A.PLAN_END)}<div class="tl-rail" aria-hidden="true"><span class="tl-node">✓</span></div><div class="tl-card"><div class="tl-head"><h3>Esame</h3><p>Fatto. Comunque sia andata, ce l’hai messa tutta.</p></div></div></li>`);
-    }
+    const exam = s.rel.examDone || A.examDay(), passed = A.examPassed();
+    const left = A.diffDays(t, exam), next = list.findIndex(p => p.from > exam);
+    const status = passed ? 'Esame concluso' : `Scritto Moodle e orale · ${left ? inDays(left) : 'è oggi!'}`;
+    items.splice(next < 0 ? items.length : next, 0, `<li class="tl-item exam${passed ? ' past' : ''}">${dateCol(exam, exam, !passed)}
+      <div class="tl-rail" aria-hidden="true"><span class="tl-node">${passed ? '✓' : '★'}</span></div>
+      <div class="tl-card"><div class="tl-head"><h3>Esame di Algoritmi e Strutture Dati</h3><p>${status}</p></div>
+      ${!passed && left === 0 ? '<button class="btn soft" data-act="examdone">Ho fatto l’esame</button>' : ''}</div></li>`);
     return `${pathHero()}
     <div class="legend"><span><i class="dr lg done"></i>obiettivo raggiunto</span><span><i class="dr lg part" style="--p:50"></i>un po’ di studio</span><span><i class="dr lg rest"></i>riposo</span><span><i class="dr lg today"></i>oggi</span><span><i class="lg-k">prova</i>giorno di prova Moodle</span></div>
     <ol class="tl">${items.join('')}</ol>`;
@@ -1397,8 +1398,7 @@
   const renderSettingsShell = (inModal) => {
     const s = S(), st = s.settings, g = s.gender === 'f' ? 'a' : s.gender === 'm' ? 'o' : 'o/a';
     const meta = A.saveMeta(), sum = A.saveSummary(s), warn = needsExportHint(meta, sum);
-    const goal = st.exam || A.PLAN_END, nDays = A.diffDays(A.today(), goal);
-    const examHint = st.exam ? (nDays >= 0 ? `Mancano ${nDays} ${nDays === 1 ? 'giorno' : 'giorni'}` : 'Data passata') : `Fine piano: ${A.fmtD(A.PLAN_END)}`;
+    const examHint = examHintText();
     return `<div class="settings-shell ${inModal ? 'in-modal' : 'inline'}" id="settingsShell">
       <aside class="set-nav" aria-label="Categorie impostazioni">
         <div class="set-nav-top"><h2>Impostazioni</h2></div>
@@ -1533,6 +1533,11 @@
     const dp = $('#setDataPane');
     if (dp) dp.innerHTML = dataPaneHTML();
   };
+  const examHintText = () => {
+    if (A.examPassed()) return 'Esame concluso';
+    if (!S().settings.exam) return 'Fine piano: ' + A.fmtD(A.PLAN_END);
+    return cap(inDays(A.diffDays(A.today(), A.examDay())));
+  };
   const syncSettingsVisuals = () => {
     const sh = $('#settingsShell'); if (!sh) return;
     const s = S(), st = s.settings;
@@ -1551,10 +1556,7 @@
     if (fIn && document.activeElement !== fIn) fIn.value = st.focus;
     if (bIn && document.activeElement !== bIn) bIn.value = st.brk;
     const eh = $('#examHintPill');
-    if (eh) {
-      const goal = st.exam || A.PLAN_END, nDays = A.diffDays(A.today(), goal);
-      eh.textContent = st.exam ? (nDays >= 0 ? `Mancano ${nDays} ${nDays === 1 ? 'giorno' : 'giorni'}` : 'Data passata') : `Fine piano: ${A.fmtD(A.PLAN_END)}`;
-    }
+    if (eh) eh.textContent = examHintText();
     const pb = sh.querySelector('.profile-banner');
     if (pb) {
       const sum = A.saveSummary(s);
@@ -1569,7 +1571,7 @@
     else if (key === 'gender' && ['m', 'f', 'n'].includes(rawVal)) s.gender = rawVal;
     else if (key === 'focus') st.focus = Math.max(5, Math.min(240, Math.round(+rawVal || 25)));
     else if (key === 'brk') st.brk = Math.max(1, Math.min(30, Math.round(+rawVal || 5)));
-    else if (key === 'exam') st.exam = String(rawVal || '');
+    else if (key === 'exam') { st.exam = String(rawVal || ''); A.Letters.sync(true); }
     else if (key === 'bundle') st.bundle = String(rawVal || '').trim().slice(0, 80);
     else if (key === 'quiet') st.quiet = !!rawVal;
     else if (key === 'sound') st.sound = !!rawVal;
@@ -1608,7 +1610,7 @@
     const nIn = g('input[data-set="name"]'); if (nIn && nIn.value.trim().slice(0, 30) !== s.name) { s.name = nIn.value.trim().slice(0, 30); changed = true; }
     const fIn = g('input[data-set="focus"]'); if (fIn) { const v = Math.max(5, Math.min(240, Math.round(+fIn.value || 25))); if (v !== st.focus) { st.focus = v; changed = true; } }
     const bIn = g('input[data-set="brk"]'); if (bIn) { const v = Math.max(1, Math.min(30, Math.round(+bIn.value || 5))); if (v !== st.brk) { st.brk = v; changed = true; } }
-    const eIn = g('input[data-set="exam"]'); if (eIn && eIn.value !== st.exam) { st.exam = eIn.value; changed = true; }
+    const eIn = g('input[data-set="exam"]'); if (eIn && eIn.value !== st.exam) { st.exam = eIn.value; A.Letters.sync(true); changed = true; }
     const buIn = g('input[data-set="bundle"]'); if (buIn && buIn.value.trim().slice(0, 80) !== st.bundle) { st.bundle = buIn.value.trim().slice(0, 80); changed = true; }
     if (changed) { A.save(); hud(); }
   };
@@ -1617,12 +1619,18 @@
     pendingImport = parsed.ok ? parsed : { error: parsed.error };
     const box = $('#importPreview');
     if (box) box.innerHTML = importPreviewHTML();
-    else if (parsed.ok) {
-      A.applyBackup(parsed.state, 'pre-import');
-      afterStateReplace('happy|Salvataggio importato! Bentornat[o|a], {nick}.');
-    } else say('worried|' + parsed.error);
+    else pendingImport = null; // la finestra è stata chiusa mentre il file era in lettura
+  };
+  const profileError = () => {
+    const msg = A.saveStatus.err || 'Controlla la copia di sicurezza.';
+    if (!A.saveStatus.ok) { flashSaved(); refreshDataPane(); }
+    toast(`<b>Operazione annullata. Profilo invariato.</b><span>${esc(msg)}</span>`);
+    const box = $('#importPreview');
+    if (box) box.innerHTML = `<p class="note" role="alert">Profilo invariato. ${esc(msg)}</p>` + importPreviewHTML();
   };
   const afterStateReplace = (line) => {
+    clearTimeout(saveDebounce);
+    stopTimerUI();
     hudPrev.init = false; frozeDay = null; pendingImport = null;
     if (A.Letters) A.Letters.sync(true);
     applyTheme(); A.Hana.draw(); A.drawScene($('#scene'));
@@ -1631,6 +1639,7 @@
     }
     render();
     if (line) say(line);
+    if (S().session) runTimer();
   };
   const vOpzioni = () => `<section class="settings-inline">${renderSettingsShell(false)}</section>`;
 
@@ -2198,7 +2207,7 @@
     import: () => { const io = $('#ioBox'); stageImport(io ? io.value : ''); },
     confirmimport: () => {
       if (!pendingImport || !pendingImport.ok) return;
-      A.applyBackup(pendingImport.state, 'pre-import');
+      if (!A.applyBackup(pendingImport.state, 'pre-import')) return profileError();
       afterStateReplace('happy|Salvataggio importato! Bentornat[o|a], {nick}.');
       toast('<b>Salvataggio ripristinato</b><span>Il profilo precedente resta nella rete di sicurezza locale</span>');
     },
@@ -2208,16 +2217,15 @@
       const f = $('#importFile'); if (f) f.value = '';
     },
     restoresnap: () => {
-      if (!A.restoreSnapshot()) return;
+      if (!A.restoreSnapshot()) return profileError();
       afterStateReplace('happy|Ho recuperato il salvataggio precedente. Tutto al sicuro, {nick}!');
       toast('<b>Profilo precedente ripristinato</b><span>Puoi tornare indietro di nuovo in qualsiasi momento</span>');
     },
     reset: (a, b) => {
       if (b.dataset.sure) {
+        if (!A.applyBackup(A.fresh(), 'pre-reset')) return profileError();
         clearTimeout(saveDebounce);
-        A.saveSnapshot('pre-reset');
-        try { localStorage.removeItem(A.KEY); localStorage.removeItem(A.BAK_KEY); } catch (e) { }
-        A.S = A.fresh(); A.save(true);
+        stopTimerUI();
         hudPrev.init = false; frozeDay = null; pendingImport = null; setModalOpen = false;
         const g = $('.gear');
         if (g) { g.setAttribute('aria-expanded', 'false'); g.setAttribute('aria-current', 'false'); }
@@ -2469,14 +2477,31 @@
     document.addEventListener('toggle', e => { if (e.target.id === 'setup') setupOpen = e.target.open; }, true);
     document.addEventListener('change', e => { if (e.target.id === 'topicSel') topicLabel(); });
     $('#hana').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#hana').click(); } });
-    setInterval(() => { if (!S().session) hud(); }, 60000);
+    // Anche una scheda lasciata aperta deve recepire mezzanotte, la fine
+    // della missione mattutina e la chiusura dell'appello.
+    const timeSlot = () => [A.today(), A.now().getHours() >= 11, A.examPassed()].join('/');
+    let shownSlot = timeSlot();
+    const refreshClock = () => {
+      const slot = timeSlot(), changed = slot !== shownSlot;
+      shownSlot = slot;
+      if (changed) {
+        A.Letters.sync(true);
+        const hint = $('#examHintPill');
+        if (hint) hint.textContent = examHintText();
+      }
+      if (changed && ['oggi','percorso','mappa'].includes(cur) && !(cur === 'percorso' && pathSub === 'argomenti')) render();
+      else if (!S().session || changed) hud();
+    };
+    setInterval(refreshClock, 60000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshClock(); });
     if (A.Letters) A.Letters.sync(true);
     render();
     onScroll();
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => movePill(true));
     if (S().session) runTimer(); // se il tempo è già scaduto, il primo tick chiude la sessione
     greet();
-    if (A.saveStatus.recovered) toast('<b>Salvataggio recuperato</b><span>Ripristinato automaticamente dalla copia locale di sicurezza</span>');
+    if (!A.saveStatus.ok) toast(`<b>Salvataggio non riuscito</b><span>${esc(A.saveStatus.err)}</span>`);
+    else if (A.saveStatus.recovered) toast('<b>Salvataggio recuperato</b><span>Ripristinato automaticamente dalla copia locale di sicurezza</span>');
     flush();
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

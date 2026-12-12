@@ -62,6 +62,36 @@ window.AQ = window.AQ || {};
 
   const readJSON = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } };
   const writeRaw = (key, str) => { localStorage.setItem(key, str); };
+  const record = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  const validDay = k => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k) && A.dkey(A.parseD(k)) === k;
+  const count = v => Math.floor(num(v, 0));
+  const emptyDay = () => ({ min: 0, sessions: 0, q: {}, qs: null, chest: false, rest: false, mood: null });
+  const validProfile = s => record(s) && (s.v === undefined || s.v === 1)
+    && ['xp', 'days', 'settings', 'rel'].some(k => Object.hasOwn(s, k))
+    && (s.xp === undefined || (Number.isFinite(s.xp) && s.xp >= 0 && s.xp <= Number.MAX_SAFE_INTEGER));
+  const validState = s => validProfile(s)
+    && ['days','settings','rel','cards','stats','topics'].every(k => s[k] === undefined || record(s[k]))
+    && Object.entries(s.days || {}).every(([k,d]) => validDay(k) && record(d));
+
+  const cleanDay = raw => {
+    const d = { ...emptyDay(), ...raw, min: count(raw.min), sessions: count(raw.sessions), q: {} };
+    if (record(raw.q)) for (const id of Object.keys(A.QUESTS)) {
+      if (Object.hasOwn(raw.q, id)) d.q[id] = count(raw.q[id]);
+    }
+    d.q.minutes = Math.max(d.min, d.q.minutes || 0);
+    if (!Array.isArray(d.qs) || d.qs.length !== 3 || !d.qs.includes('minutes') ||
+        new Set(d.qs).size !== 3 || !d.qs.every(id => typeof id === 'string' && Object.hasOwn(A.QUESTS, id))) d.qs = null;
+    if (typeof d.mood !== 'string' || !Object.hasOwn(A.LINES.mood, d.mood)) d.mood = null;
+    return d;
+  };
+  const cleanSession = s => {
+    if (!record(s) || !['focus','five','break','exam'].includes(s.mode) ||
+        !Number.isSafeInteger(s.dur) || s.dur < 60000 || s.dur > 240 * 60000 ||
+        !Number.isSafeInteger(s.start) || s.start <= 0 ||
+        (s.pausedAt != null && (!Number.isSafeInteger(s.pausedAt) || s.pausedAt < s.start))) return null;
+    return { ...s, paused: count(s.paused), pausedAt: s.pausedAt || null,
+      early: s.early === true, topic: typeof s.topic === 'string' ? s.topic : '' };
+  };
 
   A.sanitizeState = raw => {
     const f = A.fresh();
@@ -80,6 +110,23 @@ window.AQ = window.AQ || {};
     s.name = typeof s.name === 'string' ? s.name.slice(0, 30) : '';
     if (!['m', 'f', 'n'].includes(s.gender)) s.gender = 'n';
     s.onboarded = !!s.onboarded;
+    if (!validDay(s.created)) s.created = f.created;
+    if (!validDay(s.settings.exam)) s.settings.exam = '';
+    if (!validDay(s.streak.last)) s.streak.last = null;
+    for (const k of ['examDone','lastOpen','dateDay','qDay']) if (!validDay(s.rel[k])) s.rel[k] = null;
+    for (const k in f.stats) if (typeof f.stats[k] === 'number') s.stats[k] = count(s.stats[k]);
+    for (const id of Object.keys(s.topics)) s.topics[id] = Math.min(3, count(s.topics[id]));
+    if (!A.OUTFITS.some(o => o.id === s.outfit)) s.outfit = f.outfit;
+    if (!A.SCENES.some(sc => sc.id === s.bg)) s.bg = f.bg;
+    if (typeof s.settings.bundle !== 'string') s.settings.bundle = '';
+    s.session = cleanSession(s.session);
+    for (const k of Object.keys(s.days)) {
+      if (validDay(k) && record(s.days[k])) s.days[k] = cleanDay(s.days[k]);
+      else delete s.days[k];
+    }
+    for (const k of ['plans','thoughts','wins','woops']) s[k] = s[k].filter(record);
+    s.wins = s.wins.map(w => validDay(w.d) ? w : { ...w, d: s.created });
+    if (Array.isArray(s.steps.list)) s.steps.list = s.steps.list.filter(record);
     s.xp = Math.round(num(s.xp, f.xp, 0));
     s.petals = Math.round(num(s.petals, f.petals, 0));
     s.bond = Math.round(num(s.bond, f.bond, 0));
@@ -101,13 +148,18 @@ window.AQ = window.AQ || {};
     }
     /* salvataggi di versioni precedenti: via le carte non più nel mazzo, gruppi vecchi → Fondamenti */
     const cardIds = new Set(A.CARDS.map(c => c.id)), groupIds = new Set(A.GROUPS.map(g => g.id));
-    for (const id in s.cards) if (!cardIds.has(id)) delete s.cards[id];
-    s.custom = s.custom.filter(t => t && typeof t === 'object' && typeof t.n === 'string').map(t => {
+    for (const id of Object.keys(s.cards)) {
+      const card = s.cards[id];
+      if (!cardIds.has(id) || !record(card)) { delete s.cards[id]; continue; }
+      s.cards[id] = { n: Math.max(1, count(card.n)), box: Math.max(1, Math.min(5, count(card.box))),
+        due: validDay(card.due) ? card.due : A.today() };
+    }
+    s.custom = s.custom.filter(t => record(t) && typeof t.n === 'string' && typeof t.id === 'string' && /^[\w-]+$/.test(t.id)).map(t => {
       const copy = Object.assign({}, t);
       if (!groupIds.has(copy.g)) copy.g = 'fond';
       return copy;
     });
-    ['seen', 'flags', 'answers', 'ev'].forEach(k => { if (!s.rel[k] || typeof s.rel[k] !== 'object') s.rel[k] = {}; });
+    ['seen', 'flags', 'answers', 'ev'].forEach(k => { if (!record(s.rel[k])) s.rel[k] = {}; });
     const tt = s.rel.todayTone;
     s.rel.todayTone = (tt && typeof tt === 'object' && (tt.tone === 'c' || tt.tone === 't') && typeof tt.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(tt.day))
       ? { tone: tt.tone, day: tt.day, serious: !!tt.serious, weight: Math.max(1, Math.min(3, Math.round(num(tt.weight, 1, 1)))) }
@@ -130,7 +182,12 @@ window.AQ = window.AQ || {};
         postpones: Math.max(0, Math.round(num(p.postpones, 0, 0)))
       }))
       : [];
-    ['unlocked', 'read', 'replies', 'fav', 'sealedSeen'].forEach(k => { if (!s.letters[k] || typeof s.letters[k] !== 'object') s.letters[k] = {}; });
+    ['unlocked', 'read', 'replies', 'fav', 'sealedSeen', 'unsealed'].forEach(k => { if (!record(s.letters[k])) s.letters[k] = {}; });
+    s.letters.unlocked = { ...s.letters.unlocked };
+    s.rel.seen = { ...s.rel.seen };
+    for (const dates of [s.letters.unlocked, s.rel.seen, s.ach]) {
+      for (const id of Object.keys(dates)) if (dates[id] && !validDay(dates[id])) dates[id] = s.created;
+    }
     if (!Array.isArray(s.letters.surprises)) s.letters.surprises = [];
     s.settings.focus = Math.max(5, Math.min(240, Math.round(num(s.settings.focus, 25, 5))));
     s.settings.brk = Math.max(1, Math.min(30, Math.round(num(s.settings.brk, 5, 1))));
@@ -164,9 +221,8 @@ window.AQ = window.AQ || {};
     let lv = 1, rest = num(s.xp, 0, 0);
     while (rest >= 80 + 20 * lv) { rest -= 80 + 20 * lv; lv++; }
     const title = A.title(s);
-    let tier = 0;
-    A.BOND.forEach((b, i) => { if (num(s.bond, 0, 0) >= b.at) tier = i; });
-    const stage = (s.rel && s.rel.ended === 'couple') ? 'Insieme' : A.BOND[tier].n;
+    const tier = A.bondTier(num(s.bond, 0, 0));
+    const stage = s.rel?.ended === 'couple' ? 'Insieme' : s.rel?.ended === 'friend' ? 'Amicizia profonda' : A.BOND[tier].n;
     const min = num(s.stats && s.stats.min, 0, 0) || Object.values(s.days || {}).reduce((acc, d) => acc + num(d && d.min, 0, 0), 0);
     const days = Object.values(s.days || {}).filter(d => d && (d.min > 0 || d.rest)).length;
     return {
@@ -183,24 +239,35 @@ window.AQ = window.AQ || {};
   A.load = () => {
     A.saveStatus.recovered = false;
     let raw = readJSON(A.KEY);
-    if (!raw || typeof raw !== 'object') {
+    if (!validState(raw)) {
       const bak = readJSON(A.BAK_KEY);
-      if (bak && typeof bak === 'object') {
+      if (validState(bak)) {
         raw = bak;
         A.saveStatus.recovered = true;
-      }
+      } else if (!validProfile(raw)) raw = null; // senza copia recupera almeno i campi leggibili
     }
     const clean = A.sanitizeState(raw);
     const meta = A.saveMeta();
     A.saveStatus.savedAt = meta.savedAt;
     A.saveStatus.size = meta.size || 0;
     if (A.saveStatus.recovered) {
-      try { writeRaw(A.KEY, JSON.stringify(clean)); } catch (e) { /* ignore */ }
+      try { writeRaw(A.KEY, JSON.stringify(clean)); } catch (e) { saveError(e); }
     }
     return clean;
   };
 
   let lastBakAt = 0;
+  const saveError = e => {
+    A.saveStatus.ok = false;
+    A.saveStatus.err = e && e.name === 'QuotaExceededError' ? 'Spazio di archiviazione del browser pieno' : 'Archiviazione locale non disponibile';
+    return false;
+  };
+  const saved = json => {
+    const savedAt = new Date().toISOString();
+    A.saveStatus = { ok: true, err: null, savedAt, size: json.length, recovered: A.saveStatus.recovered };
+    writeMeta({ savedAt, size: json.length });
+    return true;
+  };
   A.save = (forceBak) => {
     try {
       const json = JSON.stringify(A.S);
@@ -210,39 +277,27 @@ window.AQ = window.AQ || {};
       if (hasProgress && (forceBak || now - lastBakAt > 4000)) {
         try { writeRaw(A.BAK_KEY, json); lastBakAt = now; } catch (e) { /* bak opzionale se quota stretta */ }
       }
-      const savedAt = new Date().toISOString();
-      A.saveStatus = { ok: true, err: null, savedAt, size: json.length, recovered: A.saveStatus.recovered };
-      writeMeta({ savedAt, size: json.length });
-      return true;
-    } catch (e) {
-      A.saveStatus.ok = false;
-      A.saveStatus.err = e && e.name === 'QuotaExceededError' ? 'Spazio di archiviazione del browser pieno' : 'Archiviazione locale non disponibile';
-      return false;
-    }
+      return saved(json);
+    } catch (e) { return saveError(e); }
   };
 
   /* snapshot di sicurezza prima di import o reset (permettere annullamento in 1 clic) */
+  const snapshotJSON = reason => JSON.stringify({ reason, savedAt: new Date().toISOString(), summary: A.saveSummary(A.S), state: A.S });
   A.saveSnapshot = (reason = 'backup') => {
     try {
-      const snap = { reason, savedAt: new Date().toISOString(), summary: A.saveSummary(A.S), state: A.S };
-      writeRaw(A.SNAP_KEY, JSON.stringify(snap));
+      writeRaw(A.SNAP_KEY, snapshotJSON(reason));
       return true;
-    } catch (e) { return false; }
+    } catch (e) { return saveError(e); }
   };
   A.getSnapshot = () => {
     const sn = readJSON(A.SNAP_KEY);
-    return sn && sn.state && typeof sn.state === 'object' ? sn : null;
+    if (!sn || !validState(sn.state)) return null;
+    const state = A.sanitizeState(sn.state);
+    return { ...sn, state, summary: A.saveSummary(state) };
   };
   A.restoreSnapshot = () => {
     const sn = A.getSnapshot();
-    if (!sn) return false;
-    const prev = A.S;
-    A.S = A.sanitizeState(sn.state);
-    A.save(true);
-    try {
-      writeRaw(A.SNAP_KEY, JSON.stringify({ reason: 'undo', savedAt: new Date().toISOString(), summary: A.saveSummary(prev), state: prev }));
-    } catch (e) { /* opzionale */ }
-    return true;
+    return !!sn && A.applyBackup(sn.state, 'undo');
   };
 
   /* esportazione portabile (formato v2 con metadati, retrocompatibile in lettura con v1) */
@@ -266,27 +321,45 @@ window.AQ = window.AQ || {};
     try { raw = JSON.parse(txt.trim()); } catch (e) { return { ok: false, error: 'Il file non è un JSON valido.' }; }
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, error: 'Formato del backup non riconosciuto.' };
     let stateRaw = null, format = 1, exportedAt = null;
-    if (raw.app === 'asd-quest' && raw.state && typeof raw.state === 'object') {
+    if (raw.app === 'asd-quest' && (raw.format === 2 || raw.format === undefined)) {
       stateRaw = raw.state;
       format = raw.format || 2;
       exportedAt = typeof raw.exportedAt === 'string' ? raw.exportedAt : null;
-    } else if (raw.v === 1 && ('xp' in raw || 'days' in raw || 'settings' in raw || 'rel' in raw)) {
+    } else if (raw.app === undefined && raw.v === 1) {
       stateRaw = raw;
       format = 1;
     } else {
       return { ok: false, error: 'Questo file non sembra un salvataggio di ASD Quest.' };
     }
+    if (!validState(stateRaw)) return { ok: false, error: 'I dati del profilo sono incompleti o incompatibili.' };
     const state = A.sanitizeState(stateRaw);
     const summary = A.saveSummary(state);
     return { ok: true, state, summary, format, exportedAt, size: txt.length };
   };
 
   A.applyBackup = (state, reason = 'pre-import') => {
-    if (!state || typeof state !== 'object') return false;
-    A.saveSnapshot(reason);
-    A.S = A.sanitizeState(state);
-    A.save(true);
-    return true;
+    if (!validState(state)) return false;
+    // La chiave primaria è l'ultima scrittura: le altre schede vedono solo profili confermati.
+    const undo = [];
+    try {
+      const next = A.sanitizeState(state), json = JSON.stringify(next);
+      for (const [key, value] of [[A.SNAP_KEY, snapshotJSON(reason)], [A.BAK_KEY, json]]) {
+        const old = localStorage.getItem(key);
+        writeRaw(key, value);
+        undo.push([key, old]);
+      }
+      writeRaw(A.KEY, json);
+      A.S = next;
+      lastBakAt = Date.now();
+      return saved(json);
+    } catch (e) {
+      saveError(e);
+      for (const [key, old] of undo.reverse()) {
+        try { if (old === null) localStorage.removeItem(key); else writeRaw(key, old); }
+        catch { A.saveStatus.err = 'Copia locale non ripristinata. Scarica subito il profilo attivo.'; }
+      }
+      return false;
+    }
   };
 
   A.S = A.load();
@@ -312,7 +385,7 @@ window.AQ = window.AQ || {};
   };
   A.day = k => {
     k = k || A.today();
-    if (!A.S.days[k]) A.S.days[k] = { min: 0, sessions: 0, q: {}, qs: null, chest: false, rest: false, mood: null };
+    if (!A.S.days[k]) A.S.days[k] = emptyDay();
     return A.S.days[k];
   };
 
@@ -367,8 +440,9 @@ window.AQ = window.AQ || {};
 
   /* ---------- missioni ---------- */
   const hash = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
-  A.questsFor = k => {
+  A.questsFor = (k, incoming) => {
     const d = A.day(k);
+    let changed = false;
     if (!d.qs) {
       const t = A.target(k);
       const fewCards = Object.keys(A.S.cards).length < 5;
@@ -382,7 +456,28 @@ window.AQ = window.AQ || {};
         if (!picks.includes(id)) picks.push(id);
       }
       d.qs = ['minutes'].concat(picks);
+      changed = true;
     }
+    // Sostituisci solo gli obiettivi irrealizzabili, mai quelli già guadagnati.
+    // L'evento in arrivo può essere proprio l'ultima stella disponibile.
+    if (k === A.today() && !d.chestReady && !d.chest) {
+      const blocked = id => {
+        if (id === incoming || d.q[id] >= A.QUESTS[id].n) return false;
+        if (id === 'early') return A.now().getHours() >= 11 && !(A.S.session?.early && A.S.session.mode !== 'break');
+        if (id === 'topic') return A.allTopics().every(t => A.S.topics[t.id] >= 3);
+        if (id === 'quiz') return !Object.keys(A.S.cards).length;
+        return false;
+      };
+      d.qs.forEach((id, i) => {
+        if (!blocked(id)) return;
+        const available = ['plan','step','win','breathe','checkin'].filter(x => !d.qs.includes(x));
+        const sameXP = available.filter(x => A.QUESTS[x].xp === A.QUESTS[id].xp);
+        const choices = sameXP.length ? sameXP : available;
+        d.qs[i] = choices[hash(k + id) % choices.length];
+        changed = true;
+      });
+    }
+    if (changed && !incoming && k === A.today()) A.save();
     return d.qs.map(id => {
       const q = A.QUESTS[id];
       const n = q.n === 'target' ? A.target(k).min : q.n;
@@ -392,7 +487,7 @@ window.AQ = window.AQ || {};
   };
   A.emit = (evName, amount = 1) => {
     const k = A.today(), d = A.day(k);
-    const qs = A.questsFor(k);
+    const qs = A.questsFor(k, evName);
     qs.forEach(q => {
       if (A.QUESTS[q.id].ev !== evName || q.done) return;
       d.q[q.id] = (d.q[q.id] || 0) + amount;
@@ -470,9 +565,9 @@ window.AQ = window.AQ || {};
     const bond = Math.floor(min / 5) || (full ? 1 : 0);
     A.reward({ xp, p, bond, why: `${min} minuti di studio` });
     A.markActive();
+    if (opts.early) A.emit('early', 1); // timer delle versioni precedenti
     A.emit('min', min);
     if (full) A.emit('session', 1);
-    if (opts.early) A.emit('early', 1);
     const res = { min, xp, p, bond, overCap, cards: [], surprise: null, hitTarget: before < t.min && d.min >= t.min };
     if (full && min >= 20) res.cards.push(A.roll());
     if (full && min >= 15 && Math.random() < 0.2) {

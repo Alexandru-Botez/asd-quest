@@ -141,6 +141,18 @@ Definito in `AQ.fresh()` dentro `js/game.js`:
 
 ---
 
+### Sostituzione del profilo
+
+`AQ.parseBackup()` legge il profilo v1 o il contenitore v2, controlla la struttura e normalizza giorni, carte e timer prima dell’anteprima. Una sessione priva dei tempi necessari viene ignorata. Il caricamento locale prova anche `.bak` se la struttura principale è danneggiata.
+
+Importazione, ripristino e reset passano per `AQ.applyBackup()`. Prima si scrive il profilo uscente in `.snap`, poi il nuovo in `.bak` e infine nella chiave primaria. Lo stato in memoria cambia solo dopo l’ultima scrittura. In caso di errore si tenta di ripristinare le copie precedenti in ordine inverso e si segnala il problema. I metadati restano facoltativi. Le scritture su chiavi diverse di localStorage non costituiscono una transazione atomica.
+
+### Calendario e missioni
+
+`AQ.PLAN_END` delimita i capitoli. `AQ.examDay()` usa la data scelta o, in mancanza, la fine del piano. `AQ.examPassed()` considera conclusa la prova dalla conferma esplicita o dalle 18 locali del giorno dell’appello. In mantenimento la timeline riepiloga la prima settimana, mentre Oggi continua senza un limite di sette giorni.
+
+`AQ.questsFor()` conserva i progressi e sostituisce automaticamente gli obiettivi irrealizzabili di oggi. La missione mattutina viene accreditata all’avvio di una sessione di studio dalle 5 alle 10:59. La scelta sostitutiva è deterministica e viene salvata. L’evento in corso ha precedenza sulla sostituzione, così anche l’ultima stella disponibile viene conteggiata.
+
 ## 4. Convenzioni e mini-DSL dei contenuti
 
 ### 4.1 Testi adattivi al genere e segnaposto (`AQ.T()`)
