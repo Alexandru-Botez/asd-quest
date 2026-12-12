@@ -82,6 +82,12 @@ Definito in `AQ.fresh()` dentro `js/game.js`:
   },
   streak: { count: 0, best: 0, last: null, freezes: 1 },
   cards: { cardId: { n: 1, box: 1, due: 'YYYY-MM-DD' } },
+  review: { cardId: { box: 1, due: 'YYYY-MM-DD', last: null, grade: null } },
+  starMax: {},              // livello massimo già pagato per argomento
+  transferred: {},          // vecchio ID → nuovo ID o 'archive'
+  legacyRaw: '',            // profilo di origine prima della migrazione del corso
+  sessions: [],             // fino a 300 voci {day, min, topicId, result, mode, partial}
+  exams: [],                // {day, min, score, errors: [{topicId, cause, task, due, tries, last, solved}]}
   pity: 0,                  // garanzia epica/leggendaria entro 10 pescate
   topics: { topicId: 0 },   // 0..3 stelle per argomento
   titles: [1],              // livelli dei titoli ottenuti (livello + argomenti a N stelle); restano anche se una stella scende
@@ -133,7 +139,7 @@ Definito in `AQ.fresh()` dentro `js/game.js`:
     pout: null
   },
   session: null,            // timer attivo salvato contro reload
-  stats: { min: 0, sessions: 0, quiz: 0, worry: 0, moodle: 0, night: 0, gifts: 0, firstBoss: '', maratona: 0 }
+  stats: { min: 0, sessions: 0, quiz: 0, worry: 0, moodle: 0, night: 0, breaks: 0, returns: 0, gifts: 0, firstBoss: '' }
 }
 ```
 
@@ -152,6 +158,14 @@ Importazione, ripristino e reset passano per `AQ.applyBackup()`. Prima si scrive
 `AQ.PLAN_END` delimita i capitoli. `AQ.examDay()` usa la data scelta o, in mancanza, la fine del piano. `AQ.examPassed()` considera conclusa la prova dalla conferma esplicita o dalle 18 locali del giorno dell’appello. In mantenimento la timeline riepiloga la prima settimana, mentre Oggi continua senza un limite di sette giorni.
 
 `AQ.questsFor()` conserva i progressi e sostituisce automaticamente gli obiettivi irrealizzabili di oggi. La missione mattutina viene accreditata all’avvio di una sessione di studio dalle 5 alle 10:59. La scelta sostitutiva è deterministica e viene salvata. L’evento in corso ha precedenza sulla sostituzione, così anche l’ultima stella disponibile viene conteggiata.
+
+### Studio, compatibilità e progressione
+
+`AQ.TOPIC_CARDS` collega argomenti e carte. La fonte delle scadenze è `review`. Le carte possedute mantengono anche scatola e scadenza per compatibilità con i vecchi client. La pratica libera evita `AQ.answer()`. `AQ.collect()` attiva solo le domande prive di programmazione. Il ripasso programmato conta una volta per giorno e ID anche se la risposta sbagliata torna subito disponibile.
+
+`cleanStudy()` inizializza i nuovi dati in fase di caricamento e anteprima. Le corrispondenze dirette di `AQ.OLD_TOPICS` conservano il massimo tra i due programmi. Per le altre serve una scelta esplicita. `transferred` evita riapplicazioni dopo una correzione manuale. I vecchi ID dei traguardi `night_owl` e `maratona` sono conservati per non ripagare traguardi già ottenuti. Ora corrispondono alla pausa completata e al rientro dopo un giorno di riposo.
+
+`AQ.nextStudy()` dà precedenza alle correzioni scadute anche oltre il capitolo Moodle, poi alle carte da riprovare e al programma. A parità di obiettivo privilegia gli argomenti meno recenti.
 
 ## 4. Convenzioni e mini-DSL dei contenuti
 

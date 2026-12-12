@@ -33,13 +33,14 @@ window.AQ = window.AQ || {};
     xp: 30, petals: 20, bond: 0, titles: [1], lvPaid: 1,
     days: {}, streak: { count: 0, best: 0, last: null, freezes: 1 },
     cards: {}, pity: 0, topics: {}, custom: [], ach: {}, achClaimed: {},
+    review: {}, starMax: {}, transferred: {}, legacyRaw: '', sessions: [], exams: [],
     owned: { bg: ['aula'] }, bg: 'aula', outfit: 'divisa',
     wins: [], plans: [], woops: [], thoughts: [], steps: { task: '', list: [] },
     tools: {}, seen: {}, letters: { unlocked: {}, read: {}, replies: {}, fav: {}, surprises: [], sealedSeen: {} }, claimed: {},
     settings: { sound: true, focus: 25, brk: 5, bundle: '', exam: '', quiet: false, intensity: 'dolce', spicy: false, theme: 'system', motion: 'full' },
     /* relazione con Hana: tono (c = complice, t = tenero), tono di oggi, scene viste, scelte, risposte, eventi, promesse */
     rel: { c: 0, t: 0, todayTone: null, stage: 0, seen: {}, flags: {}, answers: {}, ev: {}, promises: [], nick: '', lastOpen: null, qDay: null, dateDay: null, lastDate: null, examDone: null, ended: null, pout: null },
-    session: null, stats: { min: 0, sessions: 0, quiz: 0, worry: 0, moodle: 0, night: 0, gifts: 0, firstBoss: '', maratona: 0 }
+    session: null, stats: { min: 0, sessions: 0, quiz: 0, worry: 0, moodle: 0, night: 0, breaks: 0, returns: 0, gifts: 0, firstBoss: '' }
   });
 
   const num = (v, def, min = 0) => { const n = Number(v); return Number.isFinite(n) && n >= min ? n : def; };
@@ -70,7 +71,8 @@ window.AQ = window.AQ || {};
     && ['xp', 'days', 'settings', 'rel'].some(k => Object.hasOwn(s, k))
     && (s.xp === undefined || (Number.isFinite(s.xp) && s.xp >= 0 && s.xp <= Number.MAX_SAFE_INTEGER));
   const validState = s => validProfile(s)
-    && ['days','settings','rel','cards','stats','topics'].every(k => s[k] === undefined || record(s[k]))
+    && ['days','settings','rel','cards','stats','topics','review','starMax','transferred'].every(k => s[k] === undefined || record(s[k]))
+    && ['sessions','exams'].every(k => s[k] === undefined || Array.isArray(s[k]))
     && Object.entries(s.days || {}).every(([k,d]) => validDay(k) && record(d));
 
   const cleanDay = raw => {
@@ -91,6 +93,64 @@ window.AQ = window.AQ || {};
         (s.pausedAt != null && (!Number.isSafeInteger(s.pausedAt) || s.pausedAt < s.start))) return null;
     return { ...s, paused: count(s.paused), pausedAt: s.pausedAt || null,
       early: s.early === true, topic: typeof s.topic === 'string' ? s.topic : '' };
+  };
+
+  const transfer = (s, oldId, dest) => {
+    if (!Object.hasOwn(A.OLD_TOPICS, oldId) || !s.topics[oldId] || s.transferred[oldId]) return false;
+    if (dest !== 'archive' && !A.TOPICS.some(t => t.id === dest)) return false;
+    if (dest !== 'archive') {
+      s.topics[dest] = Math.max(s.topics[dest] || 0, s.topics[oldId]);
+      s.starMax[dest] = Math.max(s.starMax[dest] || 0, s.topics[dest]);
+    }
+    s.transferred[oldId] = dest;
+    return true;
+  };
+  A.oldProgress = s => Object.keys(A.OLD_TOPICS).filter(id => s.topics[id] > 0);
+  A.transferTopic = (id, dest) => {
+    const s = A.S, next = { topics: { ...s.topics }, starMax: { ...s.starMax }, transferred: { ...s.transferred } };
+    if (!transfer(next, id, dest)) return false;
+    const prev = { topics: s.topics, starMax: s.starMax, transferred: s.transferred };
+    Object.assign(s, next);
+    if (A.save()) return true;
+    Object.assign(s, prev);
+    return false;
+  };
+  const cleanReview = c => ({
+    box: Math.max(1, Math.min(5, count(c.box))), due: validDay(c.due) ? c.due : A.today(),
+    last: validDay(c.last) ? c.last : null, grade: [0,1,2].includes(c.grade) ? c.grade : null
+  });
+  const cleanStudy = (s, raw) => {
+    const ids = new Set(A.TOPICS.concat(s.custom).map(t => t.id));
+    const topic = id => ids.has(id) ? id : '';
+    if (typeof s.legacyRaw !== 'string') s.legacyRaw = '';
+    const old = A.oldProgress(s);
+    const retired = Object.keys(raw.cards || {}).some(id => !s.cards[id]);
+    if ((old.length || retired) && !s.legacyRaw) s.legacyRaw = JSON.stringify(raw);
+    for (const id of ids) s.starMax[id] = Math.min(3, Math.max(count(s.starMax[id]), s.topics[id] || 0));
+    for (const id of old) {
+      const dest = A.OLD_TOPICS[id][1];
+      if (dest) transfer(s, id, dest);
+    }
+    const review = {};
+    for (const {id} of A.CARDS) {
+      const entry = record(s.review[id]) ? s.review[id] : s.cards[id];
+      if (entry) review[id] = cleanReview(entry);
+    }
+    s.review = review;
+    if (s.session) s.session.topicId = topic(s.session.topicId) || A.TOPICS.concat(s.custom).find(t => t.n === s.session.topic)?.id || '';
+    s.sessions = s.sessions.filter(x => record(x) && validDay(x.day) && count(x.min)).slice(0, 300).map(x => ({
+      day: x.day, min: count(x.min), topicId: topic(x.topicId), result: Math.min(3, count(x.result)),
+      mode: ['exam','five','focus'].includes(x.mode) ? x.mode : 'focus', partial: !!x.partial
+    }));
+    s.exams = s.exams.filter(x => record(x) && validDay(x.day)).map(x => ({
+      day: x.day, min: count(x.min), score: typeof x.score === 'string' ? x.score.slice(0, 24) : '',
+      errors: (Array.isArray(x.errors) ? x.errors : []).filter(record).map(e => ({
+        topicId: topic(e.topicId), cause: A.ERROR_CAUSES.includes(e.cause) ? e.cause : 'Altro',
+        task: typeof e.task === 'string' ? e.task.slice(0, 250) : '',
+        due: validDay(e.due) ? e.due : A.addDays(x.day, 1),
+        tries: count(e.tries), last: validDay(e.last) ? e.last : null, solved: !!e.solved
+      }))
+    }));
   };
 
   A.sanitizeState = raw => {
@@ -159,6 +219,7 @@ window.AQ = window.AQ || {};
       if (!groupIds.has(copy.g)) copy.g = 'fond';
       return copy;
     });
+    cleanStudy(s, raw);
     ['seen', 'flags', 'answers', 'ev'].forEach(k => { if (!record(s.rel[k])) s.rel[k] = {}; });
     const tt = s.rel.todayTone;
     s.rel.todayTone = (tt && typeof tt === 'object' && (tt.tone === 'c' || tt.tone === 't') && typeof tt.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(tt.day))
@@ -445,7 +506,7 @@ window.AQ = window.AQ || {};
     let changed = false;
     if (!d.qs) {
       const t = A.target(k);
-      const fewCards = Object.keys(A.S.cards).length < 5;
+      const fewCards = A.dueCards().filter(id => A.S.review[id].last !== k).length < 5;
       const pool = Object.keys(A.QUESTS).filter(id => id !== 'minutes' && id !== 'worry' && !(id === 'quiz' && fewCards));
       let r = hash(k);
       const picks = [];
@@ -464,8 +525,8 @@ window.AQ = window.AQ || {};
       const blocked = id => {
         if (id === incoming || d.q[id] >= A.QUESTS[id].n) return false;
         if (id === 'early') return A.now().getHours() >= 11 && !(A.S.session?.early && A.S.session.mode !== 'break');
-        if (id === 'topic') return A.allTopics().every(t => A.S.topics[t.id] >= 3);
-        if (id === 'quiz') return !Object.keys(A.S.cards).length;
+        if (id === 'topic') return A.allTopics().every(t => Math.max(A.S.starMax[t.id] || 0, A.S.topics[t.id] || 0) >= 3);
+        if (id === 'quiz') return (d.q.quiz || 0) + A.dueCards().filter(x => A.S.review[x].last !== k).length < 5;
         return false;
       };
       d.qs.forEach((id, i) => {
@@ -546,29 +607,41 @@ window.AQ = window.AQ || {};
   };
 
   /* ---------- sessioni di studio ---------- */
+  A.finishBreak = () => {
+    if (!A.day().sessions) return;
+    A.S.stats.breaks++;
+    A.checkAch(); A.save();
+  };
   A.finishSession = (min, opts = {}) => {
     const k = A.today(), d = A.day(k), t = A.target(k);
     const before = d.min, full = !opts.partial;
+    const topic = A.allTopics().find(x => x.id === opts.topicId || (!opts.topicId && x.n === opts.topic));
+    const log = { day: k, min, mode: opts.mode || 'focus', topicId: topic?.id || '', result: 0, partial: !full };
+    A.S.sessions.unshift(log);
+    A.S.sessions.length = Math.min(300, A.S.sessions.length);
+    let exam = null;
     d.min += min; A.S.stats.min += min;
     if (full) {
       d.sessions++; A.S.stats.sessions++;
-      if (opts.mode === 'exam' || (A.phaseOf(k).id === 'p4' && min >= 90)) {
+      if (A.now().getHours() < 5) A.S.stats.night++; // la lettera notturna resta disponibile
+      if (opts.mode === 'exam') {
+        exam = { day: k, min, score: '', errors: [] };
+        A.S.exams.push(exam);
         A.S.stats.moodle = (A.S.stats.moodle || 0) + 1;
         d.moodle = true;
       }
-      if (A.now().getHours() < 5) A.S.stats.night = (A.S.stats.night || 0) + 1;
     }
-    const overCap = before >= t.min * 1.5;
-    if (d.min >= t.min * 1.5) A.S.stats.maratona = (A.S.stats.maratona || 0) + 1;
-    const xp = Math.round(min * (overCap ? 0.5 : 1));
+    const extra = Math.min(min, Math.max(0, d.min - t.min * 1.5)), overCap = extra > 0;
+    const xp = Math.round(min - extra / 2);
+    if (before < 5 && d.min >= 5 && A.S.days[A.addDays(k,-1)]?.rest) A.S.stats.returns++;
     const p = Math.floor(min / 5) || (full ? 1 : 0);
     const bond = Math.floor(min / 5) || (full ? 1 : 0);
     A.reward({ xp, p, bond, why: `${min} minuti di studio` });
-    A.markActive();
+    if (d.min >= 5) A.markActive();
     if (opts.early) A.emit('early', 1); // timer delle versioni precedenti
     A.emit('min', min);
     if (full) A.emit('session', 1);
-    const res = { min, xp, p, bond, overCap, cards: [], surprise: null, hitTarget: before < t.min && d.min >= t.min };
+    const res = { min, xp, p, bond, overCap, log, exam, cards: [], surprise: null, hitTarget: before < t.min && d.min >= t.min };
     if (full && min >= 20) res.cards.push(A.roll());
     if (full && min >= 15 && Math.random() < 0.2) {
       const s = A.pick([
@@ -611,7 +684,7 @@ window.AQ = window.AQ || {};
     const card = A.pick(pool);
     const own = A.S.cards[card.id];
     let isNew = false;
-    if (!own) { A.S.cards[card.id] = { n: 1, box: 1, due: A.today() }; isNew = true; }
+    if (!own) { A.collect(card.id); isNew = true; }
     else { own.n++; A.reward({ p: 5, why: 'Carta doppia' }); }
     if (r === 'l') A.unlock('leg');
     A.checkAch();
@@ -621,29 +694,93 @@ window.AQ = window.AQ || {};
 
   /* Ripasso a scatole (Leitner): giusto = intervallo più lungo. */
   A.GAPS = [0, 0, 1, 2, 4, 7];
-  A.dueCards = () => Object.keys(A.S.cards).filter(id => A.S.cards[id].due <= A.today());
+  A.cardsFor = topicId => !topicId ? A.CARDS.map(c => c.id) :
+    Object.hasOwn(A.TOPIC_CARDS, topicId) ? A.TOPIC_CARDS[topicId] : [];
+  A.collect = id => {
+    const r = A.S.review[id] ||= cleanReview({});
+    const c = A.S.cards[id] ||= { n: 0, box: r.box, due: r.due };
+    c.n++;
+  };
+  A.schedule = ids => {
+    for (const id of ids) if (A.CARDS.some(c => c.id === id)) A.S.review[id] ||= cleanReview({});
+    A.save();
+  };
+  A.dueCards = () => {
+    const r = A.S.review, k = A.today();
+    return Object.keys(r).filter(id => r[id].due <= k).sort((a,b) =>
+      Number(r[a].last === k) - Number(r[b].last === k) || r[a].due.localeCompare(r[b].due));
+  };
   A.answer = (id, grade) => {
-    const c = A.S.cards[id]; if (!c) return;
+    const c = A.S.review[id], k = A.today();
+    if (!c || c.due > k || ![0,1,2].includes(grade)) return false;
+    const first = c.last !== k;
     if (grade === 2) c.box = Math.min(5, c.box + 1);
     else if (grade === 0) c.box = 1;
-    c.due = A.addDays(A.today(), grade === 1 ? 1 : A.GAPS[c.box]);
-    A.S.stats.quiz++;
-    A.reward({ xp: 3, why: 'Ripasso' });
-    A.emit('quiz', 1);
-    A.checkAch();
+    c.due = A.addDays(k, grade === 1 ? 1 : A.GAPS[c.box]);
+    c.last = k; c.grade = grade;
+    if (A.S.cards[id]) Object.assign(A.S.cards[id], { box: c.box, due: c.due });
+    if (first) {
+      A.S.stats.quiz++;
+      A.reward({ xp: 3, why: 'Ripasso' });
+      A.emit('quiz', 1);
+      A.checkAch();
+    }
+    A.save();
+    return true;
+  };
+
+  /* ---------- prove Moodle e suggerimento per la prossima sessione ---------- */
+  A.addMistake = (index, topicId, cause, task, due) => {
+    const exam = A.S.exams[index];
+    if (!exam || !A.allTopics().some(t => t.id === topicId) || !A.ERROR_CAUSES.includes(cause) ||
+        !task.trim() || !validDay(due)) return false;
+    exam.errors.push({ topicId, cause, task: task.trim().slice(0,250), due, tries: 0, last: null, solved: false });
+    return A.save();
+  };
+  A.retryMistake = (i, j, solved) => {
+    const e = A.S.exams[i]?.errors[j];
+    if (!e || e.solved) return false;
+    e.tries++; e.last = A.today(); e.solved = solved;
+    if (!solved) e.due = A.addDays(e.last, 1);
+    return A.save();
+  };
+  A.pendingErrors = () => A.S.exams.flatMap((exam, i) => exam.errors.map((e,j) => ({ e, i, j })))
+    .filter(x => !x.e.solved).sort((a,b) => a.e.due.localeCompare(b.e.due));
+  A.nextStudy = () => {
+    const k = A.today(), s = A.S, all = A.allTopics(), first = A.pendingErrors()[0];
+    const focus = s.settings.focus;
+    if (first && first.e.due <= k) return { topicId: first.e.topicId, exam: first.i, min: focus,
+      why: 'Correzione Moodle · ' + first.e.task };
+    const due = A.dueCards(), card = due.find(id => s.review[id].grade === 0) || due[0];
+    if (card) {
+      const t = all.find(x => A.cardsFor(x.id).includes(card));
+      const why = s.review[card].grade === 0 ? 'Da riprovare' : 'Ripasso in scadenza';
+      return { topicId: t?.id || '', card, min: focus, why: why + ' · ' + A.CARDS.find(x => x.id === card).n };
+    }
+    const goal = A.PHASES.find(p => p.star && k <= p.to);
+    const remaining = all.filter(t => (s.topics[t.id] || 0) < (goal?.star || 3));
+    const candidates = remaining.length ? remaining : all;
+    const last = id => s.sessions.find(x => x.topicId === id)?.day || '';
+    const topic = candidates.slice().sort((a,b) => last(a.id).localeCompare(last(b.id)))[0];
+    if (!topic) return null;
+    const level = Math.min(3, (s.topics[topic.id] || 0) + 1);
+    const action = ['','Completa gli appunti','Fai un esercizio','Spiegalo a voce'][level];
+    return { topicId: topic.id, min: focus, why: remaining.length && goal ?
+      action + ' entro il ' + A.fmtD(goal.to) : 'Consolida un argomento che non ripassi da un po’' };
   };
 
   /* ---------- argomenti e boss ---------- */
   A.allTopics = () => A.TOPICS.concat(A.S.custom);
   A.emblemParts = (s = A.S) => A.GROUPS.filter(g => s.claimed?.['boss_' + g.id]).map(g => g.id);
   A.setStar = (id, lv) => {
-    const cur = A.S.topics[id] || 0;
+    const cur = A.S.topics[id] || 0, paid = Math.max(cur, A.S.starMax[id] || 0);
     if (lv === cur) lv = cur - 1; // ri-cliccare la stella la toglie
     lv = Math.max(0, Math.min(3, lv));
     A.S.topics[id] = lv;
     let gained = 0;
-    if (lv > cur) {
-      for (let s = cur + 1; s <= lv; s++) gained += [0, 15, 25, 40][s];
+    A.S.starMax[id] = Math.max(paid, lv);
+    if (lv > paid) {
+      for (let s = paid + 1; s <= lv; s++) gained += [0, 15, 25, 40][s];
       A.reward({ xp: gained, p: Math.round(gained / 4), why: 'Argomento migliorato' });
       A.emit('topic', 1);
     }
@@ -656,7 +793,7 @@ window.AQ = window.AQ || {};
         A.reward({ xp: 150, p: 40, bond: 20, why: 'Boss sconfitto' });
         const pool = A.CARDS.filter(c => c.r === 'e');
         const card = A.pick(pool);
-        if (!A.S.cards[card.id]) A.S.cards[card.id] = { n: 1, box: 1, due: A.today() }; else A.S.cards[card.id].n++;
+        A.collect(card.id);
         boss = { group: A.GROUPS.find(x => x.id === g), card };
         if (!A.S.stats.firstBoss && boss.group) A.S.stats.firstBoss = boss.group.boss;
         A.day().boss = boss.group ? boss.group.boss : true;
@@ -727,7 +864,7 @@ window.AQ = window.AQ || {};
       first: [st.sessions, 1], s10: [st.sessions, 10], s50: [st.sessions, 50],
       h10: [Math.floor((st.min || 0) / 60), 10, 'h'], h40: [Math.floor((st.min || 0) / 60), 40, 'h'],
       st3: [bestStreak, 3, 'gg'], st7: [bestStreak, 7, 'gg'], st14: [bestStreak, 14, 'gg'],
-      moodle1: [st.moodle || 0, 1], night_owl: [st.night || 0, 1], maratona: [st.maratona || 0, 1],
+      moodle1: [st.moodle || 0, 1], night_owl: [st.breaks, 1], maratona: [st.returns, 1],
       c10: [owned, 10], call: [owned, A.CARDS.length], quiz50: [st.quiz || 0, 50],
       alltop: [topics1, A.allTopics().length], boss: [bosses, 1], boss_all: [bosses, A.GROUPS.length],
       worry: [st.worry || 0, 1], woop: [s.woops.length, 1], tools5: [tools, 5],
@@ -753,8 +890,8 @@ window.AQ = window.AQ || {};
     if (bestStreak >= 7) A.unlock('st7');
     if (bestStreak >= 14) A.unlock('st14');
     if ((st.moodle || 0) >= 1) A.unlock('moodle1');
-    if ((st.night || 0) >= 1) A.unlock('night_owl');
-    if ((st.maratona || 0) >= 1) A.unlock('maratona');
+    if (st.breaks >= 1) A.unlock('night_owl');
+    if (st.returns >= 1) A.unlock('maratona');
     if (owned >= 10) A.unlock('c10');
     if (owned >= A.CARDS.length) A.unlock('call');
     if (A.allTopics().every(t => (s.topics[t.id] || 0) >= 1)) A.unlock('alltop');

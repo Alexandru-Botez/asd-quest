@@ -488,7 +488,8 @@
     mode = mode || 'focus';
     const h = A.now().getHours();
     const sel = $('#topicSel');
-    S().session = { mode, dur: min * 60000, start: Date.now(), paused: 0, pausedAt: null, topic: sel ? sel.value : '', mid: 0 };
+    const topic = mode !== 'break' && mode !== 'exam' && A.allTopics().find(x => x.id === sel?.value);
+    S().session = { mode, dur: min * 60000, start: Date.now(), paused: 0, pausedAt: null, topic: topic?.n || '', topicId: topic?.id || '', mid: 0 };
     if (mode !== 'break' && h >= 5 && h < 11) A.emit('early');
     if (mode !== 'break' && h >= 5 && h < 9) A.unlock('early');
     A.save(); sfx('start');
@@ -534,9 +535,9 @@
   const complete = () => {
     const s = S().session; if (!s) return;
     S().session = null; A.save(); stopTimerUI(); sfx('done');
-    if (s.mode === 'break') { say(A.LINES.brk_end, { choices: [{ label: 'Altra sessione', fn: () => startSession(S().settings.focus) }, { label: 'Basta per oggi', fn: () => say('calm|Ottimo lavoro oggi. Riposa bene, {name}.') }] }); render(); return; }
+    if (s.mode === 'break') { A.finishBreak(); flush(); say(A.LINES.brk_end, { choices: [{ label: 'Altra sessione', fn: () => startSession(S().settings.focus) }, { label: 'Basta per oggi', fn: () => say('calm|Ottimo lavoro oggi. Riposa bene, {name}.') }] }); render(); return; }
     const min = Math.round(s.dur / 60000);
-    const res = A.finishSession(min, { early: s.early, topic: s.topic, mode: s.mode });
+    const res = A.finishSession(min, { early: s.early, topic: s.topic, topicId: s.topicId, mode: s.mode });
     const extra = flush();
     if (s.mode === 'five') {
       say(A.LINES.five_end.concat(extra), { choices: [{ label: 'Continuo per 20 minuti', fn: () => startSession(20) }, { label: 'Mi fermo qui', fn: () => say('calm|Va benissimo. 5 minuti sono 5 minuti in più di zero.') }] });
@@ -557,6 +558,10 @@
     modal(`
       <h2>Sessione completata</h2>
       ${tiles([[res.min, 'minuti', 'teal'], ['+' + res.xp, 'XP'], ['+' + res.p, 'petali', 'pink'], ['+' + res.bond, 'affinità', 'gold']])}
+      ${res.exam ? `<button class="btn soft wide" data-act="examlog" data-arg="${S().exams.indexOf(res.exam)}">Annota punteggio ed errori</button>` :
+        `<div class="study-block" id="reflection"><label class="field">Cosa hai completato?<select id="resultTopic">${topicOptions(res.log.topicId)}</select></label>
+        <div class="row">${[1,2,3].map(n => `<button class="chip" data-act="outcome" data-arg="${n}">${LV_SHORT[n]}</button>`).join('')}</div>
+        <small>Facoltativo · aggiorna le stelle solo se avanzi.</small></div>`}
       ${res.overCap ? '<p class="note">Oltre il 150% dell’obiettivo l’XP si dimezza: riposare fa parte del piano.</p>' : ''}
       ${res.surprise ? `<p class="note pink">Sorpresa: ${esc(res.surprise)}${res.surpriseNote ? ` <button class="link" data-act="letter" data-arg="${res.surpriseNote.id}">Leggilo ora</button>` : ''}</p>` : ''}
       ${res.cards.length ? `<p class="hint">Tocca la carta per girarla.</p><div class="flips">${flipCards(res.cards)}</div>` : '<p class="hint">Le sessioni da 20 minuti in su fanno trovare una carta.</p>'}
@@ -568,7 +573,7 @@
     const el = Math.floor((s.dur - remaining()) / 60000);
     S().session = null; A.save(); stopTimerUI();
     if (s.mode !== 'break' && el >= 1) {
-      A.finishSession(el, { partial: true, early: s.early, topic: s.topic });
+      A.finishSession(el, { partial: true, early: s.early, topic: s.topic, topicId: s.topicId, mode: s.mode });
       A.Dlg.vars.min = el;
       say([A.pick(A.LINES.session_abandon)].concat(flush()));
     } else if (s.mode !== 'break') say('calm|Nessun problema. Quando vuoi, riproviamo: anche solo 5 minuti.');
@@ -600,10 +605,17 @@
   };
   let setupOpen = false, simOpen = false;
 
+  const topicName = id => A.allTopics().find(t => t.id === id)?.n || 'Argomento libero';
+  const topicOptions = (selected, placeholder = 'Scegli un argomento') =>
+    `<option value="">${esc(placeholder)}</option>` + A.GROUPS.map(g =>
+      `<optgroup label="${esc(g.n)}">${A.allTopics().filter(x => x.g === g.id).map(x =>
+        `<option value="${esc(x.id)}" ${selected === x.id ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}</optgroup>`).join('');
+  const examDurations = () => `<div class="chips" role="group" aria-label="Simulazione Moodle">${[[120, '2 h'], [150, '2 h 30'], [180, '3 h']].map(([m, l]) => `<button class="chip" data-act="exam" data-arg="${m}">${l}</button>`).join('')}</div>`;
   const vOggi = () => {
     const s = S(), k = A.today(), p = A.phaseOf(k), t = A.target(k), d = A.day(k), qs = A.questsFor(k);
     const sv = A.streakView(), due = A.dueCards().length, ses = s.session;
-    const topics = A.GROUPS.map(g => `<optgroup label="${esc(g.n)}">${A.allTopics().filter(x => x.g === g.id).map(x => `<option>${esc(x.n)}</option>`).join('')}</optgroup>`).join('');
+    const next = ses ? null : A.nextStudy();
+    const pending = A.pendingErrors().length;
     const dates = `${esc(p.ch)} · ${A.fmtD(p.from)}${p.id === 'p6' ? '' : ' – ' + A.fmtD(p.to)}`;
     const qDone = qs.filter(q => q.done).length;
     const quests = `<article class="card btile quests-t"><div class="ch"><h3>Missioni di oggi</h3><span class="val">${qDone}/${qs.length}</span></div>
@@ -626,9 +638,13 @@
     const h = A.now().getHours(), greet = h < 5 ? 'Notte fonda' : h < 12 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera';
     const phaseDay = p.id === 'p6' ? 'Mantenimento' : `giorno ${Math.max(1, A.diffDays(p.from, k) + 1)} di ${A.diffDays(p.from, p.to) + 1}`;
     const face = e => `<span class="hface" aria-hidden="true"><img src="assets/hana/face-${e}.webp" alt=""></span>`;
-    const sims = `<div class="chips" role="group" aria-label="Simulazione Moodle">${[[120, '2 h'], [150, '2 h 30'], [180, '3 h']].map(([m, l]) => `<button class="chip" data-act="exam" data-arg="${m}">${l}</button>`).join('')}</div>`;
+    const sims = examDurations();
     const durs = `<div class="chips durs" role="group" aria-label="Durata del focus">${[15, 25, 45, 50].map(m => `<button class="chip ${m === f ? 'on' : ''}" data-act="dur" data-arg="${m}" aria-pressed="${m === f}">${m}</button>`).join('')}</div>`;
-    const topicSel = `<select id="topicSel" aria-label="Su cosa lavori?"><option value="">Argomento: nessuno in particolare</option>${topics}</select>`;
+    const topicSel = `<select id="topicSel" data-day="${k}" data-auto="${esc(next?.topicId || '')}" aria-label="Su cosa lavori?">${topicOptions(next?.topicId, 'Argomento libero')}</select>`;
+    const suggestion = next && !hot ? `<div class="study-tip"><div><b>Hana consiglia · ${next.min} min</b>
+      <p>${esc(topicName(next.topicId))} · ${esc(next.why)}</p></div>
+      ${next.exam != null ? `<button class="btn soft sm" data-act="examlog" data-arg="${next.exam}">Correggi</button>` :
+        next.card ? `<button class="btn soft sm" data-act="dueone" data-arg="${esc(next.card)}">Ripassa</button>` : ''}</div>` : '';
     const links = `<div class="hero-links"><button class="link" data-act="five">Solo 5 minuti</button>${hot ? '' : `<button class="link" data-act="simtoggle" aria-expanded="${simOpen}">Simulazione Moodle ${simOpen ? '▾' : '▸'}</button>`}</div>${!hot && simOpen ? sims : ''}`;
     const bundle = s.settings.bundle ? `<p class="note pink">Premio abbinato: ${esc(s.settings.bundle)}</p>` : '';
     let hero;
@@ -650,6 +666,7 @@
         ${hot ? `<div class="sim-banner"><b>Oggi è giorno di prova</b><span>Simulazione Moodle a tempo, senza interruzioni</span>${sims}</div>` : ''}
         <div class="hero-main"><div class="goalring">${ringSVG(d.min, t.min)}<div><b>${d.min}</b><span>/ ${t.min} min</span></div></div>
           <div class="txt"><p class="kicker">Prossimo passo · ${esc(t.label)}</p><h2>${esc(p.title)}</h2><p><b>${esc(p.fase)}.</b> ${esc(p.desc)}</p></div></div>
+        ${suggestion}
         <div class="hero-opts">${durs}${topicSel}</div>
         <button class="btn big wide" data-act="start" data-arg="${f}">Inizia focus · ${f} min</button>
         ${links}${bundle}
@@ -659,14 +676,16 @@
     return `<section class="bento">
       <header class="greet"><h2>${greet}${s.name ? `, ${esc(s.name)}` : ''}</h2><p>${A.fmtD(k, { weekday: 'long', day: 'numeric', month: 'long' })} · ${esc(p.ch)}, ${phaseDay}${hot ? ' · <b class="pink-txt">giorno di prova</b>' : ''}</p></header>
       ${hero}
+      <div class="study-nav"><button class="link" data-act="examlog">Registro Moodle${pending ? ' · ' + pending + ' da rifare' : ''}</button>
+        <button class="link" data-act="history">Sessioni di studio · ${s.sessions.length}</button></div>
       ${quests}
       <article class="card btile streak-t"><div class="ch"><h3>Serie</h3><span class="val">${sv.count} ${sv.count === 1 ? 'giorno' : 'giorni'}</span></div>
         ${weekStrip()}
-        <p class="small">Record <b>${s.streak.best}</b> · protezioni <b>${s.streak.freezes}</b>. Basta una sessione, anche da 5 minuti, per tenerla viva.</p>
+        <p class="small">Record <b>${s.streak.best}</b> · protezioni <b>${s.streak.freezes}</b>. Per tenerla viva bastano 5 minuti totali di studio al giorno.</p>
         ${d.rest ? '' : A.canRest() ? '<button class="btn ghost sm" data-act="rest">Oggi mi riposo · 1 volta a settimana</button>' : ''}
       </article>
       <article class="card btile small-t"><div class="ch"><h3>Ripasso</h3><span class="big-n">${due}</span></div>
-        <p class="small">${due ? (due === 1 ? 'carta da ripassare oggi.' : 'carte da ripassare oggi.') : owned ? 'Nessuna carta in scadenza oggi.' : 'Le carte arrivano con le sessioni da 20 minuti in su.'}</p>
+        <p class="small">${due ? (due === 1 ? 'carta da ripassare oggi.' : 'carte da ripassare oggi.') : owned ? 'Nessuna carta in scadenza oggi.' : 'Puoi esercitarti su tutte le domande, anche prima della prima pesca.'}</p>
         <button class="btn soft wide" data-act="quiz">${due ? 'Ripassa' : 'Ripasso libero'}</button>
       </article>
       <article class="card btile mood-t"><div class="ch"><h3>Come stai?</h3>${mood ? `<span class="val">${esc(mood.l)}</span>` : ''}</div>
@@ -766,6 +785,25 @@
     <ol class="tl">${items.join('')}</ol>`;
   };
 
+  const migration = (s, preview = false) => {
+    const old = A.oldProgress(s);
+    if (!old.length && !s.legacyRaw) return '';
+    const pending = old.filter(id => !s.transferred[id]);
+    const options = A.TOPICS.map(t => `<option value="${esc(t.id)}">${esc(t.n)}</option>`).join('');
+    return `<details class="study-block" ${pending.length ? 'open' : ''}>
+      <summary>Progressi del vecchio corso · ${pending.length} da confermare</summary>
+      <p class="small">Le corrispondenze certe conservano il livello più alto. Per le altre scegli la destinazione${preview ? ' dopo l’importazione in Percorso → Argomenti' : ''}. Nessun premio duplicato.</p>
+      <div class="study-list">${old.map(id => {
+        const to = s.transferred[id], title = A.OLD_TOPICS[id][0];
+        const dest = to === 'archive' ? 'Archiviato' : A.TOPICS.find(t => t.id === to)?.n;
+        return `<article><b>${esc(title)} · ${stars(s.topics[id])}</b>
+          ${dest || preview ? `<p class="small">${esc(dest || 'Da associare manualmente')}</p>` :
+          `<form class="row" data-form="transfer" data-old="${esc(id)}"><select required aria-label="Destinazione di ${esc(title)}" name="dest">
+          <option value="">Scegli una destinazione</option>${options}<option value="archive">Conserva solo in archivio</option></select>
+          <button class="btn soft sm">Conferma</button></form>`}</article>`;
+      }).join('')}</div>
+      ${!preview && s.legacyRaw ? '<button class="link" data-act="legacydownload">Scarica il profilo originale</button>' : ''}</details>`;
+  };
   let topicFilter = null;
   const vArgomenti = () => {
     const s = S(), t = A.today(), g0 = activeGoal(), all = A.allTopics(), lvOf = x => s.topics[x.id] || 0;
@@ -791,7 +829,8 @@
     const fl = [g0 && ['todo', `Da fare entro il ${dayN(g0.to)} ${mon3(g0.to)}`, all.filter(x => lvOf(x) < g0.star).length], ['all', 'Tutti', all.length], ['done', 'Completati', all.filter(x => lvOf(x) === 3).length]].filter(Boolean);
     const chips = `<div class="chips tfil" role="group" aria-label="Mostra">${fl.map(([k, l, n]) => `<button class="chip${f === k ? ' on' : ''}" data-act="tfilter" data-arg="${k}" aria-pressed="${f === k}">${l} · ${n}</button>`).join('')}</div>`;
     const show = x => f === 'todo' ? lvOf(x) < g0.star : f === 'done' ? lvOf(x) === 3 : true;
-    const row = x => { const l = lvOf(x); return `<li${hiTopics && hiTopics.includes(x.id) ? ' class="hi"' : ''}><span class="tn">${esc(x.n)}<small>${A.STAR_LABELS[l]}</small></span><span class="lsegs" role="group" aria-label="Livello di ${esc(x.n)}">${[1, 2, 3].map(n => `<button class="ls l${n}${n <= l ? ' on' : ''}${g0 && n === g0.star && l < n ? ' next' : ''}" data-act="star" data-arg="${x.id}:${n}" aria-pressed="${n <= l}" title="${A.STAR_LABELS[n]}">${LV_SHORT[n]}</button>`).join('')}</span></li>`; };
+    const row = x => { const l = lvOf(x); return `<li${hiTopics && hiTopics.includes(x.id) ? ' class="hi"' : ''}><span class="tn">${esc(x.n)}<small>${A.STAR_LABELS[l]}</small>
+        ${A.cardsFor(x.id).length ? `<button class="link topic-practice" data-act="library" data-arg="${esc(x.id)}">Ripassa · ${A.cardsFor(x.id).length}</button>` : '<small>Nessuna domanda collegata</small>'}</span><span class="lsegs" role="group" aria-label="Livello di ${esc(x.n)}">${[1, 2, 3].map(n => `<button class="ls l${n}${n <= l ? ' on' : ''}${g0 && n === g0.star && l < n ? ' next' : ''}" data-act="star" data-arg="${x.id}:${n}" aria-pressed="${n <= l}" title="${A.STAR_LABELS[n]}">${LV_SHORT[n]}</button>`).join('')}</span></li>`; };
     const groups = A.GROUPS.map(g => {
       const hp = A.bossHP(g.id), dead = !!s.claimed['boss_' + g.id], vis = all.filter(x => x.g === g.id && show(x));
       return `<article class="card boss g-${g.id}${dead ? ' dead' : ''}"><div class="boss-h"><span class="gbadge" aria-hidden="true">${esc(g.n.charAt(0))}</span><div class="boss-t">
@@ -799,7 +838,7 @@
         <div class="hprow">${meter(hp.left, hp.max, 'hpbar')}<span class="hp">${dead ? 'Sconfitto' : `PV ${hp.left}/${hp.max}`}</span></div></div></div>
         ${vis.length ? `<ul class="topics">${vis.map(row).join('')}</ul>` : `<p class="small">${f === 'todo' ? 'Niente da fare qui per questo traguardo.' : f === 'done' ? 'Ancora nessun argomento completato.' : 'Nessun argomento.'}</p>`}</article>`;
     }).join('');
-    return `${banner}${lvls}${heat}${chips}<div class="bosses">${groups}</div>
+    return `${migration(s)}${banner}${lvls}${heat}${chips}<div class="bosses">${groups}</div>
       <h3 class="sub">Aggiungi un argomento del tuo corso</h3>
       <form class="row" data-form="addtopic"><input name="n" required maxlength="60" placeholder="Alberi AVL"><select name="g">${A.GROUPS.map(g => `<option value="${g.id}">${esc(g.n)}</option>`).join('')}</select><button class="btn">Aggiungi</button></form>`;
   };
@@ -812,6 +851,8 @@
     const list = A.CARDS.filter(c => cardFilter === 'all' || (cardFilter === 'have') === !!s.cards[c.id])
       .sort((a, b) => (!!s.cards[b.id] - !!s.cards[a.id]) || (s.cards[a.id] ? RO[a.r] - RO[b.r] : 0));
     return `<section>${vhead('Carte', `${owned} di ${A.CARDS.length} concetti d’esame trovati. Arrivano con le sessioni da 20 minuti in su; ogni 10 pescate almeno una è epica.`)}
+      <div class="study-tip"><div><b>Domande del corso</b><p>Tutte le ${A.CARDS.length} domande sono disponibili, anche a collezione vuota.</p></div>
+        <button class="btn soft" data-act="library">Studia per argomento</button></div>
       <div class="rtiles">${['c', 'r', 'e', 'l'].map(r => { const tot = A.CARDS.filter(c => c.r === r).length, have = A.CARDS.filter(c => c.r === r && s.cards[c.id]).length; return `<div class="rtile r-${r}"><div class="li-top"><span>${rar(r)}</span><b>${have}/${tot}</b></div>${meter(have, tot)}</div>`; }).join('')}</div>
       <div class="row"><button class="btn" data-act="quiz">${due ? `Ripassa ${due} ${due === 1 ? 'carta' : 'carte'}` : 'Ripasso libero'}</button><button class="btn soft" data-act="extraroll" ${s.petals < 30 ? 'disabled' : ''}>Pesca extra · 30 petali</button><span class="small">Epica garantita entro ${10 - s.pity} pescate</span></div>
       <div class="chips" style="margin-top:16px" role="group" aria-label="Mostra">${[['all', 'Tutte'], ['have', 'Trovate'], ['miss', 'Da trovare']].map(([k, l]) => `<button class="chip ${cardFilter === k ? 'on' : ''}" data-act="cfilter" data-arg="${k}">${l}</button>`).join('')}</div>
@@ -1313,6 +1354,13 @@
     el.innerHTML = `<i></i>${esc(ok ? (msg || 'Salvato') : (A.saveStatus.err || 'Errore salvataggio'))}`;
     setTimeout(() => { if (el && el.classList) el.classList.remove('pulse'); }, 900);
   };
+  const downloadJSON = (json, name) => {
+    const url = URL.createObjectURL(new Blob([json], { type: 'application/json;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url; link.download = name;
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
   const importPreviewHTML = () => {
     if (!pendingImport) return '';
     if (pendingImport.error) {
@@ -1328,7 +1376,7 @@
         <div class="sstat"><b>${fmtHours(ps.min)}</b><small>Serie ${ps.streak}g</small></div>
         <div class="sstat"><b>${ps.cards}/${A.CARDS.length}</b><small>${esc(ps.stage)}</small></div>
       </div>
-      ${olderWarn}
+      ${migration(p.state, true)}${olderWarn}
       <div class="row"><button type="button" class="btn" data-act="confirmimport">${icon('i-check')} Ripristina questo salvataggio</button><button type="button" class="btn ghost" data-act="cancelimport">Annulla</button></div>
     </div>`;
   };
@@ -1658,7 +1706,8 @@
   const render = () => {
     let h = location.hash.slice(1);
     if (!VIEWS[h]) h = 'oggi';
-    const keep = $('#topicSel') ? $('#topicSel').value : '';
+    const sel = $('#topicSel');
+    const keep = sel && sel.dataset.day === A.today() && sel.value !== sel.dataset.auto ? sel.value : null;
     const nextTab = TAB[h] || null;
     const tabChanged = prevTab !== null && nextTab !== prevTab;
     cur = h; prevTab = nextTab;
@@ -1675,7 +1724,7 @@
       const v = $('#view');
       v.classList.remove('view-in'); void v.offsetWidth; v.classList.add('view-in');
     }
-    if (keep && $('#topicSel')) $('#topicSel').value = keep;
+    if (keep != null && $('#topicSel') && (!keep || A.allTopics().some(t => t.id === keep))) $('#topicSel').value = keep;
     /* dopo il ritorno in cima del cambio di pagina, porta in vista l'argomento indicato */
     if (h === 'argomenti' && hiTopics && !hiTopics.scrolled) setTimeout(() => {
       if (!hiTopics || hiTopics.scrolled) return;
@@ -1915,22 +1964,87 @@
     if (q) askQuestion(lines, q); else say(lines, { choices: startChoices() });
   };
 
+  /* ---------- sessioni e registro Moodle ---------- */
+  const studyHistory = () => {
+    const rows = S().sessions.map(x => `<article><b>${esc(topicName(x.topicId))}</b>
+      <p class="small">${A.fmtD(x.day)} · ${x.min} min · ${x.mode === 'exam' ? 'Moodle' : x.result ? LV_SHORT[x.result] : x.mode === 'five' ? 'Solo 5 minuti' : 'Focus'}${x.partial ? ' · interrotta' : ''}</p></article>`);
+    modal(`<h2>Sessioni di studio</h2><p class="small">Le ultime 300 sessioni, dalla più recente.</p>
+      <div class="study-list">${rows.join('') || '<p>La prima sessione comparirà qui.</p>'}</div>`);
+  };
+  const errorRow = (e, i, j) => `<article>
+    <b>${esc(topicName(e.topicId))} · ${esc(e.cause)}</b><p>${esc(e.task)}</p>
+    <p class="small">${e.solved ? 'Risolto il ' + A.fmtD(e.last) : e.due <= A.today() ? 'Da rifare oggi' : 'Ripeti il ' + A.fmtD(e.due)}
+    ${e.tries ? ' · Tentativi ' + e.tries + (!e.solved ? ' · Ultimo da rivedere' : '') : ''}</p>
+    ${e.solved ? '' : `<div class="row"><button class="btn soft sm" data-act="attempt" data-arg="${i}:${j}:1">Risolto</button>
+    <button class="btn ghost sm" data-act="attempt" data-arg="${i}:${j}:0">Riprova domani</button></div>`}</article>`;
+  const examLog = id => {
+    const exams = S().exams, pending = A.pendingErrors();
+    if (id == null || !exams[id]) {
+      modal(`<h2>Registro Moodle</h2>
+        <p class="small">Le simulazioni a tempo vengono registrate qui. Aggiungi a mano il voto e gli esercizi da rifare.</p>
+        <button class="btn soft" data-act="manualexam">Aggiungi una prova svolta</button>
+        ${pending.length ? `<h3>Da correggere · ${pending.length}</h3><div class="study-list">${pending.map(x => errorRow(x.e,x.i,x.j)).join('')}</div>` : ''}
+        <h3>Prove · ${exams.length}</h3><div class="study-list">${exams.map((x,i) => `<button class="btn soft" data-act="examlog" data-arg="${i}">
+          ${A.fmtD(x.day)} · ${x.min} min · ${esc(x.score || 'Voto da inserire')} · ${x.errors.length} errori</button>`).reverse().join('') || '<p>Nessuna prova registrata.</p>'}</div>`);
+      return;
+    }
+    const exam = exams[id], day = A.addDays(exam.day, 1);
+    modal(`<button class="link log-back" data-act="examlog">← Tutte le prove</button>
+      <h2>Moodle · ${A.fmtD(exam.day)} · ${exam.min} min</h2>
+      <form class="row" data-form="score" data-index="${id}">
+        <label class="field">Punteggio<input name="mark" placeholder="Es. 24/30" maxlength="24" value="${esc(exam.score)}"></label>
+        <button class="btn soft">Salva voto</button></form>
+      <div class="study-list">${exam.errors.map((e,j) => errorRow(e,id,j)).join('')}</div>
+      <form class="form study-block" data-form="mistake" data-index="${id}">
+        <h3>Aggiungi un errore</h3>
+        <label class="field">Argomento<select name="subject" required>${topicOptions('')}</select></label>
+        <label class="field">Causa<select name="cause">${A.ERROR_CAUSES.map(v => `<option>${esc(v)}</option>`).join('')}</select></label>
+        <label class="field">Esercizio da rifare<textarea name="task" required maxlength="250" rows="2" placeholder="Es. Esercizio 3, ricostruire la rotazione AVL"></textarea></label>
+        <label class="field">Quando riprovare<input name="due" type="date" required value="${day < A.today() ? A.today() : day}"></label>
+        <button class="btn">Salva errore</button></form>`);
+  };
+  const saveLog = id => {
+    if (!A.saveStatus.ok) toast(`<b>Salvataggio non riuscito</b><span>${esc(A.saveStatus.err)}</span>`);
+    examLog(id); render();
+  };
+
   /* ---------- quiz di ripasso ---------- */
   let quiz = null;
-  const startQuiz = () => {
-    const owned = Object.keys(S().cards);
-    if (!owned.length) { modal('<h2>Ripasso</h2><p>Non hai ancora carte. Completa una sessione da 20 minuti per trovare la prima.</p>'); return; }
-    let ids = A.dueCards();
-    let extra = false;
-    if (!ids.length) { ids = owned; extra = true; }
-    ids = ids.sort(() => Math.random() - 0.5).slice(0, 10);
-    quiz = { ids, i: 0, ok: 0, extra };
+  const library = (id = '') => {
+    const ids = A.cardsFor(id), cards = ids.map(x => A.CARDS.find(c => c.id === x));
+    const scheduled = ids.filter(x => S().review[x]).length;
+    modal(`<h2>Domande del corso</h2>
+      <label class="field">Argomento<select id="courseTopic">${topicOptions(id, 'Tutto il corso')}</select></label>
+      <p class="small">${ids.length} domande · ${scheduled} programmate. La pratica libera lascia invariati XP e scadenze.</p>
+      ${ids.length ? `<div class="row"><button class="btn" data-act="practice" data-arg="${esc(id)}">Pratica libera</button>
+        ${scheduled < ids.length ? `<button class="btn soft" data-act="schedule" data-arg="${esc(id)}">Programma le nuove · ${ids.length-scheduled}</button>` : ''}
+        ${ids.some(x => A.dueCards().includes(x)) ? `<button class="btn soft" data-act="topicdue" data-arg="${esc(id)}">Ripasso di oggi</button>` : ''}</div>
+        <div class="study-list">${cards.map(c => {
+          const r = S().review[c.id];
+          return `<details><summary>${esc(c.n)} <small>· ${r ? (r.due <= A.today() ? 'oggi' : A.fmtD(r.due)) : 'libera'}</small></summary>
+            <p>${esc(c.q)}</p><details><summary>Mostra risposta</summary><p>${esc(c.a)}</p><p class="small">${esc(c.f)}</p></details></details>`;
+        }).join('')}</div>` : '<p>Nessuna domanda collegata a questo argomento. Puoi scegliere un altro tema.</p>'}`, 'quiz');
+  };
+  const startQuiz = (ids = A.dueCards().slice(0, 10), extra = false) => {
+    if (!ids.length) { library(); return; }
+    quiz = { ids, i: 0, ok: 0, missed: [], extra };
     showQuiz();
   };
   const showQuiz = (reveal) => {
     if (quiz.i >= quiz.ids.length) {
-      modal(`<h2>Ripasso finito</h2>${tiles([[quiz.ok + '/' + quiz.ids.length, 'sapute', 'teal']])}<p class="small">Le carte sbagliate tornano domani, quelle giuste tra qualche giorno. Rispondere a memoria fissa i concetti molto più che rileggere.</p><button class="btn wide" data-act="close">Chiudi</button>`);
-      say([quiz.ok === quiz.ids.length ? 'proud|Tutte giuste! La tua memoria è un heap ben bilanciato.' : 'happy|Ottimo ripasso. Gli errori di oggi sono le risposte giuste di domani.'].concat(A.Rel.afterQuiz(quiz.ids.length)));
+      const remaining = A.dueCards().length;
+      const recap = quiz.extra ? 'Pratica libera completata. Le scadenze e i punti restano invariati.' :
+        `Ancora da ripassare oggi · ${remaining}. Le risposte «Non sapevo» tornano subito, quelle «Quasi» domani.`;
+      const dates = quiz.extra ? '' : quiz.ids.map(id => {
+        const c = A.CARDS.find(x => x.id === id), due = S().review[id]?.due;
+        return due ? `<li>${esc(c.n)} · ${due <= A.today() ? 'oggi' : A.fmtD(due)}</li>` : '';
+      }).join('');
+      modal(`<h2>Ripasso finito</h2>${tiles([[quiz.ok + '/' + quiz.ids.length, 'sapute', 'teal']])}<p>${recap}</p>
+        ${quiz.missed.length ? `<button class="btn wide" data-act="retryquiz">Riprova gli errori · ${quiz.missed.length}</button>` : ''}
+        ${!quiz.extra && remaining > quiz.missed.length ? '<button class="btn soft wide" data-act="quiz">Continua il ripasso</button>' : ''}
+        ${dates ? `<details class="study-block"><summary>Prossime scadenze</summary><ul>${dates}</ul></details>` : ''}
+        <button class="btn ghost wide" data-act="close">Chiudi</button>`);
+      say([quiz.ok === quiz.ids.length ? 'proud|Tutte giuste! La tua memoria è un heap ben bilanciato.' : 'happy|Ottimo ripasso. Hai trovato i punti su cui tornare!'].concat(quiz.extra ? [] : A.Rel.afterQuiz(quiz.ids.length)));
       return;
     }
     const c = A.CARDS.find(x => x.id === quiz.ids[quiz.i]);
@@ -2001,7 +2115,7 @@
       say([`proud|Hai riscattato ${list.length} traguardi in un colpo solo! Sono fierissima di te, {nick}.`].concat(flush()));
       render();
     },
-    exam: m => startSession(+m, 'exam'),
+    exam: m => { if (!$('#modal').hidden) close(); startSession(+m, 'exam'); },
     date: () => { toStage(); if (!A.Rel.date(() => say('happy|Grazie per oggi. Torniamo ai libri, quando vuoi.', { choices: startChoices() }))) say('normal|Prima raggiungiamo l’obiettivo di oggi, poi usciamo. Promesso.'); },
     promise: id => {
       const p = A.Rel.promiseOf && A.Rel.promiseOf(id);
@@ -2036,9 +2150,43 @@
       A.day().rest = true; A.markActive(); A.save(); flush();
       say(A.LINES.rest); render();
     },
+    legacydownload: () => downloadJSON(S().legacyRaw, 'asd-quest-originale.json'),
+    history: studyHistory,
+    examlog: id => examLog(id),
+    manualexam: () => modal(`<h2>Prova svolta</h2><p class="small">L’inserimento manuale non assegna minuti o premi.</p>
+      <form class="form" data-form="manualexam">
+      <label class="field">Data<input name="day" type="date" required max="${A.today()}" value="${A.today()}"></label>
+      <label class="field">Minuti impiegati<input name="minutes" type="number" min="1" max="480" required value="150"></label>
+      <button class="btn">Registra la prova</button></form>`),
+    attempt: arg => {
+      const [i,j,solved] = arg.split(':').map(Number);
+      A.retryMistake(i,j,!!solved);
+      saveLog($('#modalBox form[data-form="score"]') ? i : undefined);
+    },
+    outcome: n => {
+      const log = S().sessions[0], id = $('#resultTopic')?.value;
+      if (!id || !log) { $('#resultTopic')?.focus(); return; }
+      log.topicId = id; log.result = +n;
+      if ((S().topics[id] || 0) < +n) ACT.star(id + ':' + n);
+      else A.save();
+      $('#reflection').textContent = (A.saveStatus.ok ? 'Registrato · ' : 'Salvataggio non riuscito · ') + topicName(id) + ' · ' + LV_SHORT[+n];
+    },
+    library: id => library(id),
+    schedule: id => { A.schedule(A.cardsFor(id)); library(id); render(); },
+    practice: id => startQuiz(A.cardsFor(id), true),
+    topicdue: id => startQuiz(A.dueCards().filter(x => A.cardsFor(id).includes(x))),
+    dueone: id => startQuiz(A.dueCards().filter(x => x === id)),
+    retryquiz: () => startQuiz(quiz.missed.slice(), quiz.extra),
     quiz: () => startQuiz(),
     reveal: () => showQuiz(true),
-    grade: g => { const id = quiz.ids[quiz.i]; A.answer(id, +g); if (+g === 2) quiz.ok++; quiz.i++; flush(); showQuiz(); },
+    grade: g => {
+      const id = quiz.ids[quiz.i];
+      if (!id) return;
+      if (!quiz.extra) A.answer(id, +g);
+      if (+g === 2) quiz.ok++;
+      if (+g === 0) quiz.missed.push(id);
+      quiz.i++; flush(); showQuiz();
+    },
     extraroll: () => {
       if (!A.buy('roll')) return;
       const r = A.roll(); flush();
@@ -2132,7 +2280,8 @@
         <div class="row"><button class="btn" data-act="burn">Bruciare il foglio</button><button class="btn soft" data-act="toreframe" data-arg="${esc(first.trim().slice(0, 200))}">Riformulare un pensiero</button></div>`);
       say(['calm|Brava mente. Ora quelle paure occupano un foglio, non la tua memoria di lavoro.'].concat(flush()));
     },
-    burn: () => { modal('<h2>Bruciato</h2><div class="burn" aria-hidden="true"></div><p>Il testo è stato cancellato: non è salvato da nessuna parte.</p><div class="row"><button class="btn" data-act="start" data-arg="' + S().settings.focus + '">Inizio la prova</button><button class="btn ghost" data-act="close">Chiudi</button></div>'); },
+    burn: () => modal(`<h2>Bruciato</h2><div class="burn" aria-hidden="true"></div><p>Il testo non è stato salvato.</p>
+      <h3>Inizia la prova Moodle</h3>${examDurations()}<button class="btn ghost" data-act="close">Chiudi</button>`),
     toreframe: t => tools.reframe(t),
     tpl: k => { const st = S().steps; st.task = st.task || { moodle: 'Prova Moodle a tempo', topic: 'Studiare un argomento nuovo', notes: 'Sistemare gli appunti' }[k]; st.list = TPL[k].map(t => ({ t: A.T(t), done: false })); A.save(); tools.passi(); },
     stepchk: (i, b) => {
@@ -2162,14 +2311,8 @@
     downloadsave: () => {
       const pack = A.exportBackup();
       requestPersist();
-      try {
-        const blob = new Blob([pack.json], { type: 'application/json;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url; link.download = pack.filename;
-        document.body.appendChild(link); link.click(); link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      } catch (e) { /* fallback in ambienti senza Blob/URL */ }
+      try { downloadJSON(pack.json, pack.filename); }
+      catch { toast('<b>Download non riuscito</b><span>Usa la copia del codice del profilo.</span>'); return; }
       exportFlash = 'dl';
       refreshDataPane();
       setTimeout(() => { if (exportFlash === 'dl') { exportFlash = null; refreshDataPane(); } }, 2000);
@@ -2248,6 +2391,27 @@
 
   /* ---------- moduli ---------- */
   const FORMS = {
+    transfer: f => {
+      if (A.transferTopic(f.dataset.old, f.dest.value)) {
+        render(); toast('<b>Progressi aggiornati</b>');
+      } else toast('<b>Trasferimento non salvato</b>');
+    },
+    manualexam: f => {
+      const i = S().exams.push({ day: f.day.value, min: +f.minutes.value, score: '', errors: [] }) - 1;
+      A.save(); saveLog(i);
+    },
+    score: f => {
+      const i = +f.dataset.index;
+      S().exams[i].score = f.mark.value.trim().slice(0,24);
+      if (A.save()) toast('<b>Punteggio salvato</b>');
+      else toast(`<b>${esc(A.saveStatus.err)}</b>`);
+    },
+    mistake: f => {
+      if (!f.task.value.trim()) { f.task.focus(); return; }
+      const i = +f.dataset.index;
+      A.addMistake(i, f.subject.value, f.cause.value, f.task.value, f.due.value);
+      saveLog(i);
+    },
     onboard: f => {
       S().name = f.name.value.trim().slice(0, 30); S().gender = f.gender.value; S().onboarded = true; S().seen.p0 = A.today();
       A.save(true); requestPersist(); close(); render();
@@ -2330,6 +2494,7 @@
       FORMS[f.dataset.form] && FORMS[f.dataset.form](f);
     });
     document.addEventListener('change', e => {
+      if (e.target.id === 'courseTopic') { library(e.target.value); $('#courseTopic').focus(); return; }
       if (e.target.id === 'importFile' && e.target.files[0]) {
         readImportFile(e.target.files[0]);
       } else if (e.target.dataset && e.target.dataset.set) {

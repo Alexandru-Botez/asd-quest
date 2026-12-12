@@ -52,6 +52,31 @@ AQ.TOPICS = [
 ];
 AQ.STAR_LABELS = ['Da fare', 'Appunti fatti', 'Esercizi fatti', 'Lo spiego a voce'];
 
+/* La stessa domanda può servire più lezioni. Nessuna rarità limita lo studio. */
+AQ.TOPIC_CARDS = {
+  a01: ['bigo', 'array', 'bsearch'], a02: ['bigo', 'master', 'lower'],
+  a03: ['array', 'list', 'stack', 'queue'], a04: ['adt', 'stack', 'queue', 'heap'],
+  a05: ['treevisit', 'heap'], a06: ['bsearch', 'bst'], a07: ['bst', 'treevisit'],
+  a08: ['avl', 't23'], a09: ['trie'], a10: ['hash', 'openaddr'],
+  a11: ['insertion', 'counting', 'radix', 'lower'], a12: ['quick'], a13: ['merge', 'master'],
+  a14: ['heap', 'heapsort'], a15: ['graphterm', 'adjrep'], a16: ['adjrep', 'bfs', 'dfs', 'topo'],
+  a17: ['uf'], a18: ['dijkstra', 'bellman', 'floyd'], a19: ['kruskal', 'prim', 'uf']
+};
+/* Solo le equivalenze dirette hanno una destinazione automatica. */
+AQ.OLD_TOPICS = {
+  t_asym: ['Notazione asintotica'], t_rec: ['Ricorrenze e teorema master'],
+  t_amort: ['Analisi ammortizzata'], t_cmp: ['Insertion, merge, quick, heap sort'],
+  t_low: ['Limite inferiore'], t_lin: ['Counting, radix, bucket sort'],
+  t_basic: ['Pile, code e liste'], t_heap: ['Heap e code di priorità'],
+  t_hash: ['Tabelle hash', 'a10'], t_bst: ['Alberi binari di ricerca', 'a07'],
+  t_rb: ['Alberi rosso-neri'], t_uf: ['Union-Find', 'a17'],
+  t_visit: ['Rappresentazioni, BFS e DFS', 'a16'], t_topo: ['Ordinamento topologico e SCC'],
+  t_mst: ['Alberi di copertura minimi', 'a19'], t_sssp: ['Cammini minimi da una sorgente'],
+  t_apsp: ['Cammini minimi tra tutte le coppie'], t_dc: ['Divide et impera'],
+  t_dp: ['Programmazione dinamica'], t_greedy: ['Algoritmi greedy'], t_np: ['NP-completezza']
+};
+AQ.ERROR_CAUSES = ['Teoria', 'Scelta dell’algoritmo', 'Procedimento', 'Calcolo', 'Tempo', 'Distrazione', 'Altro'];
+
 /* Carte collezionabili: ognuna è anche una domanda di ripasso. */
 AQ.RARITY = {
   c: { n: 'Comune', w: 60 },
@@ -181,8 +206,8 @@ AQ.ACH = [
   { id: 'st14', n: 'Inarrestabile', d: 'Mantieni una serie di 14 giorni.', cat: 'studio', tier: 'oro', stars: 3, xp: 120, p: 45, ic: '🌟', hana: 'Due settimane di fila! Onestamente sono un po’ invidiosa della tua disciplina.' },
   { id: 'moodle1', n: 'Sfida al Drago Moodle', d: 'Completa la prima simulazione scritta a tempo.', cat: 'studio', tier: 'argento', stars: 2, xp: 65, p: 25, ic: '🐉', hana: 'Hai retto una prova vera dall’inizio alla fine. Rispetto assoluto.' },
   { id: 'early', n: 'Allodola', d: 'Inizia una sessione prima delle 9.', cat: 'studio', tier: 'bronzo', stars: 1, xp: 25, p: 10, ic: '🌅', hana: 'Benvenut[o|a] nel club del mattino! Il caffè o il matcha te li meriti doppi.' },
-  { id: 'night_owl', n: 'Gufo notturno', d: 'Completa una sessione tra mezzanotte e le 5.', cat: 'studio', tier: 'bronzo', stars: 1, xp: 30, p: 12, ic: '🦉', secret: true, hana: 'Sessione notturna conquistata... adesso però promettimi che vai a dormire!' },
-  { id: 'maratona', n: 'Oltre il limite', d: 'Supera il 150% dell’obiettivo giornaliero in un giorno.', cat: 'studio', tier: 'argento', stars: 2, xp: 60, p: 25, ic: '🚀', secret: true, hana: 'Giornata mostruosa! Ricordati però che anche riposare fa parte del piano.' },
+  { id: 'night_owl', n: 'Pausa meritata', d: 'Completa una pausa dopo una sessione di studio.', cat: 'studio', tier: 'bronzo', stars: 1, xp: 30, p: 12, ic: '🍵', secret: true, hana: 'Il tè era buono? Anche le pause fanno parte del piano.' },
+  { id: 'maratona', n: 'Si riparte', d: 'Studia almeno 5 minuti il giorno dopo un riposo programmato.', cat: 'studio', tier: 'argento', stars: 2, xp: 60, p: 25, ic: '🌤️', secret: true, hana: 'Bentornat[o|a]! Ripartiamo con calma, insieme.' },
 
   /* Carte & Boss */
   { id: 'c10', n: 'Collezionista', d: 'Trova 10 carte diverse.', cat: 'carte', tier: 'bronzo', stars: 1, xp: 25, p: 10, ic: '🃏', hana: 'Dieci concetti d’esame già nel tuo mazzo!' },

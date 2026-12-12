@@ -39,6 +39,16 @@ I progressi restano nel `localStorage` del browser (`asdquest.v1`). Dalla pagina
 
 ---
 
+## Come organizzare il ripasso
+
+- **Oggi** propone un’attività in base alle correzioni in scadenza, agli errori del quiz e al prossimo obiettivo. Puoi cambiare argomento e durata. A fine focus scegli se registrare appunti, esercizi o spiegazione orale. La cronologia conserva le ultime 300 sessioni.
+- **Carte → Studia per argomento** e **Percorso → Argomenti → Ripassa** danno accesso alle 34 domande anche senza averle pescate. La pratica libera lascia invariati i progressi. Con «Programma le nuove» aggiungi le domande al ripasso di oggi senza cambiare le scadenze esistenti.
+- Nel **ripasso programmato**, «Non sapevo» permette di riprovare subito e «Quasi» ripropone la carta domani. Il riepilogo mostra le date esatte. Solo il primo tentativo per carta e giorno assegna XP e conta per la missione.
+- **Oggi → Registro Moodle** conserva le prove a tempo. Puoi inserire una prova esterna, annotare voto, causa dell’errore ed esercizio, poi segnare un tentativo riuscito o ritentare domani. L’inserimento è manuale e locale. Le prove esterne non aggiungono minuti o premi.
+- **Percorso → Argomenti** mostra le associazioni con il vecchio corso. Le equivalenze certe sono automatiche. Puoi confermare le altre, conservarle in archivio e scaricare il profilo originale. Il backup include anche la cronologia, il registro e l’eventuale profilo precedente.
+
+La serie richiede cinque minuti complessivi di studio al giorno, salvo riposo e protezioni. Correggere una stella è sempre possibile. Il premio si ottiene solo superando il massimo raggiunto su quell’argomento.
+
 ## Il piano di studio predefinito
 
 | Date | Capitolo | Fase | Obiettivo |
@@ -95,6 +105,8 @@ La suite di verifica automatica non richiede installazioni (`npm` non serve):
 ```bash
 node tests/verify.js
 ```
+
+Il workflow `.github/workflows/verify.yml` esegue la suite a ogni push e pull request. I test usano un orologio e una sequenza casuale deterministici.
 
 Verifica sintassi e ordine di caricamento di tutti gli script, coerenza di espressioni/scenari/vestiti/azioni UI, accordi di genere in tutte e tre le forme (`m`/`f`/`n`), migrazione dei salvataggi e rendering di tutte le viste.
 

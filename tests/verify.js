@@ -66,8 +66,17 @@ const getEl = id => { if (!byId.has(id)) byId.set(id, makeEl(id)); return byId.g
 const gearEl = makeEl('gear');
 
 const docListeners = {};
+const clockBase = new Date(2026, 11, 12, 14).getTime();
+class TestDate extends Date {
+  constructor(...args) { super(...(args.length ? args : [TestDate.now()])); }
+  static now() { return clockBase; }
+}
+let seed = 20261212;
+const testMath = Object.create(Math);
+testMath.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+const windowListeners = {};
 const sandbox = {
-  console, Math, Date, Object, Array, String, Number, Boolean, Set, Map, JSON, RegExp, Error,
+  console, Math: testMath, Date: TestDate, Object, Array, String, Number, Boolean, Set, Map, JSON, RegExp, Error,
   setTimeout: () => 1, clearTimeout: () => {}, setInterval: () => 1, clearInterval: () => {},
   matchMedia: () => ({ matches: true }),
   localStorage: {
@@ -77,7 +86,7 @@ const sandbox = {
   },
   location: { hash: '#oggi' },
   scrollTo: () => {},
-  addEventListener: () => {},
+  addEventListener: (ev, fn) => { (windowListeners[ev] ||= []).push(fn); },
   document: {
     readyState: 'complete',
     title: 'ASD Quest',
@@ -177,7 +186,7 @@ const oldSave = {
   stats: { min: 650, sessions: 5, quiz: 10, worry: 1 }
 };
 sandbox.localStorage.setItem(A.KEY, JSON.stringify(oldSave));
-A.offset = A.diffDays(A.dkey(new Date()), '2026-12-25');
+A.offset = A.diffDays(A.dkey(new TestDate()), '2026-12-25');
 A.S = A.load();
 assert(A.S.letters && typeof A.S.letters.unlocked === 'object', 'Migrazione salvataggio legacy letters: {}');
 assert(!!A.S.achClaimed.first, 'Migrazione salvataggio legacy segna ach esistenti come già riscattati');
@@ -206,7 +215,7 @@ assert(!!A.S.ach.mail10, 'Obiettivo mail10 sbloccato');
 
 /* Busta sigillata a tempo h_exam */
 A.S.settings.exam = '2027-01-12';
-A.offset = A.diffDays(A.dkey(new Date()), '2027-01-11');
+A.offset = A.diffDays(A.dkey(new TestDate()), '2027-01-11');
 A.Letters.sync(true);
 assert(A.Letters.isUnlocked('h_exam') && A.Letters.isSealed(A.LETTER_BY.h_exam), 'h_exam sbloccata e sigillata alla vigilia');
 A.Letters.markSealedSeen('h_exam');
@@ -224,20 +233,20 @@ A.now = () => new Date(2027, 0, 12, 18, 5, 0);
 assert(A.examPassed(), 'examPassed è TRUE alle 18:05 del giorno esame');
 A.now = origNow;
 
-A.offset = A.diffDays(A.dkey(new Date()), '2027-01-05');
+A.offset = A.diffDays(A.dkey(new TestDate()), '2027-01-05');
 assert(A.SCENE_BY.R6.ok(A.relCtx()), 'R6 raggiungibile anche il 5 gennaio');
 A.S.rel.seen.R6 = '2027-01-05';
 assert(!A.SCENE_BY.R8.ok(A.relCtx()), 'R8 aspetta il giorno dopo R6');
-A.offset = A.diffDays(A.dkey(new Date()), '2027-01-06');
+A.offset = A.diffDays(A.dkey(new TestDate()), '2027-01-06');
 assert(A.SCENE_BY.R8.ok(A.relCtx()), 'R8 parte il giorno dopo R6');
 A.S.rel.seen.R8 = '2027-01-06';
 A.Letters.sync(true);
 assert(A.Letters.isUnlocked('h_thesis') && A.Letters.renderData(A.LETTER_BY.h_thesis).body.join(' ').includes('Nuvole Bianche'), 'h_thesis cita q_song');
 
-A.offset = A.diffDays(A.dkey(new Date()), '2027-01-13');
+A.offset = A.diffDays(A.dkey(new TestDate()), '2027-01-13');
 A.S.rel.seen.R10 = '2027-01-13'; A.S.rel.flags.answer = 'no';
 assert(!A.SCENE_BY.R12.ok(A.relCtx()), 'R12 non parte lo stesso giorno del rifiuto in R10');
-A.offset = A.diffDays(A.dkey(new Date()), '2027-01-14');
+A.offset = A.diffDays(A.dkey(new TestDate()), '2027-01-14');
 assert(A.SCENE_BY.R12.ok(A.relCtx()), 'R12 parte il giorno dopo');
 
 A.S.bond = 30;
@@ -248,7 +257,7 @@ const highBeats = A.SCENE_BY.R10.beats(A.relCtx()).filter(b => !b.if || b.if(A.r
 assert(highBeats.length === 2 && highBeats[1].lines.map(l => typeof l === 'function' ? l(A.relCtx()) : l).join(' ').includes('Mi piaci da morire'), 'R10 ramo tappa alta');
 
 A.S.settings.intensity = 'intensa';
-A.offset = A.diffDays(A.dkey(new Date()), '2027-01-04');
+A.offset = A.diffDays(A.dkey(new TestDate()), '2027-01-04');
 A.S.rel.lastOpen = '2027-01-01';
 A.S.days['2027-01-04'] = { min: 0, sessions: 0, q: {}, qs: null, chest: false, rest: false, mood: null };
 const op = A.Rel.opening();
@@ -776,7 +785,7 @@ Object.entries(expectedAmb).forEach(([scId, cls]) => {
   A.S.onboarded = true;
   A.S.name = 'Alex';
   A.S.bond = 300; // tappa 2 (Amica)
-  A.offset = A.diffDays(A.dkey(new Date()), '2026-12-30');
+  A.offset = A.diffDays(A.dkey(new TestDate()), '2026-12-30');
   A.now = () => new Date(2026, 11, 30, 19, 30, 0);
 
   /* 17a. Secondo turno ramificato in «Ripassiamo insieme» */
@@ -803,7 +812,7 @@ Object.entries(expectedAmb).forEach(([scId, cls]) => {
 
   /* 17b. Promesse: rimandare, mantenere, cambiare idea + migrazione salvataggio + lettere */
   assert(!A.Rel.duePromise('after'), 'Promessa per domani non è ancora dovuta oggi');
-  A.offset = A.diffDays(A.dkey(new Date()), '2026-12-31');
+  A.offset = A.diffDays(A.dkey(new TestDate()), '2026-12-31');
   A.now = () => new Date(2026, 11, 31, 15, 0, 0);
   assert(A.Rel.duePromise('after')?.id === 'avl_teach', 'Il giorno dopo la promessa avl_teach diventa pronta alla pausa');
   A.Rel.resolvePromise('avl_teach', 'postponed', { days: 1, outcome: 'rimandata' });
@@ -823,7 +832,7 @@ Object.entries(expectedAmb).forEach(([scId, cls]) => {
   A.S.bond = 300;
   A.S.rel.seen.R2 = '2026-12-20';
   A.S.rel.lastOpen = '2026-12-29';
-  A.offset = A.diffDays(A.dkey(new Date()), '2026-12-30');
+  A.offset = A.diffDays(A.dkey(new TestDate()), '2026-12-30');
   A.now = () => new Date(2026, 11, 30, 14, 0, 0);
   const d1 = A.Rel.direct('open');
   assert(d1.kind === 'scene' && d1.scene.id === 'R6' && Object.keys(A.S.rel.ev).length === 0, 'Regia: R6 (tesi) ha priorità 1 e NON brucia alcun evento open');
@@ -846,7 +855,7 @@ Object.entries(expectedAmb).forEach(([scId, cls]) => {
   A.S.onboarded = true;
   A.S.bond = 150;
   A.S.stats.sessions = 2;
-  A.offset = A.diffDays(A.dkey(new Date()), '2026-12-22');
+  A.offset = A.diffDays(A.dkey(new TestDate()), '2026-12-22');
   A.now = () => new Date(2026, 11, 22, 19, 0, 0);
   const initSc = A.Rel.pickInitiative('open');
   assert(!!initSc && initSc.id === 'I_thesis_rehearsal', 'La sera Hana propone l’iniziativa sulla sua tesi (I_thesis_rehearsal)');
@@ -863,7 +872,7 @@ Object.entries(expectedAmb).forEach(([scId, cls]) => {
   A.S.rel.seen.R1 = '2026-12-20'; A.S.rel.seen.R3 = '2026-12-20'; A.S.rel.seen.R3b = '2026-12-21';
   assert(A.Rel.direct('after', { min: 25, mode: 'focus' }).kind === 'promise', 'Alla pausa successiva senza scene in scadenza la Regia riprende la promessa thesis_pitch');
   A.Rel.resolvePromise('thesis_pitch', 'kept', { outcome: 'ascoltata in pausa' });
-  A.offset = A.diffDays(A.dkey(new Date()), '2026-12-23');
+  A.offset = A.diffDays(A.dkey(new TestDate()), '2026-12-23');
   A.now = () => new Date(2026, 11, 23, 10, 0, 0);
   const fbEv = A.EVENTS.find(e => e.id === 'thesis_feedback');
   assert(!!fbEv && fbEv.ok(A.relCtx()) && fbEv.lines[0](A.relCtx()).join(' ').includes('appuntamento fissato alla pausa'), 'Il giorno dopo Hana racconta quale gesto le è servito davvero');
@@ -883,7 +892,7 @@ Object.entries(expectedAmb).forEach(([scId, cls]) => {
   A.S.rel.c = 15; A.S.rel.t = 2; // storia chiaramente scherzosa/complice
   A.S.settings.spicy = true;
   A.S.settings.intensity = 'intensa';
-  A.offset = A.diffDays(A.dkey(new Date()), '2026-12-26');
+  A.offset = A.diffDays(A.dkey(new TestDate()), '2026-12-26');
   A.now = () => new Date(2026, 11, 26, 15, 0, 0);
 
   /* 18a. Contrasto tra storia complice (r.c=15) e confidenza seria oggi */
@@ -924,7 +933,7 @@ Object.entries(expectedAmb).forEach(([scId, cls]) => {
   assert(badTone.rel.todayTone === null, 'sanitizeState ripulisce rel.todayTone non valido');
 
   /* Il giorno successivo il tono torna naturalmente alla storia della relazione (complice) */
-  A.offset = A.diffDays(A.dkey(new Date()), '2026-12-27');
+  A.offset = A.diffDays(A.dkey(new TestDate()), '2026-12-27');
   A.now = () => new Date(2026, 11, 27, 15, 0, 0);
   assert(A.Rel.todayTone() === null && !A.relCtx().seriousToday && A.Rel.tone() === 'c' && A.relCtx().spicy, 'Il giorno dopo il tono torna naturalmente alla storia della relazione e riattiva spicy');
   const recEv = A.EVENTS.find(e => e.id === 'serious_recovery_cb');
@@ -1047,7 +1056,7 @@ Object.entries(expectedAmb).forEach(([scId, cls]) => {
 
   clock(k, 14);
   A.S = A.fresh();
-  for (const c of A.CARDS.slice(0,5)) A.S.cards[c.id] = {n:1,box:1,due:k};
+  for (const c of A.CARDS.slice(0,5)) A.collect(c.id);
   const ids = () => A.questsFor(k).map(q => q.id);
   assert(!ids().includes('early') && ids().includes('worry'), '30 dicembre: prova pomeridiana con missioni fattibili');
   const d = A.day();
@@ -1101,6 +1110,128 @@ Object.entries(expectedAmb).forEach(([scId, cls]) => {
   docListeners.visibilitychange.forEach(fn => fn());
   assert(!getEl('view').innerHTML.includes('prima delle 11'), 'Ritorno alla scheda alle 11 aggiorna Oggi senza ricaricare');
   A.now = origNow;
+}
+
+/* ---------- 20. P1: dalla prima lezione alla correzione dell'ultima prova ---------- */
+{
+  const at = (day, hour = 14) => { A.now = () => new Date(day + 'T' + String(hour).padStart(2,'0') + ':00:00'); };
+  const reset = () => { storage.clear(); A.events.length = 0; A.S = A.fresh(); };
+  const click = (act, arg) => {
+    const b = { dataset: { act, arg } };
+    docListeners.click.forEach(fn => fn({ target: { closest: () => b }, preventDefault() {} }));
+  };
+  at('2026-12-12'); reset();
+  const coverage = new Set(A.TOPICS.flatMap(t => A.cardsFor(t.id)));
+  assert(coverage.size === 34 && A.CARDS.every(c => coverage.has(c.id)), 'Tutte le 34 carte sono raggiungibili dal corso');
+  assert(A.TOPICS.every(t => A.cardsFor(t.id).length > 0) && !A.cardsFor('c_nuovo').length, 'Copertura dei 19 argomenti e vuoto per temi personalizzati');
+  click('library','a08');
+  assert(getEl('modalBox').innerHTML.includes('Alberi AVL') && getEl('modalBox').innerHTML.includes('Alberi 2-3'), 'Entrambe le leggendarie accessibili senza aver pescato');
+  click('practice','a08'); click('reveal'); click('grade','0'); click('reveal'); click('grade','2');
+  assert(!Object.keys(A.S.review).length && A.S.xp === 30 && A.S.stats.quiz === 0, 'La pratica è neutra');
+  click('schedule','a08');
+  assert(A.dueCards().length === 2 && !Object.keys(A.S.cards).length, 'Studio e collezione indipendenti');
+  click('topicdue','a08'); click('grade','0'); click('grade','1');
+  assert(A.dueCards().join() === 'avl' && A.S.review.t23.due === '2026-12-13', 'Errore oggi, quasi domani');
+  assert(getEl('modalBox').innerHTML.includes('Riprova gli errori') && A.nextStudy().card === 'avl', 'Riepilogo e Oggi propongono la domanda sbagliata');
+  const paid = A.S.xp;
+  click('retryquiz'); click('grade','2');
+  assert(!A.dueCards().length && A.S.xp === paid && A.S.stats.quiz === 2, 'Un solo premio per domanda e giorno');
+  A.collect('avl'); A.schedule(['avl']); A.S = A.load();
+  assert(A.S.cards.avl.box === 2 && A.S.review.avl.due === '2026-12-13', 'Pescata e programmazione non azzerano la scatola');
+  const before = JSON.stringify(A.S.review);
+  click('practice','a08'); click('grade','0');
+  assert(JSON.stringify(A.S.review) === before && !A.answer('avl',2), 'Nessun anticipo o alterazione in pratica libera');
+  at('2026-12-13');
+  assert(A.answer('avl',2) && A.S.review.avl.due === '2026-12-15' && A.S.stats.quiz === 3, 'Ripasso il giorno successivo');
+  reset();
+  const legacy = { v:1, xp:72, petals:33, topics:{t_bst:3,t_hash:2,t_heap:1,t_mst:3,a10:3}, cards:{
+    hash:{n:2,box:4,due:'2026-12-24'},rbt:{n:1,box:2,due:'2026-12-22'}}, ach:{night_owl:'2026-12-11'} };
+  const p = A.parseBackup(JSON.stringify(legacy));
+  assert(p.ok && p.state.topics.a07 === 3 && p.state.topics.a10 === 3 && p.state.topics.a19 === 3 && !p.state.topics.a14, 'Migra equivalenze, mai declassare, attendi conferma per heap');
+  assert(JSON.parse(p.state.legacyRaw).cards.rbt.box === 2 && p.state.review.hash.box === 4, 'Archivio originale e scatola legacy');
+  A.applyBackup(p.state);
+  assert(A.transferTopic('t_heap','a14') && !A.transferTopic('t_heap','a04'), 'Conferma unica di un’associazione incerta');
+  A.setStar('a07',3); A.S = A.load();
+  assert(A.S.topics.a07 === 2 && A.S.starMax.a07 === 3 && A.S.achClaimed.night_owl, 'Ricarica non riapplica la migrazione e conserva traguardi storici');
+  A.setStar('a07',3); A.setStar('a14',1); A.setStar('a14',1);
+  assert(A.S.xp === 72 && A.S.petals === 33 && A.S.topics.a14 === 1, 'Ripristinare stelle migrate non ripaga');
+  const v2 = A.parseBackup(A.exportBackup().json);
+  assert(v2.ok && v2.state.legacyRaw === p.state.legacyRaw && v2.state.transferred.t_heap === 'a14', 'Esportazione e reimportazione idempotenti');
+  reset();
+  A.day().qs = ['minutes','step','plan'];
+  A.setStar('a08',1); A.setStar('a08',1); A.S = A.load(); A.setStar('a08',1);
+  assert(A.S.xp === 45 && A.S.petals === 24, 'Una sola prima stella pagata anche dopo reload');
+  A.setStar('a08',2);
+  assert(A.S.xp === 70, 'La seconda stella vale solo i 25 XP nuovi');
+  reset(); at('2026-12-14',1);
+  A.finishSession(1,{partial:true});
+  assert(!A.S.streak.count, 'Un solo minuto non basta');
+  A.finishSession(4,{partial:true});
+  assert(A.S.streak.count === 1, 'Cinque minuti cumulativi mantengono la serie');
+  A.day().min = 265;
+  assert(A.finishSession(15).xp === 10 && !A.S.ach.night_owl && !A.S.ach.maratona, 'Dimezza solo i minuti oltre soglia e non premia lo studio notturno');
+  A.finishBreak();
+  assert(!!A.S.ach.night_owl, 'Pausa completata dopo lo studio');
+  at('2026-12-15'); A.day().rest = true; A.markActive();
+  at('2026-12-16'); A.finishSession(5,{mode:'five'});
+  assert(!!A.S.ach.maratona, 'Ripresa dopo il giorno di riposo');
+  reset(); at('2027-01-05',23);
+  const exam = A.finishSession(150,{mode:'exam'}).exam;
+  exam.score = '22/30';
+  assert(A.addMistake(0,'a08','Procedimento','Rotazione doppia','2027-01-06'), 'Registra errore del 5 gennaio');
+  assert(!A.addMistake(0,'missing','Calcolo','Prova','2027-01-06'), 'Rifiuta argomenti mancanti');
+  at('2027-01-06',0); A.S = A.load();
+  assert(A.nextStudy().exam === 0 && A.nextStudy().topicId === 'a08' && A.S.exams[0].score === '22/30', 'Dopo mezzanotte la correzione segue la prova anche nel capitolo 5');
+  A.retryMistake(0,0,false);
+  assert(A.nextStudy().exam == null && A.pendingErrors()[0].e.due === '2027-01-07', 'Errore rinviato di un giorno');
+  at('2027-01-07'); A.retryMistake(0,0,true);
+  assert(!A.pendingErrors().length && A.S.exams[0].errors[0].tries === 2, 'Secondo tentativo risolto resta nel registro');
+  const res = A.finishSession(25,{mode:'focus',topicId:'a08'});
+  getEl('resultTopic').value = 'a08'; click('outcome','2');
+  assert(res.log.result === 2 && res.log.topicId === 'a08' && res.log.min === 25 && A.S.topics.a08 === 2, 'Riflessione finale con ID, durata, risultato e stelle');
+  A.S = A.fresh();
+  windowListeners.storage.forEach(fn => fn({key:A.KEY}));
+  assert(A.S.sessions[0].result === 2 && A.S.exams[0].errors[0].solved, 'Cambio scheda recupera registro e cronologia');
+  reset(); at('2026-12-12');
+  const first = A.nextStudy();
+  A.finishSession(5,{mode:'five',topicId:first.topicId});
+  assert(A.nextStudy().topicId !== first.topicId && first.why.includes('18'), 'Proposta legata alla scadenza con rotazione degli argomenti');
+  reset();
+  const five = A.CARDS.slice(0,5).map(c => c.id);
+  A.schedule(five);
+  A.day().qs = ['minutes','quiz','step'];
+  A.answer(five[0],0); A.answer(five[0],0);
+  assert(A.day().q.quiz === 1 && A.questsFor(A.today()).some(q => q.id === 'quiz'), 'Il tentativo ripetuto non duplica la missione né la rende impossibile');
+  five.slice(1).forEach(id => A.answer(id,2));
+  assert(A.day().q.quiz === 5 && A.S.stats.quiz === 5, 'Cinque domande distinte completano la missione a collezione vuota');
+  reset();
+  A.S = A.sanitizeState({v:1,xp:70,topics:{t_heap:1}});
+  const write = sandbox.localStorage.setItem;
+  sandbox.localStorage.setItem = () => { throw new Error('Storage'); };
+  assert(!A.transferTopic('t_heap','a14') && !A.S.topics.a14 && !A.S.transferred.t_heap, 'Conferma non salvata ripetibile');
+  sandbox.localStorage.setItem = write;
+  assert(A.transferTopic('t_heap','archive') && !A.S.topics.a14 && A.S.topics.t_heap === 1, 'Archivio conserva i progressi senza attribuire stelle');
+
+  // Nuovo contesto di esecuzione per ogni apertura, solo localStorage in comune.
+  const reopen = () => {
+    const page = { ...sandbox, location:{hash:'#oggi'}, document:{...sandbox.document,addEventListener(){}}, addEventListener(){} };
+    delete page.AQ;
+    page.window = page.globalThis = page;
+    vm.createContext(page);
+    for (const file of foundScripts) vm.runInContext(fs.readFileSync(path.join(ROOT,file),'utf8'),page,{filename:file});
+    return page.AQ;
+  };
+  reset();
+  A.S.session = {mode:'exam',dur:7200000,start:clockBase - 600000,paused:0,pausedAt:null};
+  A.save(true);
+  const running = reopen();
+  assert(running.S.session?.mode === 'exam' && !running.S.exams.length, 'Riapertura della simulazione in corso senza esito prematuro');
+  running.S.session.start = clockBase - 7200001;
+  running.save(true);
+  const finished = reopen();
+  assert(!finished.S.session && finished.S.exams.length === 1 && finished.S.stats.min === 120, 'Simulazione scaduta registrata alla riapertura');
+  const again = reopen();
+  assert(again.S.exams.length === 1 && again.S.stats.moodle === 1 && again.S.stats.min === 120, 'Ricaricare non accredita due volte la prova');
 }
 
 console.log(`ASD Quest verify: ${pass} passed, ${fail} failed`);

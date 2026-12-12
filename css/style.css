@@ -1118,6 +1118,32 @@ blockquote{margin:0;padding:14px 16px;border-left:5px solid var(--pink);backgrou
 
 /* ---------- Oggi a riquadri (docs/DESIGN-OGGI.md) ---------- */
 .bento{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
+.study-nav,.study-tip{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 16px}
+.study-nav{grid-column:1/-1;margin:-8px 0}
+.study-nav .link,.study-block .link,.topic-practice,.study-list summary,.study-block summary{min-height:44px;cursor:pointer}
+.study-tip,.study-block{padding:12px 16px;border:1px solid var(--line);border-radius:var(--r1);background:var(--panel2);margin:12px 0}
+.study-tip{background:var(--tealS);border-color:color-mix(in srgb,var(--teal) 35%,transparent)}
+.study-tip>div{flex:1 1 200px;overflow-wrap:anywhere}
+.study-tip p,.study-list p{margin:4px 0;font-size:14px;overflow-wrap:anywhere}
+.study-tip b{font-size:13px;color:light-dark(#085f55,#92e5d7)}
+.study-block>.row,.study-list .row{margin-top:8px}
+.study-block small,.study-list small{color:var(--muted)}
+.study-list{display:grid;gap:8px;margin:12px 0}
+.study-list>details,.study-list>article{background:var(--panel);border:1px solid var(--line);border-radius:var(--r1);padding:8px 12px;overflow-wrap:anywhere}
+.study-list summary,.study-block summary{padding:10px 0;font-weight:800}
+.study-list select{flex:1 1 200px;max-width:100%}
+.study-list .btn{height:auto;white-space:normal}
+.tn .topic-practice{justify-self:start;padding:4px 0;text-align:left}
+.box .field select,.box .field input,.box .field textarea{max-width:100%}
+.study-block .chip,.study-list .btn,.study-tip .btn{min-height:44px}
+.hero .study-tip{margin:0}
+.box .log-back{justify-self:start;min-height:44px;margin-right:44px}
+@container (max-width:460px){
+  .hero:has(.study-tip) .hero-main .txt>p:last-child{display:none}
+  .hero:has(.study-tip) .hero-main .txt h2{font-size:20px}
+  .hero .study-tip{padding:8px 12px}
+  .hero .study-tip p{font-size:13px;margin:0}
+}
 .bento>.greet,.bento>.hero{grid-column:1/-1}
 .bento>.quests-t,.bento>.streak-t{grid-column:span 3}
 .bento>.small-t{grid-column:span 2}
