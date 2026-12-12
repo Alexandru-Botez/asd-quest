@@ -33,7 +33,8 @@ Questo file raccoglie tutto ciò che un agente AI deve sapere prima di leggere, 
 │   └── scene/              # <scenario>.webp
 ├── tools/
 │   ├── build_assets.py     # Rigenera assets/ dalle PNG generate (serve Pillow, solo per chi prepara le immagini)
-│   └── build_eye_layers.py # Ricava gli occhi a livelli (eyes-<espressione>.webp) dai face-*.webp; lo lancia build_assets.py
+│   └── build_eye_layers.py # Ricava gli occhi a livelli (eyes-<espressione>.webp) dai face-*.webp (--chiusi DIR: occhi chiusi disegnati)
+├── prove-stile/            # Sorgenti delle immagini di Hana (non usata dal gioco): leggi sorgenti/v3-capelli-fedeli/LEGGIMI.md
 ├── tests/
 │   └── verify.js           # Suite automatica zero-dipendenze (Node.js >= 18)
 ├── docs/
@@ -71,7 +72,7 @@ Per dettagli tecnici completi (schema `localStorage`, DSL di scene e lettere, ev
    - Espressioni (`"expr|testo"`): `normal`, `happy`, `proud`, `calm`, `surprised`, `worried`, `focus`, `wink`, `sleepy`, `love`, `pout`, `shy`, `teary`, `heated`.
    - Scenari (`bg`/`scene`): `aula`, `biblio`, `camera`, `tempio`, `sakura` (nel negozio); `bar`, `fuochi` (tempio con i fuochi), `inverno` (parco d'inverno) solo per scene e appuntamenti.
    - Vestiti (`outfit`): `divisa`, `felpa`, `cardigan`, `winter`, `date`, `kimono`, `toga`, `night` (`night` visibile quando è attivo `settings.spicy`).
-   - **Immagini di Hana:** tutte condividono l'inquadratura 1024×1536 della base; per sostituirne una rigenera `assets/` con `python tools/build_assets.py <cartella PNG>`. Non c'è grafica di riserva: se un'immagine non si carica compare un popup d'errore.
+   - **Immagini di Hana:** tutte condividono l'inquadratura 1024×1536 della base; lo stile attuale si rigenera in locale con ComfyUI seguendo `prove-stile/sorgenti/v3-capelli-fedeli/LEGGIMI.md`. `tools/build_assets.py <cartella PNG>` è il percorso precedente: riscrive tutto `assets/` dalle PNG che riceve, quindi non usarlo con i disegni vecchi. Non c'è grafica di riserva: se un'immagine non si carica compare un popup d'errore.
 8. **Tono e limiti etici di Hana (vedi `docs/DESIGN-RELAZIONE.md`):**
    - Hana è una studentessa universitaria adulta di **20 anni** (terzo anno di Informatica).
    - Nelle tappe alte (*Confidente* → *Qualcosa di più* → *Insieme*) sono previsti flirt esplicito, doppi sensi, desiderio, baci appassionati e momenti intimi/sensuali che chiudono con dissolvenza (`fx: 'fade'`), senza descrizioni pornografiche esplicite.
@@ -87,7 +88,7 @@ Per dettagli tecnici completi (schema `localStorage`, DSL di scene e lettere, ev
 | Modificare regole XP, serie, Leitner, negozio o salvataggio | `js/game.js` |
 | Aggiungere/modificare scene storia, appuntamenti, domande o eventi | `js/story.js` (e `js/rel.js` se servono nuove regole) |
 | Aggiungere/modificare lettere, cartoline, bigliettini o risposte | `js/letters.js` |
-| Modificare immagini di Hana, espressioni o scenari | `assets/` (via `tools/build_assets.py`) e `js/hana.js` |
+| Modificare immagini di Hana, espressioni o scenari | `assets/` (Hana: `prove-stile/sorgenti/v3-capelli-fedeli/`) e `js/hana.js` |
 | Modificare viste, modali, badge, timer o strumenti del Rifugio | `js/ui.js`, `css/style.css`, `index.html` |
 
 ---

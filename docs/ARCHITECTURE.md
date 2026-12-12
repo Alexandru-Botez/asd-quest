@@ -223,7 +223,7 @@ shader sopra la testa in movimento. Regole:
   della stessa espressione. Gli atlanti si ricavano dai `face-*.webp` con `python tools/build_eye_layers.py` (lo lancia anche
   `build_assets.py`): **dopo aver cambiato un viso vanno rigenerati**. Con
   `--chiusi DIR` usa gli occhi chiusi disegnati per ogni espressione (`DIR/face-<espressione>.png`, 236×202): quelli attuali
-  sono fatti così, senza l'opzione tutte le espressioni ricavano la palpebra da `eyes-closed.webp`. Finché un atlante non è caricato gli occhi restano quelli
+  sono in `prove-stile/sorgenti/v3-capelli-fedeli/closed_fin`, senza l'opzione tutte le espressioni ricavano la palpebra da `eyes-closed.webp`. Finché un atlante non è caricato gli occhi restano quelli
   del disegno. `calm` e `happy` hanno già gli occhi chiusi e non ne hanno; in `wink` si muove solo l'occhio destro.
 
 ### 4.4 Scene della storia e appuntamenti (`js/story.js`)
