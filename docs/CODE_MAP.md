@@ -19,7 +19,7 @@
 | 11 | `js/letters.js` | 685 | 10,386 | AQ.LETTERS, AQ.LETTER_BY, AQ.Letters |
 | 12 | `js/ui/shared.js` | 60 | 1,048 | helper UI condivisi, componenti base e stato di navigazione centralizzato (AQ._ui). |
 | 13 | `js/ui/sakura.js` | 527 | 6,142 | AQ.Sakura |
-| 14 | `js/ui/study.js` | 291 | 7,298 | viste di studio: Oggi, Percorso (Piano + Argomenti) e Carte (AQ._ui.views).  |
+| 14 | `js/ui/study.js` | 282 | 7,073 | viste di studio: Oggi, Percorso (Piano + Argomenti) e Carte (AQ._ui.views).  |
 | 15 | `js/ui/hana.js` | 466 | 8,670 | viste di Hana: Relazione, Posta, Stile, Tessera Sakura e Traguardi (AQ._ui.views).  |
 | 16 | `js/ui/rifugio.js` | 141 | 3,157 | Il Rifugio: vista, strumenti CBT/respiro, spezzettatore e template (AQ._ui.rifugio).  |
 | 17 | `js/ui/settings.js` | 391 | 6,386 | Impostazioni a finestra con menu laterale e gestione salvataggi/backup (AQ._ui.settings).  |
@@ -32,7 +32,7 @@
 | `css/tokens.css` | 36 | 649 | @layer tokens · ordine dei layer CSS, palette light-dark(), z-index e reset base.  |
 | `css/base.css` | 213 | 4,316 | @layer base · barra superiore (HUD), layout principale, componenti riutilizzabili, modali e to |
 | `css/stage.css` | 193 | 5,055 | @layer stage · stage di Hana (4 livelli, posture, atmosfere, fumetto e timer).  |
-| `css/views.css` | 308 | 6,903 | @layer views · viste di studio: Oggi (Bento), Percorso, Argomenti/Boss, Carte e Rifugio.  |
+| `css/views.css` | 301 | 6,836 | @layer views · viste di studio: Oggi (Bento), Percorso, Argomenti/Boss, Carte e Rifugio.  |
 | `css/hana-views.css` | 299 | 6,002 | @layer hana · sezione Hana: Hub Bento, Relazione, Negozio, Posta, Stile, Traguardi e Tessera.  |
 | `css/settings.css` | 138 | 2,919 | @layer settings · finestra Impostazioni con menu laterale e gestione salvataggio/backup.  |
 | `css/emblem.css` | 104 | 1,629 | @layer emblem · Sakura V4 · la miniatura in barra lascia visibile l’anello degli XP.  |
@@ -43,7 +43,7 @@
 | `tests/suites/fitness.js` | 163 | 2,365 | controlli architetturali, linter statici Blocco A, confini di layer, CSS @layer e freschezza do |
 | `tests/suites/hana.js` | 306 | 5,642 | Animazioni Tier 1, preferenze movimento, WebGL Tier 2, Occhi Tier 3 e Motore 2.0.  |
 | `tests/suites/rel.js` | 413 | 6,078 | storia, anti-broncio, scansione testi/genere, spicy 18+, dialogo evoluto, doppio tono e disacco |
-| `tests/suites/ui.js` | 231 | 3,861 | viste, Bento Hub, Barra unica, Impostazioni/Backup, Livelli/Tessera/Sakura V4 ed Emblema.  |
+| `tests/suites/ui.js` | 236 | 3,964 | viste, Bento Hub, Barra unica, Impostazioni/Backup, Livelli/Tessera/Sakura V4 ed Emblema.  |
 
 ## 3. Indice rapido delle sezioni chiave (salta direttamente alla riga)
 
