@@ -243,14 +243,7 @@ blockquote{margin:0;padding:14px 16px;border-left:5px solid var(--pink);backgrou
 .tn .topic-practice{justify-self:start;padding:4px 0;text-align:left}
 .box .field select,.box .field input,.box .field textarea{max-width:100%}
 .study-block .chip,.study-list .btn,.study-tip .btn{min-height:44px}
-.hero .study-tip{margin:0}
 .box .log-back{justify-self:start;min-height:44px;margin-right:44px}
-@container (max-width:460px){
-  .hero:has(.study-tip) .hero-main .txt>p:last-child{display:none}
-  .hero:has(.study-tip) .hero-main .txt h2{font-size:20px}
-  .hero .study-tip{padding:8px 12px}
-  .hero .study-tip p{font-size:13px;margin:0}
-}
 .bento>.greet,.bento>.hero{grid-column:1/-1}
 .bento>.quests-t,.bento>.streak-t{grid-column:span 3}
 .bento>.small-t{grid-column:span 2}

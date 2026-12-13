@@ -2,7 +2,7 @@
 window.AQ = window.AQ || {};
 (function () {
   const A = AQ, S = () => A.S, U = A._ui;
-  const { esc, T, cap, icon, meter, bar, ringSVG, vhead, stars, rar, cardFace, LV_SHORT, inDays, topicName, topicOptions, examDurations } = U;
+  const { esc, T, cap, icon, meter, bar, ringSVG, vhead, stars, rar, cardFace, LV_SHORT, inDays, topicOptions, examDurations } = U;
 
   /* settimana corrente: un giorno è «fatto» se hai studiato almeno un po' (come la serie) */
   const weekStrip = () => {
@@ -19,7 +19,6 @@ window.AQ = window.AQ || {};
   const vOggi = () => {
     const s = S(), k = A.today(), p = A.phaseOf(k), t = A.target(k), d = A.day(k), qs = A.questsFor(k);
     const sv = A.streakView(), due = A.dueCards().length, ses = s.session;
-    const next = ses ? null : A.nextStudy();
     const pending = A.pendingErrors().length;
     const dates = `${esc(p.ch)} · ${A.fmtD(p.from)}${p.id === 'p6' ? '' : ' – ' + A.fmtD(p.to)}`;
     const qDone = qs.filter(q => q.done).length;
@@ -45,15 +44,8 @@ window.AQ = window.AQ || {};
     const face = e => `<span class="hface" aria-hidden="true"><img src="assets/hana/face-${e}.webp" alt=""></span>`;
     const sims = examDurations();
     const durs = `<div class="chips durs" role="group" aria-label="Durata del focus">${[15, 25, 45, 50].map(m => `<button class="chip ${m === f ? 'on' : ''}" data-act="dur" data-arg="${m}" aria-pressed="${m === f}">${m}</button>`).join('')}</div>`;
-    const topicSel = `<select id="topicSel" data-day="${k}" data-auto="${esc(next?.topicId || '')}" aria-label="Su cosa lavori?">${topicOptions(next?.topicId, 'Argomento libero')}</select>`;
-    const exercise = A.Rel.exerciseFor();
+    const topicSel = `<select id="topicSel" data-day="${k}" data-auto="" aria-label="Su cosa lavori?">${topicOptions('', 'Argomento libero')}</select>`;
     const recovery = A.recovery();
-    const suggestion = next && (!hot || next.oral || exercise) ? `<div class="study-tip"><div><b>Hana consiglia · ${next.min} min</b>
-      <p>${esc(topicName(next.topicId))} · ${esc(next.why)}</p></div>
-      ${next.oral ? '<button class="btn soft sm" data-act="oral">Riprova a voce</button>' :
-        exercise && next.exam === exercise.i && next.mistake === exercise.j ? `<button class="btn soft sm" data-act="exercise" data-arg="${exercise.i}:${exercise.j}">Prova con Hana</button>` :
-        next.exam != null ? `<button class="btn soft sm" data-act="examlog" data-arg="${next.exam}">Correggi</button>` :
-        next.card ? `<button class="btn soft sm" data-act="dueone" data-arg="${esc(next.card)}">Ripassa</button>` : ''}</div>` : '';
     const links = `<div class="hero-links"><button class="link" data-act="five">Solo 5 minuti</button>${hot ? '' : `<button class="link" data-act="simtoggle" aria-expanded="${U.st.simOpen}">Simulazione Moodle ${U.st.simOpen ? '▾' : '▸'}</button>`}</div>${!hot && U.st.simOpen ? sims : ''}`;
     const bundle = s.settings.bundle ? `<p class="note pink">Premio abbinato: ${esc(s.settings.bundle)}</p>` : '';
     let hero;
@@ -79,7 +71,6 @@ window.AQ = window.AQ || {};
         ${hot ? `<div class="sim-banner"><b>Oggi è giorno di prova</b><span>Simulazione Moodle a tempo, senza interruzioni</span>${sims}</div>` : ''}
         <div class="hero-main"><div class="goalring">${ringSVG(d.min, t.min)}<div><b>${d.min}</b><span>/ ${t.min} min</span></div></div>
           <div class="txt"><p class="kicker">Prossimo passo · ${esc(t.label)}</p><h2>${esc(p.title)}</h2><p><b>${esc(p.fase)}.</b> ${esc(p.desc)}</p></div></div>
-        ${suggestion}
         ${recovery ? `<p class="small">Se ti va, dedica i primi ${recovery} minuti al passaggio rimasto in sospeso. L’obiettivo di oggi resta uguale.</p>` : ''}
         <div class="hero-opts">${durs}${topicSel}</div>
         <button class="btn big wide" data-act="start" data-arg="${f}">Inizia focus · ${f} min</button>

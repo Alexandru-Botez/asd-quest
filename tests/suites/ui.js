@@ -9,6 +9,11 @@ module.exports = function runUi(T) {
   A.ui.render();
   assert(getEl('view').innerHTML.length > 100, `Vista ${h} renderizzata`);
 });
+sandbox.location.hash = '#oggi';
+A.ui.render();
+const oggiHtml = getEl('view').innerHTML;
+assert(!oggiHtml.includes('Hana consiglia'), 'Oggi non mostra più il box "Hana consiglia"');
+assert(oggiHtml.includes('data-auto=""') && oggiHtml.includes('<option value="">Argomento libero</option>') && !/id="topicSel"[\s\S]*?<option value="[^"]+" selected>/.test(oggiHtml), 'Oggi seleziona "Argomento libero" di default');
 sandbox.location.hash = '#relazione';
 A.ui.render();
 const relHtml = getEl('view').innerHTML;
