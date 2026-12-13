@@ -25,7 +25,7 @@ I progressi restano nel `localStorage` del browser (`asdquest.v1`). Dalla pagina
 
 - **Oggi:** timer di focus (15–50 min), modalità *«Solo 5 minuti»* per sbloccarsi, simulazioni scritte Moodle senza interruzioni (2–3 ore), 3 missioni giornaliere con scrigno, serie con protezioni e giorno di riposo settimanale.
 - **Percorso:**
-  - *Piano:* una timeline con le date in evidenza, il conto alla rovescia all'esame, i 5 capitoli dal 13 dicembre al 12 gennaio con lo stato di ogni giorno e la ricompensa di fine capitolo;
+  - *Piano:* una timeline con le date in evidenza, il conto alla rovescia all'esame, i 5 capitoli dal 14 dicembre al 12 gennaio con lo stato di ogni giorno e la ricompensa di fine capitolo;
   - *Argomenti:* i 19 argomenti del corso divisi in 5 gruppi, ciascuno con un **boss** da sconfiggere portando tutti gli argomenti al livello «Orale» (appunti → esercizi → spiegazione a voce); ogni livello ha una scadenza legata a un capitolo.
 - **Carte:** 34 carte collezionabili (Comuni, Rare, Epiche, Leggendarie con garanzia epica ogni 10 pescate). Ogni carta è una domanda d'esame ripassata con un sistema a scatole distanziato (Leitner).
 - **Hana** *(Bento Hub in cima con 5 tessere vive: Relazione · Posta · Stile · Tessera · Traguardi)*:
@@ -65,7 +65,7 @@ In **Opzioni → Dati**, il backup completo include anche i testi del Rifugio, l
 
 | Date | Capitolo | Fase | Obiettivo |
 |---|---|---|---|
-| 13–18 dicembre | Capitolo 1 · *Il quaderno disordinato* | Appunti (Notion → Obsidian + dispense) | 3 ore / giorno |
+| 14–18 dicembre | Capitolo 1 · *Il quaderno disordinato* | Appunti (Notion → Obsidian + dispense) | 3 ore / giorno |
 | 19–23 dicembre | Capitolo 2 · *La palestra degli esercizi* | Teoria → esercizi | 2–3 ore / giorno |
 | 24–27 dicembre | Capitolo 3 · *La mappa segreta* | Schema personale (passaggi e complessità) | 1 ora / giorno |
 | 28 dic – 5 gen | Capitolo 4 · *Le prove del drago Moodle* | Scritti Moodle (prova e correzione a giorni alterni) | 2–3 h prova · 1 h correzione |
