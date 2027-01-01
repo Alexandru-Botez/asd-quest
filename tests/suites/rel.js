@@ -6,26 +6,26 @@ module.exports = function runRel(T) {
 /* ---------- 7. Flussi storia, orario esame e protezione anti-broncio ---------- */
 const origNow = A.now;
 A.S.rel.examDone = null;
-A.now = () => new Date(2027, 0, 12, 14, 30, 0);
+A.now = () => new Date(2027, 1, 3, 14, 30, 0);
 assert(!A.examPassed(), 'examPassed è FALSE alle 14:30 del giorno esame');
-A.now = () => new Date(2027, 0, 12, 18, 5, 0);
+A.now = () => new Date(2027, 1, 3, 18, 5, 0);
 assert(A.examPassed(), 'examPassed è TRUE alle 18:05 del giorno esame');
 A.now = origNow;
 
-A.offset = A.diffDays(A.dkey(new TestDate()), '2027-01-05');
-assert(A.SCENE_BY.R6.ok(A.relCtx()), 'R6 raggiungibile anche il 5 gennaio');
-A.S.rel.seen.R6 = '2027-01-05';
+A.offset = A.diffDays(A.dkey(new TestDate()), '2027-01-23');
+assert(A.SCENE_BY.R6.ok(A.relCtx()), 'R6 raggiungibile anche il 23 gennaio');
+A.S.rel.seen.R6 = '2027-01-23';
 assert(!A.SCENE_BY.R8.ok(A.relCtx()), 'R8 aspetta il giorno dopo R6');
-A.offset = A.diffDays(A.dkey(new TestDate()), '2027-01-06');
+A.offset = A.diffDays(A.dkey(new TestDate()), '2027-01-24');
 assert(A.SCENE_BY.R8.ok(A.relCtx()), 'R8 parte il giorno dopo R6');
-A.S.rel.seen.R8 = '2027-01-06';
+A.S.rel.seen.R8 = '2027-01-24';
 A.Letters.sync(true);
 assert(A.Letters.isUnlocked('h_thesis') && A.Letters.renderData(A.LETTER_BY.h_thesis).body.join(' ').includes('Nuvole Bianche'), 'h_thesis cita q_song');
 
-A.offset = A.diffDays(A.dkey(new TestDate()), '2027-01-13');
-A.S.rel.seen.R10 = '2027-01-13'; A.S.rel.flags.answer = 'no';
+A.offset = A.diffDays(A.dkey(new TestDate()), '2027-02-04');
+A.S.rel.seen.R10 = '2027-02-04'; A.S.rel.flags.answer = 'no';
 assert(!A.SCENE_BY.R12.ok(A.relCtx()), 'R12 non parte lo stesso giorno del rifiuto in R10');
-A.offset = A.diffDays(A.dkey(new TestDate()), '2027-01-14');
+A.offset = A.diffDays(A.dkey(new TestDate()), '2027-02-05');
 assert(A.SCENE_BY.R12.ok(A.relCtx()), 'R12 parte il giorno dopo');
 
 A.S.bond = 30;
@@ -168,6 +168,7 @@ A.DATES.forEach(d => {
 
 
   /* Riallinea profilo ricco per il test Tono piccante (18+) anche in modalità --only=rel */
+  A.offset = A.diffDays(A.dkey(new TestDate()), '2027-01-16');
   A.S.bond = 450; A.S.settings.spicy = false; A.day();
   A.Letters.sync(true);
 
@@ -258,16 +259,16 @@ assert(getEl('view').innerHTML.includes('Tono piccante (18+)'), 'Toggle Tono pic
   A.S = A.fresh();
   A.S.onboarded = true;
   A.S.bond = 300;
-  A.S.rel.seen.R2 = '2026-12-20';
-  A.S.rel.lastOpen = '2026-12-29';
-  A.offset = A.diffDays(A.dkey(new TestDate()), '2026-12-30');
-  A.now = () => new Date(2026, 11, 30, 14, 0, 0);
+  A.S.rel.seen.R2 = '2027-01-05';
+  A.S.rel.lastOpen = '2027-01-16';
+  A.offset = A.diffDays(A.dkey(new TestDate()), '2027-01-17');
+  A.now = () => new Date(2027, 0, 17, 14, 0, 0);
   const d1 = A.Rel.direct('open');
   assert(d1.kind === 'scene' && d1.scene.id === 'R6' && Object.keys(A.S.rel.ev).length === 0, 'Regia: R6 (tesi) ha priorità 1 e NON brucia alcun evento open');
 
   /* Priorità 2: promessa pronta batte iniziative ed eventi */
-  A.S.rel.seen.R6 = '2026-12-30';
-  A.Rel.addPromise({ id: 'matcha_try', what: 'Assaggiare il matcha amaro', at: 'open', afterDay: '2026-12-30' });
+  A.S.rel.seen.R6 = '2027-01-17';
+  A.Rel.addPromise({ id: 'matcha_try', what: 'Assaggiare il matcha amaro', at: 'open', afterDay: '2027-01-17' });
   const d2 = A.Rel.direct('open');
   assert(d2.kind === 'promise' && d2.promise.id === 'matcha_try' && Object.keys(A.S.rel.ev).length === 0, 'Regia: promessa pronta ha priorità 2 e non brucia eventi');
 
@@ -276,15 +277,15 @@ assert(getEl('view').innerHTML.includes('Tono piccante (18+)'), 'Toggle Tono pic
   const pickedEv = A.Rel.pickEvent('open');
   assert(!!pickedEv && !A.S.rel.ev[pickedEv.id], 'pickEvent seleziona senza segnare l’evento come già mostrato');
   pickedEv.commit();
-  assert(A.S.rel.ev[pickedEv.id] === '2026-12-30', 'commit() registra l’evento solo quando effettivamente mostrato');
+  assert(A.S.rel.ev[pickedEv.id] === '2027-01-17', 'commit() registra l’evento solo quando effettivamente mostrato');
 
   /* 17d. Iniziativa di Hana (tesi di sera) + promessa pausa + callback il giorno dopo */
   A.S = A.fresh();
   A.S.onboarded = true;
   A.S.bond = 150;
   A.S.stats.sessions = 2;
-  A.offset = A.diffDays(A.dkey(new TestDate()), '2026-12-22');
-  A.now = () => new Date(2026, 11, 22, 19, 0, 0);
+  A.offset = A.diffDays(A.dkey(new TestDate()), '2027-01-08');
+  A.now = () => new Date(2027, 0, 8, 19, 0, 0);
   const initSc = A.Rel.pickInitiative('open');
   assert(!!initSc && initSc.id === 'I_thesis_rehearsal', 'La sera Hana propone l’iniziativa sulla sua tesi (I_thesis_rehearsal)');
   A.Dlg.say = (lines, opts = {}) => {
@@ -297,11 +298,11 @@ assert(getEl('view').innerHTML.includes('Tono piccante (18+)'), 'Toggle Tono pic
   A.Dlg.say = origSay;
   assert(A.S.rel.flags.thesisHelp === 'later' && !!A.Rel.promiseOf('thesis_pitch'), 'Scegliere «Vediamoci alla prossima pausa» salva la promessa thesis_pitch');
   assert(A.Rel.direct('after', { min: 25, mode: 'focus' }).kind === 'scene', 'Regia after: una scena della storia pronta (R1) ha precedenza sulla promessa');
-  A.S.rel.seen.R1 = '2026-12-20'; A.S.rel.seen.R3 = '2026-12-20'; A.S.rel.seen.R3b = '2026-12-21';
+  A.S.rel.seen.R1 = '2027-01-05'; A.S.rel.seen.R3 = '2027-01-05'; A.S.rel.seen.R3b = '2027-01-06';
   assert(A.Rel.direct('after', { min: 25, mode: 'focus' }).kind === 'promise', 'Alla pausa successiva senza scene in scadenza la Regia riprende la promessa thesis_pitch');
   A.Rel.resolvePromise('thesis_pitch', 'kept', { outcome: 'ascoltata in pausa' });
-  A.offset = A.diffDays(A.dkey(new TestDate()), '2026-12-23');
-  A.now = () => new Date(2026, 11, 23, 10, 0, 0);
+  A.offset = A.diffDays(A.dkey(new TestDate()), '2027-01-09');
+  A.now = () => new Date(2027, 0, 9, 10, 0, 0);
   const fbEv = A.EVENTS.find(e => e.id === 'thesis_feedback');
   assert(!!fbEv && fbEv.ok(A.relCtx()) && fbEv.lines[0](A.relCtx()).join(' ').includes('appuntamento fissato alla pausa'), 'Il giorno dopo Hana racconta quale gesto le è servito davvero');
 
@@ -320,8 +321,8 @@ assert(getEl('view').innerHTML.includes('Tono piccante (18+)'), 'Toggle Tono pic
   A.S.rel.c = 15; A.S.rel.t = 2; // storia chiaramente scherzosa/complice
   A.S.settings.spicy = true;
   A.S.settings.intensity = 'intensa';
-  A.offset = A.diffDays(A.dkey(new TestDate()), '2026-12-26');
-  A.now = () => new Date(2026, 11, 26, 15, 0, 0);
+  A.offset = A.diffDays(A.dkey(new TestDate()), '2027-01-12');
+  A.now = () => new Date(2027, 0, 12, 15, 0, 0);
 
   /* 18a. Contrasto tra storia complice (r.c=15) e confidenza seria oggi */
   assert(A.Rel.historyTone() === 'c' && A.Rel.tone() === 'c' && !A.relCtx().seriousToday, 'In partenza il tono segue la storia della relazione (complice)');
@@ -356,13 +357,13 @@ assert(getEl('view').innerHTML.includes('Tono piccante (18+)'), 'Toggle Tono pic
 
   /* sanitizeState preserva rel.todayTone e scarta valori corrotti */
   const sanTone = A.sanitizeState(JSON.parse(JSON.stringify(A.S)));
-  assert(sanTone.rel.todayTone && sanTone.rel.todayTone.tone === 't' && sanTone.rel.todayTone.serious === true && sanTone.rel.todayTone.day === '2026-12-26', 'sanitizeState preserva rel.todayTone');
+  assert(sanTone.rel.todayTone && sanTone.rel.todayTone.tone === 't' && sanTone.rel.todayTone.serious === true && sanTone.rel.todayTone.day === '2027-01-12', 'sanitizeState preserva rel.todayTone');
   const badTone = A.sanitizeState(Object.assign(A.fresh(), { rel: Object.assign(A.fresh().rel, { todayTone: { tone: 'x', day: 'bad' } }) }));
   assert(badTone.rel.todayTone === null, 'sanitizeState ripulisce rel.todayTone non valido');
 
   /* Il giorno successivo il tono torna naturalmente alla storia della relazione (complice) */
-  A.offset = A.diffDays(A.dkey(new TestDate()), '2026-12-27');
-  A.now = () => new Date(2026, 11, 27, 15, 0, 0);
+  A.offset = A.diffDays(A.dkey(new TestDate()), '2027-01-13');
+  A.now = () => new Date(2027, 0, 13, 15, 0, 0);
   assert(A.Rel.todayTone() === null && !A.relCtx().seriousToday && A.Rel.tone() === 'c' && A.relCtx().spicy, 'Il giorno dopo il tono torna naturalmente alla storia della relazione e riattiva spicy');
   const recEv = A.EVENTS.find(e => e.id === 'serious_recovery_cb');
   assert(!!recEv && recEv.ok(A.relCtx()), 'Il giorno dopo un giorno pesante diventa disponibile il check-in gentile serious_recovery_cb');

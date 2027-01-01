@@ -1,23 +1,23 @@
 /* ASD Quest — contenuti di gioco: piano, argomenti, carte, missioni, dialoghi. */
 window.AQ = window.AQ || {};
 
-/* Il piano di studio (dal tavolo originale, spostato al 17 dicembre con più spazio agli appunti). */
-AQ.PLAN_END = '2027-01-12';
+/* Il piano di studio verso il 6° appello UniFi di Informatica (mercoledì 3 febbraio 2027). */
+AQ.PLAN_END = '2027-02-03';
 /* star: livello che tutti gli argomenti devono raggiungere entro la fine del capitolo (1 appunti, 2 esercizi, 3 orale). */
 AQ.PHASES = [
-  { id: 'p0', ch: 'Prologo', title: 'Il patto', from: '2026-12-01', to: '2026-12-16', min: 20,
+  { id: 'p0', ch: 'Prologo', title: 'Il patto', from: '2026-12-01', to: '2027-01-01', min: 20,
     fase: 'Riscaldamento', hours: '20 minuti', desc: 'Conosci Hana e prova una sessione corta prima di iniziare.' },
-  { id: 'p1', ch: 'Capitolo 1', title: 'Il quaderno disordinato', from: '2026-12-17', to: '2026-12-24', min: 180, star: 1,
+  { id: 'p1', ch: 'Capitolo 1', title: 'Il quaderno disordinato', from: '2027-01-02', to: '2027-01-09', min: 180, star: 1,
     fase: 'Appunti', hours: '3 ore', desc: 'Passa da Notion a Obsidian e integra le dispense della prof.' },
-  { id: 'p2', ch: 'Capitolo 2', title: 'La palestra degli esercizi', from: '2026-12-25', to: '2026-12-28', min: 150, star: 2,
+  { id: 'p2', ch: 'Capitolo 2', title: 'La palestra degli esercizi', from: '2027-01-10', to: '2027-01-14', min: 150, star: 2,
     fase: 'Teoria → esercizi', hours: '2–3 ore', desc: 'Ripassa un argomento e rifai gli esercizi collegati.' },
-  { id: 'p3', ch: 'Capitolo 3', title: 'La mappa segreta', from: '2026-12-29', to: '2026-12-31', min: 60,
+  { id: 'p3', ch: 'Capitolo 3', title: 'La mappa segreta', from: '2027-01-15', to: '2027-01-18', min: 60,
     fase: 'Schema personale', hours: '1 ora', desc: 'Ricavalo tu dagli appunti, con passaggi chiave e complessità.' },
-  { id: 'p4', ch: 'Capitolo 4', title: 'Le prove del drago Moodle', from: '2027-01-01', to: '2027-01-06', min: 150, alt: 60,
+  { id: 'p4', ch: 'Capitolo 4', title: 'Le prove del drago Moodle', from: '2027-01-19', to: '2027-01-27', min: 150, alt: 60,
     fase: 'Scritti Moodle', hours: '2–3 ore prova · 1 ora correzione', desc: 'Alterna una prova a tempo e un giorno di correzione.' },
-  { id: 'p5', ch: 'Capitolo 5', title: 'Le carte della memoria', from: '2027-01-07', to: '2027-01-12', min: 120, star: 3,
+  { id: 'p5', ch: 'Capitolo 5', title: 'Le carte della memoria', from: '2027-01-28', to: '2027-02-03', min: 120, star: 3,
     fase: 'Anki + prove pratiche Moodle', hours: '2 ore, Anki incluso', desc: "Continua ad allenarti per lo scritto e rispondi a voce alle flashcard per l'orale." },
-  { id: 'p6', ch: 'Epilogo', title: 'Ripasso di mantenimento', from: '2027-01-13', to: '2099-12-31', min: 60,
+  { id: 'p6', ch: 'Epilogo', title: 'Ripasso di mantenimento', from: '2027-02-04', to: '2099-12-31', min: 60,
     fase: 'Mantenimento', hours: '1 ora', desc: 'Ripasso leggero, sonno, fiducia. Il lavoro grosso è fatto.' }
 ];
 
@@ -170,8 +170,8 @@ AQ.TIERS = [
 
 /* Affinità con Hana: livelli, vestiti, lettere. */
 AQ.BOND = [
-  { at: 0, n: 'Conoscente' }, { at: 80, n: 'Compagna di studio', from: '2026-12-13' }, { at: 220, n: 'Amica', from: '2026-12-18' },
-  { at: 400, n: 'Confidente', from: '2026-12-24' }, { at: 600, n: 'Qualcosa di più', from: '2026-12-31' }
+  { at: 0, n: 'Conoscente' }, { at: 80, n: 'Compagna di studio', from: '2027-01-03' }, { at: 220, n: 'Amica', from: '2027-01-10' },
+  { at: 400, n: 'Confidente', from: '2027-01-16' }, { at: 600, n: 'Qualcosa di più', from: '2027-01-24' }
 ];
 AQ.OUTFITS = [
   { id: 'divisa', n: 'Divisa del circolo', tier: 0 },
@@ -180,7 +180,7 @@ AQ.OUTFITS = [
   { id: 'winter', n: 'Cappotto e sciarpa', tier: 2 },
   { id: 'date', n: 'Maglioncino rosa antico', tier: 3 },
   { id: 'kimono', n: 'Kimono di Capodanno', tier: 3, event: ['2026-12-31', '2027-01-06'] },
-  { id: 'toga', n: 'Toga di laurea', tier: 4, after: '2027-01-12' },
+  { id: 'toga', n: 'Toga di laurea', tier: 4, after: '2027-02-03' },
   { id: 'night', n: 'Sottoveste in raso', tier: 0, spicy: true }
 ];
 AQ.SCENES = [

@@ -117,7 +117,7 @@ window.AQ = window.AQ || {};
     { id: 'ricorrenze', at: 'poke', min: 2, cd: 5, lines: ['happy|Ormai riconosco il tuo modo di scrivere le ricorrenze. Mi fa sorridere.'] },
     { id: 'parte', at: 'poke', min: 2, cd: 5, lines: ['love|Studiare con te è la parte migliore della mia giornata.'] },
     { id: 'hana_tired', at: 'open', min: 2, cd: 8, lines: ['sleepy|Oggi il turno in biblioteca era infinito: qualcuno ha rimesso i libri di Fisica negli scaffali di Informatica.', 'happy|Però appena ti vedo mi torna la carica.'] },
-    { id: 'hana_slides', at: 'open', min: 2, cd: 7, ok: c => c.today >= A.milestone('2026-12-21') && !c.r.seen.R8 && !c.passed, lines: ['worried|Sto rifacendo la quarta slide della mia tesi da due giorni... a volte anche chi fa la tutor si blocca.', 'calm|Vederti andare avanti comunque mi dà coraggio, sai?'] },
+    { id: 'hana_slides', at: 'open', min: 2, cd: 7, ok: c => c.today >= A.milestone('2027-01-06') && !c.r.seen.R8 && !c.passed, lines: ['worried|Sto rifacendo la quarta slide della mia tesi da due giorni... a volte anche chi fa la tutor si blocca.', 'calm|Vederti andare avanti comunque mi dà coraggio, sai?'] },
     { id: 'hana_photo', at: 'poke', min: 2, cd: 7, lines: ['happy|Guarda la foto che ho fatto stamattina al parco: il ciliegio è tutto grigio e un po\' sfocato perché avevo le mani gelate.', 'wink|Però ad aprile viene perfetta, vedrai.'] },
 
     /* richiami alle risposte salvate & regali */
