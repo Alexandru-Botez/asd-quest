@@ -230,7 +230,7 @@ window.AQ = window.AQ || {};
       ] },
 
     { id: 'R8', t: 'La presentazione', at: ['open', 'after'], bg: 'biblio', outfit: 'cardigan', bond: 15,
-      ok: c => !!c.r.seen.R6 && c.r.seen.R6 < c.today && c.today >= A.milestone('2027-01-03') && !c.passed,
+      ok: c => !!c.r.seen.R6 && c.r.seen.R6 < c.today && c.today >= A.milestone('2027-01-21') && !c.passed,
       beats: [
         { lines: [
             'surprised|{nick}! {nick}! È andata! Ce l\'ho fatta!',
@@ -257,8 +257,8 @@ window.AQ = window.AQ || {};
       ] },
 
     { id: 'R6', t: 'La sua paura', at: ['open', 'after'], bg: 'biblio', outfit: 'cardigan', bond: 15,
-      /* finestra ampia: da Amica in poi, dal 29 dic fino a 2 giorni prima dell'esame, così non si perde mai per sbaglio */
-      ok: c => c.stage >= 2 && c.today >= A.milestone('2026-12-29') && c.today <= A.addDays(c.exam, -2) && !c.passed,
+      /* finestra ampia: da Amica in poi, dal 15 gen fino a 2 giorni prima dell'esame, così non si perde mai per sbaglio */
+      ok: c => c.stage >= 2 && c.today >= A.milestone('2027-01-15') && c.today <= A.addDays(c.exam, -2) && !c.passed,
       beats: [
         { lines: [
             'worried|{nick}... posso chiederti un favore? Tra pochi giorni devo presentare il progetto della tesi davanti alla commissione.',
@@ -403,7 +403,7 @@ window.AQ = window.AQ || {};
       ] },
 
     { id: 'R3', t: 'La sfida', at: ['after'], bg: 'aula', bond: 8,
-      ok: c => c.stage >= 1 && c.today >= A.milestone('2026-12-19'),
+      ok: c => c.stage >= 1 && c.today >= A.milestone('2027-01-04'),
       beats: [
         { lines: ['wink|Palestra degli esercizi aperta! Ti propongo una sfida.', 'focus|Domani, una sessione a testa sullo stesso argomento: chi risolve più esercizi vince. Chi perde offre il matcha.'],
           ch: [
@@ -433,7 +433,7 @@ window.AQ = window.AQ || {};
       ] },
 
     { id: 'R5', t: 'Prova generale', at: ['after'], bg: 'camera', outfit: 'felpa', bond: 12,
-      ok: c => c.today >= A.milestone('2026-12-28') && (c.last.mode === 'exam' || c.last.min >= 90),
+      ok: c => c.today >= A.milestone('2027-01-14') && (c.last.mode === 'exam' || c.last.min >= 90),
       beats: [
         { lines: [
             'worried|Prova a tempo finita. Adesso tocca aspettare la correzione... la parte in cui lo stomaco fa le capriole.',

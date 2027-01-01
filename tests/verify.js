@@ -182,14 +182,14 @@ const seedRichProfile = () => {
   };
   storage.clear();
   sandbox.localStorage.setItem(A.KEY, JSON.stringify(save));
-  A.offset = A.diffDays(A.dkey(new TestDate()), '2026-12-25');
+  A.offset = A.diffDays(A.dkey(new TestDate()), '2027-01-16');
   A.S = A.load();
   A.Letters.sync(true);
   A.Letters.reply('t1', 'c');
   ['t2', 't3', 'e_panic', 'h_xmas'].forEach(id => A.Letters.reply(id, 't'));
   for (let i = 0; i < 6; i++) A.Letters.grantSurprise();
-  A.S.settings.exam = '2027-01-12';
-  A.offset = A.diffDays(A.dkey(new TestDate()), '2027-01-11');
+  A.S.settings.exam = '2027-02-03';
+  A.offset = A.diffDays(A.dkey(new TestDate()), '2027-02-02');
   A.Letters.sync(true);
   A.Letters.markSealedSeen('h_exam');
   A.Letters.forceUnseal('h_exam');

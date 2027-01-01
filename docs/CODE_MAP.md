@@ -6,7 +6,7 @@
 
 | # | File | Righe | ~Token | Esportazioni / Ruolo |
 |---:|---|---:|---:|---|
-| 1 | `js/data.js` | 366 | 10,234 | AQ.PLAN_END, AQ.PHASES, AQ.GROUPS, AQ.TOPICS, AQ.STAR_LABELS, AQ.TOPIC_CARDS, AQ.OLD_TOPICS, AQ.ERROR_CAUSES (+12) |
+| 1 | `js/data.js` | 366 | 10,233 | AQ.PLAN_END, AQ.PHASES, AQ.GROUPS, AQ.TOPICS, AQ.STAR_LABELS, AQ.TOPIC_CARDS, AQ.OLD_TOPICS, AQ.ERROR_CAUSES (+12) |
 | 2 | `js/game.js` | 1301 | 15,366 | AQ.offset, AQ.now, AQ.dkey, AQ.today, AQ.parseD, AQ.addDays, AQ.diffDays, AQ.fmtD (+96) |
 | 3 | `js/hana-rig.js` | 411 | 6,282 | Motore 2.0 di Hana: registro unificato vestiti, maschera capelli, scheletro 24 ossa, gesti |
 | 4 | `js/hana.js` | 1217 | 16,507 | AQ.assetError, AQ.Hana, AQ.SCENE_SVG, AQ.drawScene |
@@ -42,7 +42,7 @@
 | `tests/suites/core.js` | 490 | 8,088 | invarianti namespace, data-act/data-form, AQ.T(), migrazione, Posta base, P0/P1 e comandi Sessi |
 | `tests/suites/fitness.js` | 163 | 2,365 | controlli architetturali, linter statici Blocco A, confini di layer, CSS @layer e freschezza do |
 | `tests/suites/hana.js` | 306 | 5,642 | Animazioni Tier 1, preferenze movimento, WebGL Tier 2, Occhi Tier 3 e Motore 2.0.  |
-| `tests/suites/rel.js` | 413 | 6,078 | storia, anti-broncio, scansione testi/genere, spicy 18+, dialogo evoluto, doppio tono e disacco |
+| `tests/suites/rel.js` | 414 | 6,092 | storia, anti-broncio, scansione testi/genere, spicy 18+, dialogo evoluto, doppio tono e disacco |
 | `tests/suites/ui.js` | 236 | 3,964 | viste, Bento Hub, Barra unica, Impostazioni/Backup, Livelli/Tessera/Sakura V4 ed Emblema.  |
 
 ## 3. Indice rapido delle sezioni chiave (salta direttamente alla riga)

@@ -66,7 +66,7 @@ const oldSave = {
   stats: { min: 650, sessions: 5, quiz: 10, worry: 1 }
 };
 sandbox.localStorage.setItem(A.KEY, JSON.stringify(oldSave));
-A.offset = A.diffDays(A.dkey(new TestDate()), '2026-12-25');
+A.offset = A.diffDays(A.dkey(new TestDate()), '2027-01-16');
 A.S = A.load();
 assert(A.S.letters && typeof A.S.letters.unlocked === 'object', 'Migrazione salvataggio legacy letters: {}');
 assert(!!A.S.achClaimed.first, 'Migrazione salvataggio legacy segna ach esistenti come già riscattati');
@@ -94,8 +94,8 @@ assert(A.Letters.grantSurprise() === null, '7ª sorpresa gestita senza errori');
 assert(!!A.S.ach.mail10, 'Obiettivo mail10 sbloccato');
 
 /* Busta sigillata a tempo h_exam */
-A.S.settings.exam = '2027-01-12';
-A.offset = A.diffDays(A.dkey(new TestDate()), '2027-01-11');
+A.S.settings.exam = '2027-02-03';
+A.offset = A.diffDays(A.dkey(new TestDate()), '2027-02-02');
 A.Letters.sync(true);
 assert(A.Letters.isUnlocked('h_exam') && A.Letters.isSealed(A.LETTER_BY.h_exam), 'h_exam sbloccata e sigillata alla vigilia');
 A.Letters.markSealedSeen('h_exam');
