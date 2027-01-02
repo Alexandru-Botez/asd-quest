@@ -245,7 +245,7 @@ Object.entries(expectedAmb).forEach(([scId, cls]) => {
   reset();
 
   /* tutte le reazioni usate dal gioco portano a gesti esistenti */
-  const src = ['js/hana.js', 'js/ui.js', 'js/rel.js'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
+  const src = ['js/hana.js', 'js/ui/session.js', 'js/ui.js', 'js/rel.js'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
   const asked = [], oG = m.gesture;
   m.gesture = (id, pri) => { asked.push([id, pri]); return true; };
   const mmS = sandbox.matchMedia, motS = A.S.settings.motion;

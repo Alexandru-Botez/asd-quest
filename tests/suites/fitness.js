@@ -66,7 +66,8 @@ module.exports = function runFitness(T) {
     'U.sakura': A._ui && A._ui.sakura,
     'U.study': A._ui && A._ui.study,
     'U.rifugio': A._ui && A._ui.rifugio,
-    'U.settings': A._ui && A._ui.settings
+    'U.settings': A._ui && A._ui.settings,
+    'U.session': A._ui && A._ui.session
   };
   let checkedImports = 0;
   foundScripts.forEach(rel => {
@@ -84,7 +85,7 @@ module.exports = function runFitness(T) {
     }
     /* Verifica accessi diretti U.<submod>.<prop> nei moduli UI */
     if (rel === 'js/ui.js' || rel.startsWith('js/ui/')) {
-      for (const m of src.matchAll(/\bU\.(fn|hana|sakura|study|rifugio|settings)\.([A-Za-z0-9_]+)\b/g)) {
+      for (const m of src.matchAll(/\bU\.(fn|hana|sakura|study|rifugio|settings|session)\.([A-Za-z0-9_]+)\b/g)) {
         const sub = A._ui && A._ui[m[1]];
         assert(!!sub && m[2] in sub, `Proprietà U.${m[1]}.${m[2]} usata in ${rel} esiste a runtime`);
       }
@@ -101,7 +102,7 @@ module.exports = function runFitness(T) {
   });
 
   /* ---------- 21g. Confini di layer, sicurezza file:// e assenza marker conflitto ---------- */
-  const pureCore = ['js/data.js', 'js/game.js', 'js/rel.js', 'js/letters.js', 'js/story/scenes.js', 'js/story/dates.js', 'js/story/events.js', 'js/story/promises.js'];
+  const pureCore = ['js/data.js', 'js/game.js', 'js/game-commands.js', 'js/rel.js', 'js/letters.js', 'js/story/scenes.js', 'js/story/dates.js', 'js/story/events.js', 'js/story/promises.js'];
   pureCore.forEach(rel => {
     const clean = stripCommentsAndStrings(read(rel));
     assert(!/\bdocument\./.test(clean), `Confine Functional Core: ${rel} non accede a document.*`);
@@ -144,7 +145,11 @@ module.exports = function runFitness(T) {
     assert(nLines <= 650, `Modulo ${rel} sotto budget anti-monolite (${nLines} <= 650 righe)`);
   });
   const uiLines = read('js/ui.js').split('\n').length;
-  assert(uiLines <= 1650, `js/ui.js core resta compatto (${uiLines} <= 1650 righe)`);
+  assert(uiLines <= 1400, `js/ui.js core resta compatto (${uiLines} <= 1400 righe)`);
+  const gameLines = read('js/game.js').split('\n').length;
+  assert(gameLines <= 1200, `js/game.js core resta compatto (${gameLines} <= 1200 righe)`);
+  const hanaLines = read('js/hana.js').split('\n').length;
+  assert(hanaLines <= 1200, `js/hana.js core resta compatto (${hanaLines} <= 1200 righe)`);
   foundCss.forEach(rel => {
     const nLines = read(rel).split('\n').length;
     assert(nLines <= 450, `Foglio stile ${rel} sotto budget anti-monolite (${nLines} <= 450 righe)`);

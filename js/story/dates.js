@@ -140,7 +140,7 @@ window.AQ = window.AQ || {};
       { l: '«Fai finta che non l\'abbia detto» non funziona con me', tone: 'c', lines: ['shy|(Si nasconde metà faccia nella sciarpa.) ...Sapevo che non dovevo parlare!'] }
     ] }] },
 
-    { id: 'omikuji', kind: 'amici', t: 'Di nuovo al tempio', bg: 'tempio', outfit: 'kimono', ok: c => (c.today.slice(5) === '12-31' || c.today.slice(5) <= '01-06'), beats: [{ lines: [
+    { id: 'omikuji', kind: 'amici', t: 'Di nuovo al tempio', bg: 'tempio', outfit: 'kimono', ok: c => c.today.slice(5) === '12-31' || c.today.slice(5) <= '01-06' || (!!c.r.seen.R7 && c.today >= '2027-01-02' && c.today <= '2027-01-31'), beats: [{ lines: [
       'calm|Siamo tornati al tempio. Di giorno, con la neve sui tetti, sembra un altro mondo.',
       "happy|Peschiamo l'omikuji, il biglietto della fortuna? ...«Grande fortuna»! E il tuo?"
     ], ch: [

@@ -298,7 +298,7 @@ assert(getEl('view').innerHTML.includes('Tono piccante (18+)'), 'Toggle Tono pic
   A.Dlg.say = origSay;
   assert(A.S.rel.flags.thesisHelp === 'later' && !!A.Rel.promiseOf('thesis_pitch'), 'Scegliere «Vediamoci alla prossima pausa» salva la promessa thesis_pitch');
   assert(A.Rel.direct('after', { min: 25, mode: 'focus' }).kind === 'scene', 'Regia after: una scena della storia pronta (R1) ha precedenza sulla promessa');
-  A.S.rel.seen.R1 = '2027-01-05'; A.S.rel.seen.R3 = '2027-01-05'; A.S.rel.seen.R3b = '2027-01-06';
+  A.S.rel.seen.R1 = '2027-01-05'; A.S.rel.seen.R3 = '2027-01-05'; A.S.rel.seen.R3b = '2027-01-06'; A.S.rel.seen.R4 = '2027-01-06';
   assert(A.Rel.direct('after', { min: 25, mode: 'focus' }).kind === 'promise', 'Alla pausa successiva senza scene in scadenza la Regia riprende la promessa thesis_pitch');
   A.Rel.resolvePromise('thesis_pitch', 'kept', { outcome: 'ascoltata in pausa' });
   A.offset = A.diffDays(A.dkey(new TestDate()), '2027-01-09');
@@ -405,6 +405,15 @@ assert(getEl('view').innerHTML.includes('Tono piccante (18+)'), 'Toggle Tono pic
   assert(!!spInit && !spInit.ok(A.relCtx()), 'I_spicy_tease resta sospesa durante seriousToday');
   A.S.rel.todayTone = null;
   assert(spInit.ok(A.relCtx()), 'I_spicy_tease si attiva normalmente con spicy attivo in una giornata serena');
+
+  /* Raggiungibilità scene e cartoline festive nel 6° appello (2 gennaio – 3 febbraio 2027) */
+  assert(A.SCENE_BY.R4.ok({ today: '2027-01-05', stage: 1, hour: 15, passed: false }), 'R4 (regalo delle feste) raggiungibile nel recupero 2–12 gen 2027');
+  assert(!A.SCENE_BY.R4.ok({ today: '2027-01-20', stage: 3, hour: 19, passed: false }), 'R4 non scatta dopo la finestra di recupero di gennaio 2027');
+  assert(A.SCENE_BY.R7.ok({ today: '2027-01-16', stage: 3, hour: 20, passed: false }), 'R7 (tempio/promessa) raggiungibile da Confidente nel recupero 16–28 gen 2027');
+  assert(!A.SCENE_BY.R7.ok({ today: '2027-01-05', stage: 1, hour: 20, passed: false }), 'R7 non si brucia a inizio piano prima di Confidente');
+  assert(A.LETTER_BY.h_xmas.ok({ today: '2027-01-06', stage: 1, r: { seen: {} } }), 'Cartolina h_xmas sbloccabile nel piano 2027');
+  assert(A.LETTER_BY.h_ny.ok({ today: '2027-01-10', stage: 2, r: { seen: {} } }), 'Cartolina h_ny sbloccabile nel piano 2027');
+  assert(A.DATES.find(x => x.id === 'omikuji').ok({ today: '2027-01-18', r: { seen: { R7: '2027-01-16' } } }), 'Appuntamento omikuji disponibile dopo R7 a gennaio 2027');
 
   A.now = origNow;
   A.offset = 0;
