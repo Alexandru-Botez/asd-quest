@@ -15,10 +15,10 @@ const EXPECTED_CSS = [
   'css/hana-views.css', 'css/settings.css', 'css/emblem.css', 'css/responsive.css'
 ];
 const EXPECTED_SCRIPTS = [
-  'js/data.js', 'js/game.js', 'js/hana-rig.js', 'js/hana.js', 'js/dlg.js',
+  'js/data.js', 'js/game.js', 'js/game-commands.js', 'js/hana-rig.js', 'js/hana.js', 'js/hana-scenes.js', 'js/dlg.js',
   'js/story/scenes.js', 'js/story/dates.js', 'js/story/events.js', 'js/story/promises.js',
   'js/rel.js', 'js/letters.js',
-  'js/ui/shared.js', 'js/ui/sakura.js', 'js/ui/study.js', 'js/ui/hana.js', 'js/ui/rifugio.js', 'js/ui/settings.js', 'js/ui.js'
+  'js/ui/shared.js', 'js/ui/sakura.js', 'js/ui/study.js', 'js/ui/hana.js', 'js/ui/rifugio.js', 'js/ui/settings.js', 'js/ui/session.js', 'js/ui.js'
 ];
 const SUITES = [
   ['core', './suites/core.js'],

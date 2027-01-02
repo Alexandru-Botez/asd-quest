@@ -18,7 +18,7 @@ Fuori da questo lavoro: la vista «Sessione in corso» (resta com'è, eredita so
 ```
 ┌──────────────────────────────────────────────────────────┐
 │ Buonasera, Alex                                           │  1 · saluto (testo, non card)
-│ giovedì 11 dicembre · Capitolo 1, giorno 1 di 8           │
+│ sabato 2 gennaio · Capitolo 1, giorno 1 di 8             │
 ├──────────────────────────────────────────────────────────┤
 │ ◯ 0/180   Il quaderno disordinato                         │  PROSSIMO PASSO (riquadro grande)
 │  anello   Appunti. Passa da Notion a Obsidian…            │

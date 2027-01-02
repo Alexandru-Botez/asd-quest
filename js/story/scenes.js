@@ -168,7 +168,8 @@ window.AQ = window.AQ || {};
       ] },
 
     { id: 'R7', t: 'Capodanno al tempio', at: ['open', 'after'], bg: 'tempio', outfit: 'kimono', bond: 15,
-      ok: c => (c.today.slice(5) === '12-31' && c.hour >= 18) || c.today.slice(5) === '01-01',
+      /* festività reale (31 dic / 1° gen) + finestra di recupero per il 6° appello (2 gen – 3 feb 2027) da Confidente così non si perde flags.promise */
+      ok: c => (c.today.slice(5) === '12-31' && c.hour >= 18) || c.today.slice(5) === '01-01' || (c.today >= '2027-01-16' && c.today <= '2027-01-28' && c.stage >= 3 && !c.passed),
       beats: [
         { lines: [
             "happy|Eccoti! Ti piace il kimono? Me l'ha prestato mia nonna. Giuro che mi sento elegante il doppio ma cammino alla metà della velocità.",
@@ -190,7 +191,8 @@ window.AQ = window.AQ || {};
       end: c => { if (c.stage >= 3) c.r.flags.promise = true; } },
 
     { id: 'R4', t: 'Vigilia al telefono', at: ['open', 'after'], bg: 'camera', outfit: 'felpa', bond: 15,
-      ok: c => ((c.today.slice(5) === '12-24' && c.hour >= 17) || c.today.slice(5) === '12-25') && c.stage >= 1,
+      /* festività reale (24–25 dic) + finestra di recupero per il 6° appello (2–12 gen 2027) così non si perdono regalo e filo di R11 */
+      ok: c => (((c.today.slice(5) === '12-24' && c.hour >= 17) || c.today.slice(5) === '12-25') || (c.today >= '2027-01-02' && c.today <= '2027-01-12' && !c.passed)) && c.stage >= 1,
       beats: [
         { lines: [
             'happy|Pronto? Sono io! Non disturbo, vero? Con le feste in casa c\'è sempre caos...',

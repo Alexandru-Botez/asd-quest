@@ -19,15 +19,15 @@ Indice operativo snello (progressive disclosure): leggi solo questo file all'avv
 | Compito | File da leggere/modificare | Doc on-demand |
 |---|---|---|
 | Piano, argomenti, carte, missioni, obiettivi, titoli | `js/data.js` | `docs/ARCHITECTURE.md` |
-| Stato `AQ.S`, salvataggi/backup, comandi `Session`/`Rifugio`/`Profile`, XP, serie, Leitner, boss | `js/game.js` (`js/types.js`) | `docs/ARCHITECTURE.md` |
+| Stato `AQ.S`, salvataggi/backup, comandi `Session`/`Rifugio`/`Profile`, XP, serie, Leitner, boss | `js/game.js`, `js/game-commands.js` (`js/types.js`) | `docs/ARCHITECTURE.md` |
 | Scene storia / appuntamenti / domande-eventi / promesse-iniziative | `js/story/scenes.js`, `js/story/dates.js`, `js/story/events.js`, `js/story/promises.js` | `docs/DESIGN-RELAZIONE.md` |
 | Motore relazione puro (`AQ.Rel`, zero DOM, hook `onEffect`), regia, doppio tono, promesse | `js/rel.js` | `docs/DESIGN-RELAZIONE.md` |
 | Posta di Hana (lettere, cartoline, sorprese, risposte) | `js/letters.js` | `docs/DESIGN-RELAZIONE.md` |
 | Ossa, gesti, regia di Hana e registro vestiti (`OUTFIT_SPEC`) | `js/hana-rig.js` | `docs/DESIGN-MOTORE.md` |
-| WebGL `LiveMesh`, shader, espressioni, scenari | `js/hana.js` | `docs/ARCHITECTURE.md` |
+| WebGL `LiveMesh`, shader, espressioni, scenari | `js/hana.js`, `js/hana-scenes.js` | `docs/ARCHITECTURE.md` |
 | Parser battute (`AQ.parseLine`) e typewriter (`AQ.Dlg`) | `js/dlg.js` | — |
 | Viste UI: Oggi/Percorso/Carte · Hana · Rifugio · Impostazioni · Sakura | `js/ui/study.js`, `js/ui/hana.js`, `js/ui/rifugio.js`, `js/ui/settings.js`, `js/ui/sakura.js` | `docs/DESIGN-OGGI.md`, `docs/DESIGN-LIVELLI.md` |
-| HUD, modali, timer, router, delega `ACT`/`FORMS`, `boot` | `js/ui.js`, `js/ui/shared.js`, `index.html` | `docs/DESIGN-BARRA.md` |
+| HUD, modali, timer, registro Moodle, quiz, router, delega `ACT`/`FORMS`, `boot` | `js/ui.js`, `js/ui/session.js`, `js/ui/shared.js`, `index.html` | `docs/DESIGN-BARRA.md` |
 | Stili modulari (`@layer`) e Sakura V4 | `css/tokens.css`, `css/base.css`, `css/stage.css`, `css/views.css`, `css/hana-views.css`, `css/settings.css`, `css/emblem.css`, `css/responsive.css` | `docs/DESIGN-BARRA.md` |
 | Test modulari e linter architetturali (`--only=core\|rel\|ui\|hana\|fitness`) | `tests/verify.js`, `tests/suites/fitness.js` | — |
 

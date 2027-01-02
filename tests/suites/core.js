@@ -71,8 +71,8 @@ A.S = A.load();
 assert(A.S.letters && typeof A.S.letters.unlocked === 'object', 'Migrazione salvataggio legacy letters: {}');
 assert(!!A.S.achClaimed.first, 'Migrazione salvataggio legacy segna ach esistenti come già riscattati');
 const newly = A.Letters.sync(true);
-assert(newly.length === 8, `Migrazione: attese 8 lettere sbloccate, trovate ${newly.length}`);
-assert(A.Letters.unreadCount() === 8, `Attese 8 lettere non lette, trovate ${A.Letters.unreadCount()}`);
+assert(newly.length === 9, `Migrazione: attese 9 lettere sbloccate, trovate ${newly.length}`);
+assert(A.Letters.unreadCount() === 9, `Attese 9 lettere non lette, trovate ${A.Letters.unreadCount()}`);
 
 assert(A.Letters.renderData(A.LETTER_BY.s_boss).body.join(' ').includes('Il Golem Asintotico'), 's_boss cita il boss sconfitto');
 assert(A.Letters.renderData(A.LETTER_BY.e_panic).body.join(' ').includes('Capito Dijkstra a memoria'), 'e_panic cita una vittoria reale');

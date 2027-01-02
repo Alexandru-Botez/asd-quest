@@ -33,10 +33,10 @@ Ogni tappa ha una soglia di affinità **e** una data minima, così chi studia ta
 | Tappa | Affinità | Non prima del | Come ti parla Hana |
 |---|---|---|---|
 | Conoscente | 0 | — | Gentile e un po' formale, da tutor |
-| Compagna di studio | 80 | 13 dic | Prime battute, soprannome scelto insieme |
-| Amica | 220 | 18 dic | Confidenze personali, si percepisce il tono complice/tenero |
-| Confidente | 400 | 24 dic | Imbarazzi, attrazione che traspare, mani che si sfiorano |
-| Qualcosa di più | 600 | 31 dic | Flirt esplicito, tensione sensuale, doppi sensi, ma «prima l'esame» |
+| Compagna di studio | 80 | 3 gen | Prime battute, soprannome scelto insieme |
+| Amica | 220 | 10 gen | Confidenze personali, si percepisce il tono complice/tenero |
+| Confidente | 400 | 16 gen | Imbarazzi, attrazione che traspare, mani che si sfiorano |
+| Qualcosa di più | 600 | 24 gen | Flirt esplicito, tensione sensuale, doppi sensi, ma «prima l'esame» |
 | **Insieme** | — | dopo l'esame | Solo se accetti la confessione: passione, baci, coccole, notti insieme |
 
 Chi arriva all'esame a una tappa più bassa (`< Confidente`) riceve una versione dedicata e più graduale della confessione in `R10`, coerente con il percorso fatto.
@@ -56,13 +56,13 @@ Quello più alto cambia davvero il modo in cui Hana ti parla da «Amica» in poi
 |---|---|---|---|---|---|
 | R1 | **Un soprannome** | Compagna di studio, dopo una sessione | Aula | Hana propone un soprannome; puoi davvero scegliere il tuo (`Pivot`, `Lambda`, il tuo nome) e opzionalmente uno per lei (`Senpai`, `Prof`, `Hana-san`) | Scelta reale del soprannome per te e per lei; usato poi ovunque |
 | R2 | **Il turno in biblioteca** | Amica | Biblioteca | Ti confessa di aver fallito ASD al primo tentativo e di aver pianto in bagno | Risposta tenera o complice |
-| R3 | **La sfida** | Dal 19 dic, palestra degli esercizi | Aula | Ti sfida: chi risolve più esercizi offre il matcha | Accetti la sfida (complice) / proponi di allenarvi insieme (tenero) |
+| R3 | **La sfida** | Dal 4 gen, palestra degli esercizi | Aula | Ti sfida: chi risolve più esercizi offre il matcha | Accetti la sfida (complice) / proponi di allenarvi insieme (tenero) |
 | R3b | **Il conto del matcha** | Il giorno dopo R3, dopo una sessione | Aula | Chiude il filo di R3: tirate le somme della sfida (o del primo allenamento insieme) davanti al matcha | Com'è andata la sfida / commento tenero o scherzoso |
-| R4 | **Vigilia al telefono** | 24 dic sera – 25 dic | Camera | Telefonata notturna, scambio di regali, prima mezza confessione del perché ti aiuta | Regalo per lei (`quaderno`, `tazza`, `mostra`) ricordato nelle lettere e nel post-esame |
-| R5 | **Prova generale** | Prima prova Moodle, dal 28 dic | Camera | Ti tiene la mano mentre aspetti i risultati, «per la statistica» | Stringi la mano / scherzi sulla bibliografia |
-| R6 | **La sua paura** | Da Amica, dal 29 dic fino a 2 giorni prima dell'esame | Biblioteca | Prova la presentazione della tesi davanti a te e si blocca (finestra ampia per non perderla) | Respiro insieme / la fai ridere / le fai le domande difficili |
-| R7 | **Capodanno al tempio** | 31 dic sera – 1 gen | Tempio | Kimono, tavolette ema, lanterne. Da Confidente: quasi-confessione carica di tensione, interrotta dai fuochi | Desiderio sulla tavoletta; sotto Confidente diventa un momento dolce d'amicizia |
-| R8 | **La presentazione** | Il giorno dopo R6 (dal 3 gen), prima dell'esame | Biblioteca | La tesi va bene grazie al tuo aiuto. Ti abbraccia forte, quasi-bacio carico di desiderio, si ferma solo per la promessa | Ricambi con dolcezza / la stuzzichi con tensione complice |
+| R4 | **Vigilia al telefono** | 24 dic sera – 25 dic (recupero 2–12 gen 2027) | Camera | Telefonata notturna, scambio di regali, prima mezza confessione del perché ti aiuta | Regalo per lei (`quaderno`, `tazza`, `mostra`) ricordato nelle lettere e nel post-esame |
+| R5 | **Prova generale** | Prima prova Moodle, dal 14 gen | Camera | Ti tiene la mano mentre aspetti i risultati, «per la statistica» | Stringi la mano / scherzi sulla bibliografia |
+| R6 | **La sua paura** | Da Amica, dal 15 gen fino a 2 giorni prima dell'esame | Biblioteca | Prova la presentazione della tesi davanti a te e si blocca (finestra ampia per non perderla) | Respiro insieme / la fai ridere / le fai le domande difficili |
+| R7 | **Capodanno al tempio** | 31 dic sera – 1 gen (recupero 16–28 gen 2027 da Confidente) | Tempio | Kimono, tavolette ema, lanterne. Da Confidente: quasi-confessione carica di tensione, interrotta dai fuochi | Desiderio sulla tavoletta; sotto Confidente diventa un momento dolce d'amicizia |
+| R8 | **La presentazione** | Il giorno dopo R6 (dal 21 gen), prima dell'esame | Biblioteca | La tesi va bene grazie al tuo aiuto. Ti abbraccia forte, quasi-bacio carico di desiderio, si ferma solo per la promessa | Ricambi con dolcezza / la stuzzichi con tensione complice |
 | R9 | **La sera prima** | Sera prima dell'esame | Camera | Calma, respiro ciclico, nessuna pressione; ti lascia la busta sigillata per la mattina dell'esame | — |
 | R10 | **All'uscita** | Dopo l'esame (dalle 18:00 o con il pulsante «Ho fatto l'esame») | Parco | Chiede com'è andata (`bene` / `non so` / `male`), poi si dichiara (versione intensa e appassionata da Confidente in su; più graduale a tappe basse) | Accetti (tenero) / Accetti provocandola (complice) / Rifiuti con dolcezza |
 | R11 | **Primo appuntamento** | Il giorno dopo R10, se hai accettato | Parco, poi bar o casa | Primo appuntamento vero, primo bacio appassionato, tensione crescente | Al bar / Saltiamo il bar (dissolvenza sensuale) / Alla mostra fotografica (se regalata a Natale) |

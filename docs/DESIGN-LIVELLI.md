@@ -26,7 +26,7 @@ I titoli seguono gli argomenti veri del corso, nell'ordine dei capitoli. Requisi
 | 17 | Leggenda di Dijkstra | 18 · Grafi pesati, 19 · MST | ★★ |
 | 20 | Asso dell'Esame | tutti i 19 argomenti | ★★★ |
 
-Le stelle seguono il piano: ★ entro il 18 dic (Capitolo 1), ★★ entro il 23 dic (Capitolo 2), ★★★ entro il 12 gen (Capitolo 5). Chi segue il piano ottiene i titoli più o meno quando arriva al livello, e l'ultimo il giorno dell'esame.
+Le stelle seguono il piano: ★ entro il 9 gen (Capitolo 1), ★★ entro il 14 gen (Capitolo 2), ★★★ entro il 3 feb (Capitolo 5). Chi segue il piano ottiene i titoli più o meno quando arriva al livello, e l'ultimo il giorno dell'esame.
 
 Gli argomenti aggiunti a mano (`custom`) non contano nei requisiti, nemmeno per «Asso dell'Esame».
 
